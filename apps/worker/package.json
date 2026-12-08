@@ -1,0 +1,26 @@
+{
+  "name": "@proply/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "start": "tsx --env-file-if-exists=../../.env src/main.ts"
+  },
+  "dependencies": {
+    "@proply/contracts": "workspace:*",
+    "@proply/core": "workspace:*",
+    "@proply/db": "workspace:*",
+    "@proply/observability": "workspace:*",
+    "@proply/storage": "workspace:*",
+    "effect": "^4.1.4",
+    "tsx": "^4"
+  },
+  "devDependencies": {
+    "@proply/typescript-config": "workspace:*",
+    "@types/node": "^22",
+    "typescript": "^5"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "name": "proply",
+  "version": "0.0.1",
+  "private": true,
+  "license": "Elastic-2.0",
+  "scripts": {
+    "build": "turbo build",
+    "dev": "turbo dev",
+    "lint": "oxlint .",
+    "format": "oxfmt --write .",
+    "format:check": "oxfmt --check .",
+    "knip": "knip",
+    "typecheck": "turbo typecheck",
+    "db:generate": "pnpm --filter @proply/db db:generate",
+    "db:migrate": "pnpm --filter @proply/db db:migrate",
+    "db:studio": "pnpm --filter @proply/db db:studio"
+  },
+  "devDependencies": {
+    "@proply/typescript-config": "workspace:*",
+    "knip": "^6.54.0",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
+    "turbo": "^2.11.10",
+    "typescript": "^5"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@12.3.1"
+}
