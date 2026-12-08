@@ -1,6 +1,6 @@
-import { cva, type VariantProps } from "class-variance-authority";
-import type React from "react";
-import { cn } from "@workspace/ui/lib/utils";
+import { cva, type VariantProps } from "class-variance-authority"
+import type React from "react"
+import { cn } from "@proply/ui/lib/utils"
 
 const emptyMediaVariants = cva(
   "flex shrink-0 items-center justify-center [&_svg]:pointer-events-none [&_svg]:shrink-0",
@@ -15,12 +15,9 @@ const emptyMediaVariants = cva(
       },
     },
   },
-);
+)
 
-export function Empty({
-  className,
-  ...props
-}: React.ComponentProps<"div">): React.ReactElement {
+export function Empty({ className, ...props }: React.ComponentProps<"div">): React.ReactElement {
   return (
     <div
       className={cn(
@@ -30,7 +27,7 @@ export function Empty({
       data-slot="empty"
       {...props}
     />
-  );
+  )
 }
 
 export function EmptyHeader({
@@ -39,22 +36,18 @@ export function EmptyHeader({
 }: React.ComponentProps<"div">): React.ReactElement {
   return (
     <div
-      className={cn(
-        "flex max-w-sm flex-col items-center text-center",
-        className,
-      )}
+      className={cn("flex max-w-sm flex-col items-center text-center", className)}
       data-slot="empty-header"
       {...props}
     />
-  );
+  )
 }
 
 export function EmptyMedia({
   className,
   variant = "default",
   ...props
-}: React.ComponentProps<"div"> &
-  VariantProps<typeof emptyMediaVariants>): React.ReactElement {
+}: React.ComponentProps<"div"> & VariantProps<typeof emptyMediaVariants>): React.ReactElement {
   return (
     <div
       className={cn("relative mb-6", className)}
@@ -80,12 +73,9 @@ export function EmptyMedia({
           />
         </>
       )}
-      <div
-        className={cn(emptyMediaVariants({ className, variant }))}
-        {...props}
-      />
+      <div className={cn(emptyMediaVariants({ className, variant }))} {...props} />
     </div>
-  );
+  )
 }
 
 export function EmptyTitle({
@@ -98,7 +88,7 @@ export function EmptyTitle({
       data-slot="empty-title"
       {...props}
     />
-  );
+  )
 }
 
 export function EmptyDescription({
@@ -114,7 +104,7 @@ export function EmptyDescription({
       data-slot="empty-description"
       {...props}
     />
-  );
+  )
 }
 
 export function EmptyContent({
@@ -130,5 +120,5 @@ export function EmptyContent({
       data-slot="empty-content"
       {...props}
     />
-  );
+  )
 }

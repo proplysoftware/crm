@@ -1,8 +1,8 @@
-"use client";
+"use client"
 
-import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox";
-import type React from "react";
-import { cn } from "@workspace/ui/lib/utils";
+import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox"
+import type React from "react"
+import { cn } from "@proply/ui/lib/utils"
 
 export function Checkbox({
   className,
@@ -20,10 +20,7 @@ export function Checkbox({
       <CheckboxPrimitive.Indicator
         className="absolute -inset-px flex items-center justify-center rounded-xs text-primary-foreground data-unchecked:hidden data-checked:bg-primary data-indeterminate:text-foreground"
         data-slot="checkbox-indicator"
-        render={(
-          props: React.ComponentProps<"span">,
-          state: CheckboxPrimitive.Indicator.State,
-        ) => (
+        render={(props: React.ComponentProps<"span">, state: CheckboxPrimitive.Indicator.State) => (
           <span {...props}>
             {state.indeterminate ? (
               <svg
@@ -62,7 +59,7 @@ export function Checkbox({
         )}
       />
     </CheckboxPrimitive.Root>
-  );
+  )
 }
 
-export { CheckboxPrimitive };
+export { CheckboxPrimitive }

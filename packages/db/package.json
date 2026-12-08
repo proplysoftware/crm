@@ -1,8 +1,8 @@
 {
-  "name": "@workspace/db",
+  "name": "@proply/db",
   "version": "0.0.0",
-  "type": "module",
   "private": true,
+  "type": "module",
   "exports": {
     ".": "./src/index.ts",
     "./schema": "./src/schema.ts",
@@ -13,7 +13,6 @@
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
-    "lint": "eslint",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -23,12 +22,10 @@
     "pg": "^8"
   },
   "devDependencies": {
+    "@proply/typescript-config": "workspace:*",
     "@types/node": "^22",
     "@types/pg": "^8",
-    "@workspace/eslint-config": "workspace:*",
-    "@workspace/typescript-config": "workspace:*",
     "drizzle-kit": "1.0.0-rc.5",
-    "eslint": "^10",
     "typescript": "^5"
   }
 }

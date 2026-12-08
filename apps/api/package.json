@@ -1,0 +1,26 @@
+{
+  "name": "@proply/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/main.ts",
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "start": "node src/main.ts"
+  },
+  "dependencies": {
+    "@proply/auth": "workspace:*",
+    "@proply/contracts": "workspace:*",
+    "@proply/core": "workspace:*",
+    "@proply/db": "workspace:*",
+    "@proply/observability": "workspace:*",
+    "@proply/storage": "workspace:*",
+    "effect": "^4.1.4"
+  },
+  "devDependencies": {
+    "@proply/typescript-config": "workspace:*",
+    "@types/node": "^22",
+    "typescript": "^5"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "@proply/client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./query": "./src/query.ts",
+    "./realtime": "./src/realtime.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@proply/contracts": "workspace:*",
+    "@tanstack/react-query": "^5.108.7",
+    "effect": "^4.1.4"
+  },
+  "devDependencies": {
+    "@proply/typescript-config": "workspace:*",
+    "@types/react": "^19",
+    "react": "19.3.1",
+    "typescript": "^5"
+  },
+  "peerDependencies": {
+    "react": "^19"
+  }
+}

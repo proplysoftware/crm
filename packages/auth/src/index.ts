@@ -1,21 +1,24 @@
 import { betterAuth } from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
-import { nextCookies } from "better-auth/next-js"
 
-import { db } from "@workspace/db/client"
-import * as schema from "@workspace/db/schema"
+import { db } from "@proply/db/client"
+import * as schema from "@proply/db/schema"
+
+const trustedOrigins = (process.env.PROPLY_TRUSTED_ORIGINS ?? "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean)
 
 export const auth = betterAuth({
-  appName: "proplycrm",
-  baseURL: process.env.BETTER_AUTH_URL,
+  appName: "Proply",
+  baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:4000",
   secret: process.env.BETTER_AUTH_SECRET,
+  trustedOrigins,
   database: drizzleAdapter(db, { provider: "pg", schema }),
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
   },
-  // Must stay last: lets server actions set auth cookies.
-  plugins: [nextCookies()],
 })
 
 export type Session = typeof auth.$Infer.Session

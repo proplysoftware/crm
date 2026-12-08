@@ -1,16 +1,13 @@
-"use client";
+"use client"
 
-import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar";
-import type React from "react";
-import { cn } from "@workspace/ui/lib/utils";
+import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar"
+import type React from "react"
+import { cn } from "@proply/ui/lib/utils"
 
 const AVATAR_GROUP_CUT =
-  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'%3E%3Ccircle cx='1' cy='1' r='1'/%3E%3C/svg%3E\")";
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'%3E%3Ccircle cx='1' cy='1' r='1'/%3E%3C/svg%3E\")"
 
-export function Avatar({
-  className,
-  ...props
-}: AvatarPrimitive.Root.Props): React.ReactElement {
+export function Avatar({ className, ...props }: AvatarPrimitive.Root.Props): React.ReactElement {
   return (
     <AvatarPrimitive.Root
       className={cn(
@@ -20,7 +17,7 @@ export function Avatar({
       data-slot="avatar"
       {...props}
     />
-  );
+  )
 }
 
 export function AvatarImage({
@@ -36,7 +33,7 @@ export function AvatarImage({
       data-slot="avatar-image"
       {...props}
     />
-  );
+  )
 }
 
 export function AvatarFallback({
@@ -52,11 +49,11 @@ export function AvatarFallback({
       data-slot="avatar-fallback"
       {...props}
     />
-  );
+  )
 }
 
 export interface AvatarGroupProps extends React.ComponentProps<"div"> {
-  topmost?: "first" | "last";
+  topmost?: "first" | "last"
 }
 
 export function AvatarGroup({
@@ -96,7 +93,7 @@ export function AvatarGroup({
       }
       {...props}
     />
-  );
+  )
 }
 
 export function AvatarGroupCount({
@@ -112,7 +109,7 @@ export function AvatarGroupCount({
     >
       <AvatarFallback>{children}</AvatarFallback>
     </Avatar>
-  );
+  )
 }
 
-export { AvatarPrimitive };
+export { AvatarPrimitive }

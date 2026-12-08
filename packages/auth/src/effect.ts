@@ -15,7 +15,7 @@ export class Auth extends Context.Service<
     readonly getSession: (headers: Headers) => Effect.Effect<Option.Option<Session>, AuthError>
     readonly requireSession: (headers: Headers) => Effect.Effect<Session, AuthError | Unauthorized>
   }
->()("@workspace/auth/Auth") {
+>()("@proply/auth/Auth") {
   static readonly layer = Layer.sync(Auth, () => {
     const getSession = Effect.fn("Auth.getSession")(function* (headers: Headers) {
       const session = yield* Effect.tryPromise({

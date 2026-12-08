@@ -1,10 +1,9 @@
 {
-  "extends": "@workspace/typescript-config/base.json",
+  "extends": "@proply/typescript-config/base.json",
   "compilerOptions": {
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "noEmit": true
   },
-  "include": ["src"],
-  "exclude": ["node_modules"]
+  "include": ["src"]
 }

@@ -1,0 +1,35 @@
+{
+  "name": "@proply/resident",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 3002",
+    "build": "vite build",
+    "preview": "vite preview --port 3002",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@proply/auth": "workspace:*",
+    "@proply/client": "workspace:*",
+    "@proply/contracts": "workspace:*",
+    "@proply/ui": "workspace:*",
+    "@tanstack/react-form": "^1.33.6",
+    "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-router": "^1.171.0",
+    "@tanstack/react-table": "^9.3.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@proply/typescript-config": "workspace:*",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4",
+    "typescript": "^5",
+    "vite": "^8.4.2"
+  }
+}

@@ -1,27 +1,21 @@
-"use client";
+"use client"
 
-import { Radio as RadioPrimitive } from "@base-ui/react/radio";
-import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group";
-import type React from "react";
-import { cn } from "@workspace/ui/lib/utils";
+import { Radio as RadioPrimitive } from "@base-ui/react/radio"
+import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group"
+import type React from "react"
+import { cn } from "@proply/ui/lib/utils"
 
-export function RadioGroup({
-  className,
-  ...props
-}: RadioGroupPrimitive.Props): React.ReactElement {
+export function RadioGroup({ className, ...props }: RadioGroupPrimitive.Props): React.ReactElement {
   return (
     <RadioGroupPrimitive
       className={cn("flex flex-col gap-3", className)}
       data-slot="radio-group"
       {...props}
     />
-  );
+  )
 }
 
-export function Radio({
-  className,
-  ...props
-}: RadioPrimitive.Root.Props): React.ReactElement {
+export function Radio({ className, ...props }: RadioPrimitive.Root.Props): React.ReactElement {
   return (
     <RadioPrimitive.Root
       className={cn(
@@ -36,7 +30,7 @@ export function Radio({
         data-slot="radio-indicator"
       />
     </RadioPrimitive.Root>
-  );
+  )
 }
 
-export { RadioGroupPrimitive, RadioPrimitive, Radio as RadioGroupItem };
+export { RadioGroupPrimitive, RadioPrimitive, Radio as RadioGroupItem }

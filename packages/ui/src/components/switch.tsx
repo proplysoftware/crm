@@ -1,13 +1,10 @@
-"use client";
+"use client"
 
-import { Switch as SwitchPrimitive } from "@base-ui/react/switch";
-import type React from "react";
-import { cn } from "@workspace/ui/lib/utils";
+import { Switch as SwitchPrimitive } from "@base-ui/react/switch"
+import type React from "react"
+import { cn } from "@proply/ui/lib/utils"
 
-export function Switch({
-  className,
-  ...props
-}: SwitchPrimitive.Root.Props): React.ReactElement {
+export function Switch({ className, ...props }: SwitchPrimitive.Root.Props): React.ReactElement {
   return (
     <SwitchPrimitive.Root
       className={cn(
@@ -24,7 +21,7 @@ export function Switch({
         data-slot="switch-thumb"
       />
     </SwitchPrimitive.Root>
-  );
+  )
 }
 
-export { SwitchPrimitive };
+export { SwitchPrimitive }

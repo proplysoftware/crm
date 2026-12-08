@@ -1,6 +1,13 @@
 import { createAuthClient } from "better-auth/react"
 
-// Same-origin by default; set baseURL if the auth API lives elsewhere.
-export const authClient = createAuthClient()
+export function makeAuthClient(baseURL?: string) {
+  return createAuthClient({
+    baseURL,
+    fetchOptions: {
+      credentials: "include",
+    },
+  })
+}
 
+export const authClient = makeAuthClient()
 export const { signIn, signUp, signOut, useSession } = authClient

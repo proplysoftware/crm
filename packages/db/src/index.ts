@@ -10,10 +10,9 @@ export * from "./schema"
 
 const makeDb = PgDrizzle.makeWithDefaults({ relations })
 
-export class Database extends Context.Service<
-  Database,
-  Effect.Success<typeof makeDb>
->()("@workspace/db/Database") {
+export class Database extends Context.Service<Database, Effect.Success<typeof makeDb>>()(
+  "@proply/db/Database",
+) {
   static readonly layer = Layer.effect(Database, makeDb)
 }
 

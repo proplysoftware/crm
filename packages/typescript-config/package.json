@@ -1,9 +1,6 @@
 {
-  "name": "@workspace/typescript-config",
+  "name": "@proply/typescript-config",
   "version": "0.0.0",
   "private": true,
-  "license": "PROPRIETARY",
-  "publishConfig": {
-    "access": "public"
-  }
+  "license": "Elastic-2.0"
 }

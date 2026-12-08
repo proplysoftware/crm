@@ -1,0 +1,10 @@
+{
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/.astro/**",
+    "**/node_modules/**",
+    "packages/db/drizzle/**",
+    "pnpm-lock.yaml"
+  ],
+  "semi": false
+}

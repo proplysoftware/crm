@@ -1,17 +1,11 @@
-"use client";
+"use client"
 
-import { Button as ButtonPrimitive } from "@base-ui/react/button";
-import { mergeProps } from "@base-ui/react/merge-props";
-import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
-import { useRender } from "@base-ui/react/use-render";
-import type {
-  ComponentProps,
-  MouseEvent,
-  PointerEvent,
-  ReactElement,
-  ReactNode,
-} from "react";
-import { createPortal } from "react-dom";
+import { Button as ButtonPrimitive } from "@base-ui/react/button"
+import { mergeProps } from "@base-ui/react/merge-props"
+import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
+import { useRender } from "@base-ui/react/use-render"
+import type { ComponentProps, MouseEvent, PointerEvent, ReactElement, ReactNode } from "react"
+import { createPortal } from "react-dom"
 import {
   type ComposerEditorOptions,
   ComposerEditorProvider,
@@ -24,27 +18,25 @@ import {
   useComposerInputLayout,
   useComposerItem,
   useComposerSuggestionsContext,
-} from "@workspace/ui/lib/composer-editor";
-import { cn } from "@workspace/ui/lib/utils";
-import { ScrollArea } from "@workspace/ui/components/scroll-area";
+} from "@proply/ui/lib/composer-editor"
+import { cn } from "@proply/ui/lib/utils"
+import { ScrollArea } from "@proply/ui/components/scroll-area"
 
 type ComposerPopupProps = ComponentProps<typeof PopoverPrimitive.Popup> & {
-  anchor?: ComponentProps<typeof PopoverPrimitive.Positioner>["anchor"];
-  side?: ComponentProps<typeof PopoverPrimitive.Positioner>["side"];
-  align?: ComponentProps<typeof PopoverPrimitive.Positioner>["align"];
-  sideOffset?: ComponentProps<typeof PopoverPrimitive.Positioner>["sideOffset"];
-  alignOffset?: ComponentProps<
-    typeof PopoverPrimitive.Positioner
-  >["alignOffset"];
-  positionerClassName?: string;
-  portalProps?: ComponentProps<typeof PopoverPrimitive.Portal>;
-};
+  anchor?: ComponentProps<typeof PopoverPrimitive.Positioner>["anchor"]
+  side?: ComponentProps<typeof PopoverPrimitive.Positioner>["side"]
+  align?: ComponentProps<typeof PopoverPrimitive.Positioner>["align"]
+  sideOffset?: ComponentProps<typeof PopoverPrimitive.Positioner>["sideOffset"]
+  alignOffset?: ComponentProps<typeof PopoverPrimitive.Positioner>["alignOffset"]
+  positionerClassName?: string
+  portalProps?: ComponentProps<typeof PopoverPrimitive.Portal>
+}
 
-type ComposerFormProps = useRender.ComponentProps<"form">;
-type ComposerLayout = "stacked" | "adaptive";
-type ComposerTokenVariant = "default" | "chip";
+type ComposerFormProps = useRender.ComponentProps<"form">
+type ComposerLayout = "stacked" | "adaptive"
+type ComposerTokenVariant = "default" | "chip"
 const composerTokenClassName =
-  "wrap-break-word inline cursor-default align-baseline font-normal text-primary data-[variant=default]:font-medium data-[variant=chip]:box-decoration-clone data-[variant=chip]:rounded-md data-[variant=chip]:bg-accent data-[variant=chip]:px-1.5 data-[variant=chip]:py-px data-[variant=chip]:text-accent-foreground [&_[data-slot=composer-token-icon]:empty]:hidden [&_[data-slot=composer-token-icon]>svg]:size-3.5";
+  "wrap-break-word inline cursor-default align-baseline font-normal text-primary data-[variant=default]:font-medium data-[variant=chip]:box-decoration-clone data-[variant=chip]:rounded-md data-[variant=chip]:bg-accent data-[variant=chip]:px-1.5 data-[variant=chip]:py-px data-[variant=chip]:text-accent-foreground [&_[data-slot=composer-token-icon]:empty]:hidden [&_[data-slot=composer-token-icon]>svg]:size-3.5"
 
 function ComposerFrame({
   className,
@@ -55,17 +47,17 @@ function ComposerFrame({
   children,
   ...props
 }: ComposerFormProps & { layout?: ComposerLayout }): ReactElement {
-  const editor = useComposerEditorContext();
-  const anchorRef = useComposerAnchorContext();
+  const editor = useComposerEditorContext()
+  const anchorRef = useComposerAnchorContext()
   const defaultProps = {
     "data-slot": "composer",
     "data-layout": layout,
     "data-base-ui-swipe-ignore": "",
     onMouseDown: (event: MouseEvent<HTMLFormElement>): void => {
-      focusComposerInput(event, true);
+      focusComposerInput(event, true)
     },
     onClick: (event: MouseEvent<HTMLFormElement>): void => {
-      focusComposerInput(event, false);
+      focusComposerInput(event, false)
     },
     "data-disabled": editor?.disabled ? "" : undefined,
     "data-readonly": editor?.readOnly ? "" : undefined,
@@ -87,20 +79,17 @@ function ComposerFrame({
       "data-[layout=adaptive]:data-multiline:grid-rows-[minmax(0,1fr)_auto] data-[layout=adaptive]:grid data-[layout=adaptive]:grid-cols-[auto_minmax(0,1fr)_auto] data-[layout=adaptive]:items-center data-[layout=adaptive]:not-data-multiline:px-[calc(--spacing(2)-1px)] data-[layout=adaptive]:not-data-multiline:pt-[calc(var(--composer-padding)-1px)]",
       className,
     ),
-  };
+  }
   return useRender({
     defaultTagName: "form",
     render,
     ref: [anchorRef ?? null, ref ?? null],
     props: mergeProps<"form">(defaultProps, editor?.formProps ?? {}, props),
-  });
+  })
 }
 
-export type ComposerProps = Omit<
-  ComposerFormProps,
-  "defaultValue" | "onSubmit" | "name"
-> &
-  ComposerEditorOptions & { layout?: ComposerLayout };
+export type ComposerProps = Omit<ComposerFormProps, "defaultValue" | "onSubmit" | "name"> &
+  ComposerEditorOptions & { layout?: ComposerLayout }
 
 export function Composer({
   layout,
@@ -140,7 +129,7 @@ export function Composer({
     >
       <ComposerFrame {...frameProps} layout={layout} name={name} />
     </ComposerEditorProvider>
-  );
+  )
 }
 
 export function ComposerInput({
@@ -151,15 +140,15 @@ export function ComposerInput({
   ref,
   ...props
 }: useRender.ComponentProps<"div"> & {
-  placeholder?: string;
-  renderToken?: (token: ComposerTokenPart) => ReactNode;
+  placeholder?: string
+  renderToken?: (token: ComposerTokenPart) => ReactNode
 }): ReactElement {
-  const editor = useComposerEditorContext();
-  const suggestions = useComposerSuggestionsContext();
-  const tokenHosts = editor?.tokenHosts;
-  const { scrollRef, inputRef: layoutInputRef } = useComposerInputLayout();
-  const textarea = editor?.isTextarea ?? false;
-  const { ref: editorRef, ...editorProps } = editor?.inputProps ?? {};
+  const editor = useComposerEditorContext()
+  const suggestions = useComposerSuggestionsContext()
+  const tokenHosts = editor?.tokenHosts
+  const { scrollRef, inputRef: layoutInputRef } = useComposerInputLayout()
+  const textarea = editor?.isTextarea ?? false
+  const { ref: editorRef, ...editorProps } = editor?.inputProps ?? {}
   const defaultProps = {
     "data-slot": "composer-input",
     ...(render === undefined
@@ -170,8 +159,7 @@ export function ComposerInput({
           suppressContentEditableWarning: true,
         }
       : {}),
-    "data-empty":
-      !textarea && editor?.isEmpty && !editor.isComposing ? "" : undefined,
+    "data-empty": !textarea && editor?.isEmpty && !editor.isComposing ? "" : undefined,
     ...(textarea ? { placeholder } : {}),
     "data-placeholder": placeholder,
     "aria-placeholder": editor ? placeholder : undefined,
@@ -179,25 +167,20 @@ export function ComposerInput({
       "field-sizing-content wrap-anywhere relative block min-h-[calc(var(--composer-min-rows,1)*1lh+--spacing(2))] w-full min-w-0 resize-none whitespace-pre-wrap border-0 bg-transparent in-[[data-layout=adaptive]:not([data-multiline])]:px-1 px-[calc(--spacing(3)-1px)] py-1 outline-none placeholder:text-muted-foreground/72 data-empty:before:pointer-events-none data-empty:before:absolute data-empty:before:text-muted-foreground/72 data-empty:before:content-[attr(data-placeholder)] md:in-data-[layout=adaptive]:min-h-[calc(var(--composer-min-rows,1)*1lh+--spacing(2))] md:min-h-[calc(var(--composer-min-rows,2)*1lh+--spacing(2))]",
       className,
     ),
-  };
+  }
   const inputBehaviorProps = textarea
     ? {
         contentEditable: undefined,
         disabled: editor?.disabled,
         readOnly: editor?.readOnly,
       }
-    : (suggestions?.inputProps ?? {});
+    : (suggestions?.inputProps ?? {})
   const input = useRender({
     defaultTagName: "div",
     render,
     ref: [editorRef ?? null, layoutInputRef, ref ?? null],
-    props: mergeProps<"div">(
-      defaultProps,
-      editorProps,
-      inputBehaviorProps,
-      props,
-    ),
-  });
+    props: mergeProps<"div">(defaultProps, editorProps, inputBehaviorProps, props),
+  })
   return (
     <>
       {/* The drawer reserves keyboard space; its nested input scroller needs no extra bottom padding. */}
@@ -211,29 +194,25 @@ export function ComposerInput({
         {input}
       </ScrollArea>
       {tokenHosts?.map((host, index) => {
-        const node = host.parentElement;
-        if (!node) return null;
+        const node = host.parentElement
+        if (!node) return null
         const token: ComposerTokenPart = {
           type: node.dataset.composerToken === "action" ? "action" : "mention",
           id: node.dataset.id ?? "",
           label: node.dataset.label ?? "",
           trigger: node.dataset.trigger ?? "@",
           ...(node.dataset.kind ? { kind: node.dataset.kind } : {}),
-          ...(node.dataset.data !== undefined
-            ? { data: node.dataset.data }
-            : {}),
-          ...(node.dataset.text !== undefined
-            ? { text: node.dataset.text }
-            : {}),
-        };
+          ...(node.dataset.data !== undefined ? { data: node.dataset.data } : {}),
+          ...(node.dataset.text !== undefined ? { text: node.dataset.text } : {}),
+        }
         return createPortal(
           renderToken?.(token) ?? <ComposerToken token={token} />,
           host,
           String(index),
-        );
+        )
       })}
     </>
-  );
+  )
 }
 
 export function ComposerToken({
@@ -244,9 +223,9 @@ export function ComposerToken({
   className,
   ...props
 }: Omit<ComponentProps<"span">, "contentEditable"> & {
-  variant?: ComposerTokenVariant;
-  token: ComposerTokenPart;
-  icon?: ReactNode;
+  variant?: ComposerTokenVariant
+  token: ComposerTokenPart
+  icon?: ReactNode
 }): ReactElement {
   return (
     <span
@@ -272,7 +251,7 @@ export function ComposerToken({
         {children ?? token.label}
       </span>
     </span>
-  );
+  )
 }
 
 export function ComposerPopup({
@@ -286,8 +265,8 @@ export function ComposerPopup({
   portalProps,
   ...props
 }: ComposerPopupProps): ReactElement {
-  const anchorRef = useComposerAnchorContext();
-  const editor = useComposerEditorContext();
+  const anchorRef = useComposerAnchorContext()
+  const editor = useComposerEditorContext()
   return (
     <PopoverPrimitive.Portal {...portalProps}>
       <PopoverPrimitive.Positioner
@@ -312,7 +291,7 @@ export function ComposerPopup({
         />
       </PopoverPrimitive.Positioner>
     </PopoverPrimitive.Portal>
-  );
+  )
 }
 
 export function ComposerList({
@@ -322,11 +301,9 @@ export function ComposerList({
   ref,
   ...props
 }: Omit<useRender.ComponentProps<"div">, "children"> & {
-  children?:
-    | ReactNode
-    | ((item: ComposerItemValue, index: number) => ReactNode);
+  children?: ReactNode | ((item: ComposerItemValue, index: number) => ReactNode)
 }): ReactElement {
-  const suggestions = useComposerSuggestionsContext();
+  const suggestions = useComposerSuggestionsContext()
   const defaultProps = {
     "data-slot": "composer-list",
     id: suggestions?.listId,
@@ -334,21 +311,16 @@ export function ComposerList({
     "aria-label": suggestions ? "Suggestions" : undefined,
     children:
       typeof children === "function"
-        ? (suggestions?.items as readonly ComposerItemValue[] | undefined)?.map(
-            children,
-          )
+        ? (suggestions?.items as readonly ComposerItemValue[] | undefined)?.map(children)
         : children,
-    className: cn(
-      "not-empty:scroll-py-1 not-empty:p-1 in-data-has-overflow-y:pe-3",
-      className,
-    ),
-  };
+    className: cn("not-empty:scroll-py-1 not-empty:p-1 in-data-has-overflow-y:pe-3", className),
+  }
   const list = useRender({
     defaultTagName: "div",
     render,
     ref: [suggestions?.registerList ?? null, ref ?? null],
     props: mergeProps<"div">(defaultProps, props),
-  });
+  })
   return (
     <ScrollArea
       className="h-auto! **:data-[slot=scroll-area-viewport]:h-auto! **:data-[slot=scroll-area-viewport]:max-h-[min(var(--available-height),16rem)]"
@@ -358,7 +330,7 @@ export function ComposerList({
     >
       {list}
     </ScrollArea>
-  );
+  )
 }
 
 export function ComposerItem({
@@ -369,17 +341,14 @@ export function ComposerItem({
   ref,
   ...props
 }: Omit<
-  useRender.ComponentProps<
-    "button",
-    { highlighted: boolean; disabled: boolean }
-  >,
+  useRender.ComponentProps<"button", { highlighted: boolean; disabled: boolean }>,
   "value"
 > & {
-  value?: ComposerItemValue;
+  value?: ComposerItemValue
 }): ReactElement {
-  const disabled = Boolean(disabledProp || value?.disabled);
-  const item = useComposerItem(value, disabled);
-  const { highlighted } = item;
+  const disabled = Boolean(disabledProp || value?.disabled)
+  const item = useComposerItem(value, disabled)
+  const { highlighted } = item
   const defaultProps = {
     ...item.props,
     type: "button" as const,
@@ -389,14 +358,14 @@ export function ComposerItem({
       "flex min-h-8 w-full cursor-default select-none items-center gap-2 rounded-sm px-2 py-1 text-start text-base outline-none data-disabled:pointer-events-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:opacity-64 sm:min-h-7 sm:text-sm",
       className,
     ),
-  };
+  }
   return useRender({
     defaultTagName: "button",
     render,
     ref: [item.ref, ref ?? null],
     state: { highlighted, disabled },
     props: mergeProps<"button">(defaultProps, props),
-  });
+  })
 }
 
 export function ComposerStatus({
@@ -412,19 +381,16 @@ export function ComposerStatus({
       "px-3 py-2 font-medium text-muted-foreground text-xs empty:m-0 empty:p-0",
       className,
     ),
-  };
+  }
   return useRender({
     defaultTagName: "div",
     render,
     ref,
     props: mergeProps<"div">(defaultProps, props),
-  });
+  })
 }
 
-export function ComposerActions({
-  className,
-  ...props
-}: ComponentProps<"div">): ReactElement {
+export function ComposerActions({ className, ...props }: ComponentProps<"div">): ReactElement {
   return (
     <div
       className={cn(
@@ -434,7 +400,7 @@ export function ComposerActions({
       data-slot="composer-actions"
       {...props}
     />
-  );
+  )
 }
 
 export function ComposerActionGroup({
@@ -455,7 +421,7 @@ export function ComposerActionGroup({
       data-slot="composer-action-group"
       {...props}
     />
-  );
+  )
 }
 
 export function ComposerSubmit({
@@ -466,28 +432,23 @@ export function ComposerSubmit({
   ref,
   ...props
 }: Omit<ComponentProps<typeof ButtonPrimitive>, "type">): ReactElement {
-  const editor = useComposerEditorContext();
+  const editor = useComposerEditorContext()
   const defaultProps = {
     "data-slot": "composer-submit",
     type: "button" as const,
     disabled: disabled ?? !editor?.canSubmit,
     onPointerDown: (event: PointerEvent<HTMLButtonElement>): void => {
-      const input = editor?.rootRef.current?.querySelector(
-        '[data-slot="composer-input"]',
-      );
-      if (
-        event.button === 0 &&
-        input === event.currentTarget.ownerDocument.activeElement
-      ) {
-        event.preventDefault();
+      const input = editor?.rootRef.current?.querySelector('[data-slot="composer-input"]')
+      if (event.button === 0 && input === event.currentTarget.ownerDocument.activeElement) {
+        event.preventDefault()
       }
     },
     onClick: (event: MouseEvent<HTMLButtonElement>): void => {
-      if (event.defaultPrevented || disabled) return;
-      event.preventDefault();
-      editor?.submit();
+      if (event.defaultPrevented || disabled) return
+      event.preventDefault()
+      editor?.submit()
     },
-  };
+  }
   return (
     <ButtonPrimitive
       {...mergeProps<"button">(defaultProps, props)}
@@ -496,7 +457,7 @@ export function ComposerSubmit({
       render={render}
       ref={ref}
     />
-  );
+  )
 }
 
 export {
@@ -510,5 +471,5 @@ export {
   getComposerText,
   useComposerContext,
   useComposerFilter,
-} from "@workspace/ui/lib/composer-editor";
-export type { ComposerPopupProps, ComposerTokenVariant };
+} from "@proply/ui/lib/composer-editor"
+export type { ComposerPopupProps, ComposerTokenVariant }

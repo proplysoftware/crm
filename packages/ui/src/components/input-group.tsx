@@ -1,10 +1,10 @@
-"use client";
+"use client"
 
-import { cva, type VariantProps } from "class-variance-authority";
-import type * as React from "react";
-import { cn } from "@workspace/ui/lib/utils";
-import { Input, type InputProps } from "@workspace/ui/components/input";
-import { Textarea, type TextareaProps } from "@workspace/ui/components/textarea";
+import { cva, type VariantProps } from "class-variance-authority"
+import type * as React from "react"
+import { cn } from "@proply/ui/lib/utils"
+import { Input, type InputProps } from "@proply/ui/components/input"
+import { Textarea, type TextareaProps } from "@proply/ui/components/textarea"
 
 const inputGroupAddonVariants = cva(
   "flex h-auto cursor-text select-none items-center justify-center gap-2 [&>kbd]:rounded-[calc(var(--radius)-5px)] in-[[data-slot=input-group]:has([data-slot=input-control],[data-slot=textarea-control])]:[&_svg:not([class*='size-'])]:size-4.5 sm:in-[[data-slot=input-group]:has([data-slot=input-control],[data-slot=textarea-control])]:[&_svg:not([class*='size-'])]:size-4 [&_svg]:-mx-0.5 not-has-[button]:**:[svg:not([class*='opacity-'])]:opacity-80",
@@ -25,7 +25,7 @@ const inputGroupAddonVariants = cva(
       },
     },
   },
-);
+)
 
 export function InputGroup({
   className,
@@ -41,40 +41,39 @@ export function InputGroup({
       role="group"
       {...props}
     />
-  );
+  )
 }
 
 export function InputGroupAddon({
   className,
   align = "inline-start",
   ...props
-}: React.ComponentProps<"div"> &
-  VariantProps<typeof inputGroupAddonVariants>): React.ReactElement {
+}: React.ComponentProps<"div"> & VariantProps<typeof inputGroupAddonVariants>): React.ReactElement {
   return (
     <div
       className={cn(inputGroupAddonVariants({ align }), className)}
       data-align={align}
       data-slot="input-group-addon"
       onMouseDown={(e: React.MouseEvent<HTMLDivElement>) => {
-        const target = e.target as Element;
-        if (!e.currentTarget.contains(target)) return;
+        const target = e.target as Element
+        if (!e.currentTarget.contains(target)) return
 
         const isInteractive = target.closest(
           "button, a, input, select, textarea, [role='button'], [role='combobox'], [role='listbox'], [data-slot='select-trigger']",
-        );
-        if (isInteractive) return;
-        e.preventDefault();
-        const parent = e.currentTarget.parentElement;
-        const input = parent?.querySelector<
-          HTMLInputElement | HTMLTextAreaElement
-        >("input, textarea");
+        )
+        if (isInteractive) return
+        e.preventDefault()
+        const parent = e.currentTarget.parentElement
+        const input = parent?.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+          "input, textarea",
+        )
         if (input && !parent?.querySelector("input:focus, textarea:focus")) {
-          input.focus();
+          input.focus()
         }
       }}
       {...props}
     />
-  );
+  )
 }
 
 export function InputGroupText({
@@ -89,19 +88,13 @@ export function InputGroupText({
       )}
       {...props}
     />
-  );
+  )
 }
 
-export function InputGroupInput({
-  className,
-  ...props
-}: InputProps): React.ReactElement {
-  return <Input className={className} unstyled {...props} />;
+export function InputGroupInput({ className, ...props }: InputProps): React.ReactElement {
+  return <Input className={className} unstyled {...props} />
 }
 
-export function InputGroupTextarea({
-  className,
-  ...props
-}: TextareaProps): React.ReactElement {
-  return <Textarea className={className} unstyled {...props} />;
+export function InputGroupTextarea({ className, ...props }: TextareaProps): React.ReactElement {
+  return <Textarea className={className} unstyled {...props} />
 }

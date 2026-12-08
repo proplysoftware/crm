@@ -1,9 +1,9 @@
-"use client";
+"use client"
 
-import { mergeProps } from "@base-ui/react/merge-props";
-import { useRender } from "@base-ui/react/use-render";
-import type React from "react";
-import { cn } from "@workspace/ui/lib/utils";
+import { mergeProps } from "@base-ui/react/merge-props"
+import { useRender } from "@base-ui/react/use-render"
+import type React from "react"
+import { cn } from "@proply/ui/lib/utils"
 
 export function Label({
   className,
@@ -16,11 +16,11 @@ export function Label({
       className,
     ),
     "data-slot": "label",
-  };
+  }
 
   return useRender({
     defaultTagName: "label",
     props: mergeProps<"label">(defaultProps, props),
     render,
-  });
+  })
 }

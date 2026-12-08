@@ -1,9 +1,9 @@
-"use client";
+"use client"
 
-import { mergeProps } from "@base-ui/react/merge-props";
-import { useRender } from "@base-ui/react/use-render";
-import type React from "react";
-import { cn } from "@workspace/ui/lib/utils";
+import { mergeProps } from "@base-ui/react/merge-props"
+import { useRender } from "@base-ui/react/use-render"
+import type React from "react"
+import { cn } from "@proply/ui/lib/utils"
 
 export function Card({
   className,
@@ -16,13 +16,13 @@ export function Card({
       className,
     ),
     "data-slot": "card",
-  };
+  }
 
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(defaultProps, props),
     render,
-  });
+  })
 }
 
 export function CardFrame({
@@ -36,13 +36,13 @@ export function CardFrame({
       className,
     ),
     "data-slot": "card-frame",
-  };
+  }
 
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(defaultProps, props),
     render,
-  });
+  })
 }
 
 export function CardFrameHeader({
@@ -56,13 +56,13 @@ export function CardFrameHeader({
       className,
     ),
     "data-slot": "card-frame-header",
-  };
+  }
 
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(defaultProps, props),
     render,
-  });
+  })
 }
 
 export function CardFrameTitle({
@@ -73,13 +73,13 @@ export function CardFrameTitle({
   const defaultProps = {
     className: cn("self-center font-semibold text-sm", className),
     "data-slot": "card-frame-title",
-  };
+  }
 
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(defaultProps, props),
     render,
-  });
+  })
 }
 
 export function CardFrameDescription({
@@ -90,13 +90,13 @@ export function CardFrameDescription({
   const defaultProps = {
     className: cn("self-center text-muted-foreground text-sm", className),
     "data-slot": "card-frame-description",
-  };
+  }
 
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(defaultProps, props),
     render,
-  });
+  })
 }
 
 export function CardFrameAction({
@@ -110,13 +110,13 @@ export function CardFrameAction({
       className,
     ),
     "data-slot": "card-frame-action",
-  };
+  }
 
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(defaultProps, props),
     render,
-  });
+  })
 }
 
 export function CardFrameFooter({
@@ -127,13 +127,13 @@ export function CardFrameFooter({
   const defaultProps = {
     className: cn("px-6 py-4", className),
     "data-slot": "card-frame-footer",
-  };
+  }
 
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(defaultProps, props),
     render,
-  });
+  })
 }
 
 export function CardHeader({
@@ -147,13 +147,13 @@ export function CardHeader({
       className,
     ),
     "data-slot": "card-header",
-  };
+  }
 
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(defaultProps, props),
     render,
-  });
+  })
 }
 
 export function CardTitle({
@@ -164,13 +164,13 @@ export function CardTitle({
   const defaultProps = {
     className: cn("font-heading font-semibold text-lg leading-none", className),
     "data-slot": "card-title",
-  };
+  }
 
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(defaultProps, props),
     render,
-  });
+  })
 }
 
 export function CardDescription({
@@ -181,13 +181,13 @@ export function CardDescription({
   const defaultProps = {
     className: cn("text-muted-foreground text-sm", className),
     "data-slot": "card-description",
-  };
+  }
 
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(defaultProps, props),
     render,
-  });
+  })
 }
 
 export function CardAction({
@@ -201,13 +201,13 @@ export function CardAction({
       className,
     ),
     "data-slot": "card-action",
-  };
+  }
 
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(defaultProps, props),
     render,
-  });
+  })
 }
 
 export function CardPanel({
@@ -221,13 +221,13 @@ export function CardPanel({
       className,
     ),
     "data-slot": "card-panel",
-  };
+  }
 
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(defaultProps, props),
     render,
-  });
+  })
 }
 
 export function CardFooter({
@@ -241,13 +241,13 @@ export function CardFooter({
       className,
     ),
     "data-slot": "card-footer",
-  };
+  }
 
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(defaultProps, props),
     render,
-  });
+  })
 }
 
-export { CardPanel as CardContent };
+export { CardPanel as CardContent }

@@ -1,0 +1,3 @@
+@import "tailwindcss";
+@import "@proply/ui/globals.css";
+@source "../../../packages/ui/src";

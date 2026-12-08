@@ -1,16 +1,16 @@
-"use client";
+"use client"
 
-import { OTPField as OTPFieldPrimitive } from "@base-ui/react/otp-field";
-import type * as React from "react";
-import { cn } from "@workspace/ui/lib/utils";
-import { Separator } from "@workspace/ui/components/separator";
+import { OTPField as OTPFieldPrimitive } from "@base-ui/react/otp-field"
+import type * as React from "react"
+import { cn } from "@proply/ui/lib/utils"
+import { Separator } from "@proply/ui/components/separator"
 
 export function OTPField({
   className,
   size = "default",
   ...props
 }: React.ComponentProps<typeof OTPFieldPrimitive.Root> & {
-  size?: "default" | "lg";
+  size?: "default" | "lg"
 }): React.ReactElement {
   return (
     <OTPFieldPrimitive.Root
@@ -22,7 +22,7 @@ export function OTPField({
       data-slot="otp-field"
       {...props}
     />
-  );
+  )
 }
 
 export function OTPFieldInput({
@@ -39,7 +39,7 @@ export function OTPFieldInput({
       spellCheck={false}
       {...props}
     />
-  );
+  )
 }
 
 export function OTPFieldSeparator({
@@ -59,7 +59,7 @@ export function OTPFieldSeparator({
         />
       }
     />
-  );
+  )
 }
 
-export { OTPFieldPrimitive };
+export { OTPFieldPrimitive }

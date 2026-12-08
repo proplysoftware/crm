@@ -1,20 +1,17 @@
-"use client";
+"use client"
 
-import { Field as FieldPrimitive } from "@base-ui/react/field";
-import type React from "react";
-import { cn } from "@workspace/ui/lib/utils";
+import { Field as FieldPrimitive } from "@base-ui/react/field"
+import type React from "react"
+import { cn } from "@proply/ui/lib/utils"
 
-export function Field({
-  className,
-  ...props
-}: FieldPrimitive.Root.Props): React.ReactElement {
+export function Field({ className, ...props }: FieldPrimitive.Root.Props): React.ReactElement {
   return (
     <FieldPrimitive.Root
       className={cn("flex flex-col items-start gap-2", className)}
       data-slot="field"
       {...props}
     />
-  );
+  )
 }
 
 export function FieldLabel({
@@ -30,20 +27,11 @@ export function FieldLabel({
       data-slot="field-label"
       {...props}
     />
-  );
+  )
 }
 
-export function FieldItem({
-  className,
-  ...props
-}: FieldPrimitive.Item.Props): React.ReactElement {
-  return (
-    <FieldPrimitive.Item
-      className={cn("flex", className)}
-      data-slot="field-item"
-      {...props}
-    />
-  );
+export function FieldItem({ className, ...props }: FieldPrimitive.Item.Props): React.ReactElement {
+  return <FieldPrimitive.Item className={cn("flex", className)} data-slot="field-item" {...props} />
 }
 
 export function FieldDescription({
@@ -56,7 +44,7 @@ export function FieldDescription({
       data-slot="field-description"
       {...props}
     />
-  );
+  )
 }
 
 export function FieldError({
@@ -69,12 +57,10 @@ export function FieldError({
       data-slot="field-error"
       {...props}
     />
-  );
+  )
 }
 
-export const FieldControl: typeof FieldPrimitive.Control =
-  FieldPrimitive.Control;
-export const FieldValidity: typeof FieldPrimitive.Validity =
-  FieldPrimitive.Validity;
+export const FieldControl: typeof FieldPrimitive.Control = FieldPrimitive.Control
+export const FieldValidity: typeof FieldPrimitive.Validity = FieldPrimitive.Validity
 
-export { FieldPrimitive };
+export { FieldPrimitive }

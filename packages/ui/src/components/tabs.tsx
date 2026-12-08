@@ -1,35 +1,28 @@
-"use client";
+"use client"
 
-import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
-import * as React from "react";
-import { cn } from "@workspace/ui/lib/utils";
+import { Tabs as TabsPrimitive } from "@base-ui/react/tabs"
+import * as React from "react"
+import { cn } from "@proply/ui/lib/utils"
 import {
   type SegmentedControlSize,
   segmentedControlIndicatorSurfaceClassName,
   segmentedControlItemLayoutClassName,
   segmentedControlItemSizeClassNames,
-} from "@workspace/ui/components/segmented-control";
+} from "@proply/ui/components/segmented-control"
 
-type TabsVariant = "default" | "underline";
-type TabsSize = SegmentedControlSize;
+type TabsVariant = "default" | "underline"
+type TabsSize = SegmentedControlSize
 
-const TabsListContext: React.Context<TabsSize> =
-  React.createContext<TabsSize>("default");
+const TabsListContext: React.Context<TabsSize> = React.createContext<TabsSize>("default")
 
-export function Tabs({
-  className,
-  ...props
-}: TabsPrimitive.Root.Props): React.ReactElement {
+export function Tabs({ className, ...props }: TabsPrimitive.Root.Props): React.ReactElement {
   return (
     <TabsPrimitive.Root
-      className={cn(
-        "flex flex-col gap-2 data-[orientation=vertical]:flex-row",
-        className,
-      )}
+      className={cn("flex flex-col gap-2 data-[orientation=vertical]:flex-row", className)}
       data-slot="tabs"
       {...props}
     />
-  );
+  )
 }
 
 export function TabsList({
@@ -39,8 +32,8 @@ export function TabsList({
   children,
   ...props
 }: TabsPrimitive.List.Props & {
-  size?: TabsSize;
-  variant?: TabsVariant;
+  size?: TabsSize
+  variant?: TabsVariant
 }): React.ReactElement {
   return (
     <TabsPrimitive.List
@@ -56,9 +49,7 @@ export function TabsList({
       data-slot="tabs-list"
       {...props}
     >
-      <TabsListContext.Provider value={size}>
-        {children}
-      </TabsListContext.Provider>
+      <TabsListContext.Provider value={size}>{children}</TabsListContext.Provider>
       <TabsPrimitive.Indicator
         className={cn(
           "absolute bottom-0 left-0 h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left) -translate-y-(--active-tab-bottom) transition-[width,translate] duration-200 ease-in-out motion-reduce:transition-none",
@@ -69,7 +60,7 @@ export function TabsList({
         data-slot="tab-indicator"
       />
     </TabsPrimitive.List>
-  );
+  )
 }
 
 export function TabsTab({
@@ -77,10 +68,10 @@ export function TabsTab({
   size,
   ...props
 }: TabsPrimitive.Tab.Props & {
-  size?: TabsSize;
+  size?: TabsSize
 }): React.ReactElement {
-  const contextSize: TabsSize = React.useContext(TabsListContext);
-  const resolvedSize: TabsSize = size ?? contextSize;
+  const contextSize: TabsSize = React.useContext(TabsListContext)
+  const resolvedSize: TabsSize = size ?? contextSize
 
   return (
     <TabsPrimitive.Tab
@@ -94,20 +85,17 @@ export function TabsTab({
       data-slot="tabs-tab"
       {...props}
     />
-  );
+  )
 }
 
-export function TabsPanel({
-  className,
-  ...props
-}: TabsPrimitive.Panel.Props): React.ReactElement {
+export function TabsPanel({ className, ...props }: TabsPrimitive.Panel.Props): React.ReactElement {
   return (
     <TabsPrimitive.Panel
       className={cn("flex-1 outline-none", className)}
       data-slot="tabs-content"
       {...props}
     />
-  );
+  )
 }
 
 export {
@@ -116,4 +104,4 @@ export {
   TabsPanel as TabsContent,
   type TabsSize,
   type TabsVariant,
-};
+}
