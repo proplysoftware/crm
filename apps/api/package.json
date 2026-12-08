@@ -4,10 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --watch src/main.ts",
+    "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
-    "start": "node src/main.ts"
+    "start": "tsx --env-file-if-exists=../../.env src/main.ts"
   },
   "dependencies": {
     "@proply/auth": "workspace:*",
@@ -16,7 +16,8 @@
     "@proply/db": "workspace:*",
     "@proply/observability": "workspace:*",
     "@proply/storage": "workspace:*",
-    "effect": "^4.1.4"
+    "effect": "^4.1.4",
+    "tsx": "^4"
   },
   "devDependencies": {
     "@proply/typescript-config": "workspace:*",

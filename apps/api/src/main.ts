@@ -30,14 +30,27 @@ function toWebRequest(req: IncomingMessage): Request {
 async function writeWebResponse(res: ServerResponse, response: Response) {
   res.statusCode = response.status
   response.headers.forEach((value, key) => {
-    res.setHeader(key, value)
+    if (key.toLowerCase() !== "set-cookie") {
+      res.setHeader(key, value)
+    }
   })
+  const setCookies = response.headers.getSetCookie()
+  if (setCookies.length > 0) {
+    res.setHeader("set-cookie", setCookies)
+  }
   const buffer = Buffer.from(await response.arrayBuffer())
   res.end(buffer)
 }
 
-const server = createServer(async (req, res) => {
-  const url = new URL(req.url ?? "/", `http://localhost:${port}`)
+async function handleRequest(req: IncomingMessage, res: ServerResponse) {
+  let url: URL
+  try {
+    url = new URL(req.url ?? "/", `http://localhost:${port}`)
+  } catch {
+    res.writeHead(400, { "content-type": "application/json" })
+    res.end(JSON.stringify({ error: "Invalid request URL" }))
+    return
+  }
 
   // Health endpoint
   if (url.pathname === "/health" && req.method === "GET") {
@@ -90,6 +103,18 @@ const server = createServer(async (req, res) => {
 
   res.writeHead(404, { "content-type": "application/json" })
   res.end(JSON.stringify({ error: "Not found" }))
+}
+
+const server = createServer((req, res) => {
+  void handleRequest(req, res).catch(() => {
+    if (res.headersSent) {
+      res.destroy()
+      return
+    }
+    for (const name of res.getHeaderNames()) res.removeHeader(name)
+    res.writeHead(500, { "content-type": "application/json" })
+    res.end(JSON.stringify({ error: "Internal server error" }))
+  })
 })
 
 server.listen(port, () => {
