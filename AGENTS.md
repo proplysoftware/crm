@@ -25,5 +25,5 @@ Follow the repo boundaries strictly. Do not invent new top-level folders, framew
 1. **No Next.js, ESLint, Prettier, Socket.IO, ElectricSQL, or TanStack DB.** Use Vite + TanStack Router/Query/Form/Table, Oxlint + Oxfmt + Knip, and Effect v4 RPC/SSE streams.
 2. **All domain logic lives in `packages/core` using Effect v4.** Web apps and HTTP handlers stay thin.
 3. **Never duplicate UI primitives inside `apps/*`.** Shared UI belongs in `packages/ui`.
-4. **Never commit private reference files** (`domus-re/`, `.private/`, `reference/`). They are gitignored and must never enter version control or public docs.
+4. **Never commit private reference files** (`.private/`, `reference/`, etc.). They are gitignored and must never enter version control or public docs.
 5. **Checks run on GitHub Actions PRs:** run `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, and `pnpm build` before pushing.

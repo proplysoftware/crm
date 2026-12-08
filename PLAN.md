@@ -1,175 +1,55 @@
-# Proply — End-to-End Project Plan
+# Proply — Master Project Plan (Index)
 
-This document is the canonical roadmap and execution plan for **Proply** from initial scaffold to full UK estate agency, letting agency, and property management platform.
+This is the master execution plan for **Proply**, broken down into **91 granular, screen-by-screen and service-by-service engineering tasks** across 5 phases so nothing is left ambiguous and agents can execute in clean parallel waves.
 
-Every issue is scoped as a clean vertical or foundational slice so work can be coordinated in parallel waves (one branch / PR per issue, verified by GitHub Actions CI).
+## Architecture Invariants
 
----
-
-## Core Design Principles (Non-Negotiable)
-
-1. **PostgreSQL is the source of truth:** ACID transactions, foreign keys, `pg_trgm` + full-text search, exact integer minor-unit monetary arithmetic (pence), and a proper double-entry client accounting ledger.
-2. **Effect v4 owns all business logic:** Typed domain services, state machines, validation (`Effect Schema`), RBAC/record/branch policies, RPC/HttpApi contracts, and durable workflows live in `packages/core` and `packages/contracts`.
-3. **Separate `properties` from `listings`:** A property is a permanent physical asset; sale listings, letting listings, and tenancies attach to it independently so switching or running sales + lettings never destroys history.
-4. **Realtime without extra sync servers:** Mutations commit to Postgres and emit typed `DomainEvent` records via `LISTEN/NOTIFY` / outbox → `@proply/api` streams them → `@proply/client` invalidates/patches TanStack Query caches.
-5. **Single-org per installation:** Multi-branch, multi-portfolio, multi-team, and multi-legal-entity support built into the core schema from Phase 1.
+1. **PostgreSQL + Drizzle ORM (`@proply/db`):** Authoritative source of truth — ACID transactions, integer-pence monetary arithmetic, double-entry ledger, `pg_trgm` fuzzy search, `LISTEN/NOTIFY` + transactional outbox.
+2. **Effect v4 (`@proply/core`, `@proply/contracts`):** All domain logic, state machines, validation, RBAC/branch/approval policies, RPC/HttpApi contracts, and durable workflows.
+3. **Separate `properties` from `listings`:** Physical properties persist independently of Sale/Letting listings and Tenancies so marketing changes never destroy history.
+4. **Realtime without extra sync engines:** Effect commit → Postgres `LISTEN/NOTIFY` → `@proply/api` SSE/RPC stream → `@proply/client` TanStack Query invalidation.
+5. **Single-org per installation:** Multi-branch, multi-portfolio, multi-team, and multi-legal-entity from Day 1.
+6. **License:** Elastic License 2.0 (`LICENSE`).
 
 ---
 
-## Phase 0 — Architecture Scaffold ✅ (PR #2)
+## Plan Modules
 
-- Monorepo with `@proply/*` scope, Turborepo, pnpm, Node 22.
-- `apps/api`, `apps/worker`, `apps/agency`, `apps/contractor`, `apps/resident`, `apps/website`, `apps/docs`.
-- `packages/core`, `packages/contracts`, `packages/db`, `packages/auth`, `packages/ui`, `packages/client`, `packages/storage`, `packages/observability`, `packages/typescript-config`.
-- Oxlint, Oxfmt, Knip, GitHub Actions CI, Elastic License 2.0 (`LICENSE`), `ARCHITECTURE.md`, `AGENTS.md`.
-
----
-
-## Phase 1 — Foundation & Core Lettings CRM
-
-Goal: A working, realtime, multi-branch UK lettings & property CRM with full auth, contacts, properties, applicant matching, tenancies, repairs intake, and diary/tasks.
-
-### Wave 1A — Sequential Base _(lands first)_
-
-- **`P1-01` Org, Branches, Portfolios, RBAC & Audit Foundation**
-  - **Scope:** `packages/db`, `packages/auth`, `packages/core`, `packages/contracts`, `apps/api`
-  - **Deliverables:**
-    - Tables & migrations: `organisation_settings` (VAT config, invoice/statement numbering sequences, defaults), `branches`, `portfolios`, `legal_entities`, `memberships` (roles + branch scopes + approval limits), `audit_events`, `outbox_events`.
-    - Effect policy guards: `requireRole`, `requireBranchAccess`, `requireApprovalLimit`.
-    - Audit trail writer + Postgres `LISTEN/NOTIFY` → `EventBus` bridge in `apps/api`.
-    - Effect v4 RPC router + Better Auth session middleware + typed error mapping in `apps/api`.
-    - Seed script for local dev (default org, 2 branches, admin/negotiator/accounts users).
-
-### Wave 1B — Parallel Fan-out _(3 worktrees after `P1-01` merges)_
-
-- **`P1-02` Contacts, Parties, Applicants & Matching Engine**
-  - **Scope:** `packages/db`, `packages/contracts`, `packages/core`, `apps/api`, `apps/agency`
-  - **Deliverables:**
-    - Unified `parties` / `customers` table + separate business `contacts` (contractors, solicitors, insurers) + derived roles (landlord, vendor, tenant, guarantor, applicant).
-    - Independent buying & renting requirement blocks (`areas`, `sources`, `match_options`).
-    - Matching predicate & match lifecycle (`new`, `sent`, `viewed`, `dismissed`), active/inactive applicants, archive/restore, notes, activity timeline, `pg_trgm` global search.
-    - Full UI in `apps/agency`: Customers list, Applicants list, Landlords/Vendors lists, Customer detail tabs (Summary, Activity, Matches, Notes).
-
-- **`P1-03` Properties, Units, Listings & Media Vault**
-  - **Scope:** `packages/db`, `packages/contracts`, `packages/core`, `packages/storage`, `apps/api`, `apps/agency`
-  - **Deliverables:**
-    - Tables: `properties`, `units` / `rooms`, `property_types`, `listings` (sale/letting market state & status state machines), `property_media` (photos with drag-and-drop sort order, floorplans, PDF brochures via `@proply/storage` presigned URLs), `coordinates`, `notes`.
-    - Archive/restore rules (archiving removes from market & matching without deleting history).
-    - Full UI in `apps/agency`: Sales & Letting property lists, Property detail tabs (Summary, Activity, Rooms, Media, Notes), create/edit forms.
-
-- **`P1-04` Agency App Shell, Auth UI & Realtime Provider**
-  - **Scope:** `packages/client`, `packages/ui`, `apps/agency`
-  - **Deliverables:**
-    - Sign-in, sign-up, sign-out, session guard, and first-run org/branch setup wizard.
-    - Responsive workspace shell in `apps/agency` (sidebar navigation, top bar, branch switcher, command palette search `Cmd+K`, toast notifications).
-    - `useRealtimeInvalidation` mounted at app root with connection status indicator.
-    - Shared table, filter bar, detail sheet, and form patterns in `packages/ui`.
-
-### Wave 1C — Parallel Fan-out _(2 worktrees after Wave 1B merges)_
-
-- **`P1-05` Lettings, Applications, Tenancies & Property Issues**
-  - **Scope:** `packages/db`, `packages/contracts`, `packages/core`, `apps/api`, `apps/agency`
-  - **Deliverables:**
-    - Tables: `tenancy_applications`, `tenancies` (state machine: draft → pending → active → periodic → notice → ended/archived), `tenancy_parties` (tenants + guarantors), `deposits` (TDP scheme tracking), `letting_products` / fee rules, `property_issues` (repairs intake, priority/category, status lifecycle, contractor assignment).
-    - Workflows: Application → Tenancy conversion, Direct tenancy creation, Renewal & Extension, Property Issue triage & resolution.
-    - Full UI in `apps/agency`: Applications list, Tenancies list & detail tabs, Tenants directory, Property Issues queue.
-
-- **`P1-06` Diary, Viewings, Valuations, Follow-ups & Tasks**
-  - **Scope:** `packages/db`, `packages/contracts`, `packages/core`, `apps/api`, `apps/agency`
-  - **Deliverables:**
-    - Tables: `diary_events` (viewings, valuations, inspections, appointments; status, outcome, follow-up flag, attendees, linked property/party/tenancy) and `tasks` (due date, assignee, completion state, linked record).
-    - Full UI in `apps/agency`: Personal Day/Week diary, Branch Day diary (multi-user columns), Follow-ups queue, Tasks list, Dashboard "Today" cards, and Diary/Tasks tabs on Property, Customer, and Tenancy records.
+| Phase       | Module File                                                                                  | Task IDs                                                                                | Tasks | Focus                                                                                                                                                                                                                       |
+| ----------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **0**       | _(PR #2 — complete)_                                                                         | —                                                                                       | —     | Monorepo scaffold, `@proply/*`, Vite apps, Effect v4 API/worker, Astro, Oxlint/Oxfmt/Knip, CI, ELv2                                                                                                                         |
+| **1A / 1B** | [plan/phase-1-foundation.md](./plan/phase-1-foundation.md)                                   | `P1-FND-01..06`, `P1-SHL-01..05`                                                        | 11    | Org/Branches/Portfolios/Legal Entities, RBAC, Audit/Outbox, Effect RPC, `LISTEN/NOTIFY`, Seed, Agency Shell, Auth UI, `Cmd+K` Search, Shared UI Patterns                                                                    |
+| **1B**      | [plan/phase-1-contacts.md](./plan/phase-1-contacts.md)                                       | `P1-CON-01..09`                                                                         | 9     | Customers, Business Contacts (Contractors/Solicitors), Buying/Renting Requirements, Matching Engine & Send, Enquiries Inbox, Areas/Sources/Match Options                                                                    |
+| **1B**      | [plan/phase-1-properties.md](./plan/phase-1-properties.md)                                   | `P1-PROP-01..10`                                                                        | 10    | Properties & Listings schema, UK Address & Material Info screen, Rooms by Floor, Photo Multi-Upload & Drag-and-Drop Reorder, Floorplans/Brochures/EPC Graph, Map Pin Override, Board Status, Lists, Change History          |
+| **1C**      | [plan/phase-1-lettings.md](./plan/phase-1-lettings.md)                                       | `P1-LET-01..09`                                                                         | 9     | Tenancy Applications & Conversion, Direct Tenancies, Activate/Cancel/Terminate Guards, Tenants & Guarantors, Renewals, Deposits/TDP, Property Issues Queue & Detail, Letting Reminders & Products                           |
+| **1C**      | [plan/phase-1-diary.md](./plan/phase-1-diary.md)                                             | `P1-DRY-01..08`                                                                         | 8     | Diary Events & Pickers, Confirmation & Outcomes, Personal Day/Week & Branch Day Calendars, `.ics` Feed, Follow-Ups Queue, Tasks across All Records, Home "Today" Dashboard                                                  |
+| **2**       | [plan/phase-2-accounting.md](./plan/phase-2-accounting.md)                                   | `P2-ACC-01..14`                                                                         | 14    | Double-Entry Ledger Core, VAT Engine, Rent Demands Due & Bulk Confirm, Tenant Invoices & 4-Step Payment Allocation, TDP Payouts, Landlord Statements, Contractor Invoices & BACS Run, Client Bank & Reconciliation          |
+| **2**       | [plan/phase-2-documents.md](./plan/phase-2-documents.md)                                     | `P2-DOC-01..06`                                                                         | 6     | Template Groups, Rich Merge-Field Editor & Print Preview, Document Generation, Hosted PDF Vault, Encrypted Public Links, In-House E-Signing Envelopes                                                                       |
+| **3**       | [plan/phase-3-portals-compliance-sales.md](./plan/phase-3-portals-compliance-sales.md)       | `P3-CTR-01..04`, `P3-RES-01..04`, `P3-CMP-01..03`, `P3-SLS-01..02`                      | 13    | Contractor Portal (`apps/contractor`), Tenant & Landlord Portals + Tokenized Links + 3-Way Chat (`apps/resident`), UK Compliance & Inspections, Sales Progression (Offers, Solicitors, Chain, Pipeline)                     |
+| **4 & 5**   | [plan/phase-4-5-admin-integrations-mobile.md](./plan/phase-4-5-admin-integrations-mobile.md) | `P4-ADM-01..02`, `P4-RPT-01`, `P4-INT-01..04`, `P5-MOB-01..02`, `P5-DSK-01`, `P5-AI-01` | 11    | Admin Settings/Permissions/Audit/Retention, Analytics & CSV Exports, Rightmove/Zoopla/OTM Feeds & Website API, Email/SMS/Bounce, Land Registry/AML/TDP APIs, Webhooks, Native iOS/Android, Desktop Wrapper, Optional MCP/AI |
 
 ---
 
-## Phase 2 — Client Accounting, Double-Entry Ledger & Documents
+## Execution Waves & Parallel Coordination Protocol
 
-Goal: Production-grade UK client accounting (ARLA/Propertymark-aligned) + template-driven document generation & vault.
+Each wave runs in **isolated git worktrees** branched from `main` (one PR per workstream/task group, green GitHub Actions CI required before merge):
 
-### Wave 2A — Core Ledger & Document Infrastructure
+```text
+Phase 0 (PR #2 merged to main)
+  └─▶ Wave 1A: P1-FND-01..06 (1 worktree — Foundation DB, RBAC, Audit, RPC, Realtime)
+        └─▶ Wave 1B (4 parallel worktrees):
+              ├── P1-SHL-01..05 (Agency App Shell, Auth UI, Cmd+K, Shared UI)
+              ├── P1-CON-01..09 (Contacts, Applicants & Matching)
+              └── P1-PROP-01..10 (Properties, Address, Rooms, Photos/Media, Map)
+                    └─▶ Wave 1C (2 parallel worktrees):
+                          ├── P1-LET-01..09 (Applications, Tenancies, Deposits, Issues)
+                          └── P1-DRY-01..08 (Diary, Follow-Ups, Tasks, Today Dashboard)
+                                └─▶ Phase 2 → Phase 3 → Phase 4 → Phase 5
+```
 
-- **`P2-01` Double-Entry Client Accounting Ledger Core**
-  - **Scope:** `packages/db`, `packages/contracts`, `packages/core`, `apps/api`
-  - **Deliverables:**
-    - Chart of accounts (Client Bank, Tenant Receivables, Landlord Payables, Agency Commission/Fees, VAT Control, Deposit Holding, Contractor Payables).
-    - Immutable `journal_entries` & `journal_lines` (integer pence, balanced-entry DB constraint, idempotency keys, reversal-only corrections — never mutate posted entries).
-    - VAT calculation engine (standard/exempt/zero-rated per fee/product).
+### Guardrails for Agents Executing Tasks
 
-- **`P2-02` Documents, Merge Templates & Hosted File Vault**
-  - **Scope:** `packages/db`, `packages/contracts`, `packages/core`, `packages/storage`, `apps/api`, `apps/agency`
-  - **Deliverables:**
-    - `template_groups`, `templates` (HTML/rich template editor with typed merge fields for Customer, Property, Tenancy, Offer, Sale), `documents` (generated + uploaded hosted PDFs/files), print preview & PDF rendering.
-    - Encrypted tokenized public document view & PDF download links.
-    - Documents tabs across Property, Customer, Tenancy, Offer, and Sale records.
-
-### Wave 2B — Accounting Workflows _(parallel after `P2-01` merges)_
-
-- **`P2-03` Tenant Billing: Rent Demands, Receipts, Allocations & Deposits**
-  - **Scope:** `packages/db`, `packages/contracts`, `packages/core`, `apps/api`, `apps/worker`, `apps/agency`
-  - **Deliverables:**
-    - Rent demands due generation (single & bulk), tenant invoices & ad-hoc charges, void/credit-note reversals.
-    - Receive tenant payment (single & bulk), multi-invoice payment allocation, arrears calculation.
-    - Deposit invoices & "Deposits not paid to TDP scheme" queue + TDP payment recording.
-    - Scheduled worker job (`apps/worker`) for recurring rent demand generation and overdue reminders.
-
-- **`P2-04` Landlord Statements, Contractor Payouts & Bank Reconciliation**
-  - **Scope:** `packages/db`, `packages/contracts`, `packages/core`, `apps/api`, `apps/agency`
-  - **Deliverables:**
-    - Landlord billing tab, management fee deductions, draft → finalized Landlord Statements, printable/emailed statements, Landlord Statements Due queue.
-    - Contractor invoices (linked to Property Issues / properties) & Contractor bulk payment runs (BACS export).
-    - Client Bank Account ledger, bank statement import (CSV/OFX), and bank reconciliation workflow.
-
----
-
-## Phase 3 — Stakeholder Portals, Compliance & Sales Progression
-
-Goal: Full 360-degree stakeholder experiences (`apps/contractor`, `apps/resident`), UK statutory compliance, and full estate agency sales progression.
-
-### Wave 3A — Parallel Stakeholder & Domain Modules
-
-- **`P3-01` Contractor Portal (`apps/contractor`)**
-  - Contractor invite/onboarding, live job list & job workspace, quote submission, appointment scheduling, photo/certificate attachments, invoice filing, and team management.
-- **`P3-02` Resident & Landlord Portal + Tokenized Links (`apps/resident`)**
-  - Tenant portal (My Home, report & track repairs, rebook visits, documents, 3-way chat via Effect RPC streams).
-  - Landlord portal (Portfolio overview, statements, compliance status, repair/quote approvals).
-  - Login-free tokenized links (`/report`, `/track/:token`, `/photos/:token`, `/approve/:token`, `/quote/:token`, `/doc/:token`).
-- **`P3-03` UK Compliance & Inspections**
-  - Gas Safety (CP12), Electrical (EICR), EPC, Fire Safety, HMO Licences, Legionella, routine inspections, expiry alerts (`apps/worker`), and compliance register/exports.
-- **`P3-04` Sales Progression**
-  - Offers (record, accept → create Property Sale, decline/withdraw), Vendor & Buyer Solicitors, Chain Builder, Sales Pipeline analytics, Offer/Sale tasks & documents, exchange & completion milestones.
-
----
-
-## Phase 4 — Admin, Analytics, Portals & External Integrations
-
-- **`P4-01` Admin & Company Configuration UI**
-  - Branches, teams, roles & granular permissions matrix, approval limits, VAT & numbering settings, letting products, email/SMS templates, audit log viewer, data retention.
-- **`P4-02` Dashboards, Analytics & Exports**
-  - Letting & Sales analytics (managed/let-only tenancies, applicants by month, enquiries by source, sales pipeline, arrears aging, compliance health, CSV/PDF exports).
-- **`P4-03` Property Portal Feeds & Public Website API**
-  - Branch × Portal configuration, PropertyType → portal mappings, realtime datafeed publisher (Rightmove, Zoopla, OnTheMarket) with feed logs, and public website API (listings + applicant/enquiry intake).
-- **`P4-04` Communications, E-Signing & Third-Party Connectors**
-  - Transactional email & SMS adapters, 3-way threaded inbox, e-signing envelopes, referencing/credit-check integrations, and webhook/API-key management.
-
----
-
-## Phase 5 — Native Mobile, Desktop & Optional AI
-
-- **`P5-01` OpenAPI Client Generation & Mobile Auth**
-  - Export typed OpenAPI spec from `apps/api` (`Effect HttpApi`) + token/biometric auth support for native clients.
-- **`P5-02` Native Mobile Apps (`apps/ios` SwiftUI & `apps/android` Kotlin Compose)**
-  - Contractor field app (jobs, camera, offline notes, push) and Tenant app (repairs, photo/video, push, Live Activities).
-- **`P5-03` Optional Desktop Wrapper (Tauri/Electron)**
-  - Thin native shell over `apps/agency` for global shortcuts, desktop notifications, and live call controls.
-- **`P5-04` Optional AI / MCP Layer**
-  - `apps/mcp` & optional AI assistants invoking authorised, typed `@proply/core` Effect services (never required for core operation).
-
----
-
-## How We Execute Phase 1 with T3 Code
-
-1. **Merge PR #2** to `main` so every Phase 1 worktree branches from a clean scaffold.
-2. **Create GitHub Issues `P1-01` through `P1-06`** on `proplysoftware/crm` with detailed acceptance criteria.
-3. **Run Wave 1A (`P1-01`)** in an isolated worktree on `mac-mini` → PR → CI green → merge to `main`.
-4. **Fan out Wave 1B (`P1-02`, `P1-03`, `P1-04`)** in 3 parallel isolated worktrees → PRs → CI green → merge to `main`.
-5. **Fan out Wave 1C (`P1-05`, `P1-06`)** in 2 parallel isolated worktrees → PRs → CI green → merge to `main`.
+1. Read `AGENTS.md`, `ARCHITECTURE.md`, and the specific `plan/phase-*.md` section for your task IDs before writing code.
+2. Never add unapproved dependencies (no Next.js, ESLint, Prettier, Socket.IO, ElectricSQL, TanStack DB).
+3. Every DB schema change must include a Drizzle migration (`pnpm db:generate`) and Effect service integration tests.
+4. Every PR must pass `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, and `pnpm build` in GitHub Actions CI.
