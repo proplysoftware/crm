@@ -287,7 +287,7 @@ function widenedBinding(
   const initializerBroadKind =
     initializerAssertion === null ? null : broadTypeKind(initializerAssertion.typeAnnotation)
   const declaredBroadKind = declaredType === undefined ? null : broadTypeKind(declaredType)
-  const broadKind = declaredBroadKind ?? initializerBroadKind
+  const broadKind = declaredType === undefined ? initializerBroadKind : declaredBroadKind
   if (broadKind === null) return null
 
   const originalExpression =

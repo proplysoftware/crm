@@ -8,8 +8,12 @@ import {
   type TypeEnvironment,
 } from "../shared/dictionary-types.ts"
 
-function isTypeNode(node: ESTree.Node): node is ESTree.TSType {
-  return node.type.startsWith("TS") && node.type !== "TSTypeAnnotation"
+function isVisitedDictionaryNode(
+  node: ESTree.Node,
+): node is ESTree.TSTypeReference | ESTree.TSTypeLiteral | ESTree.TSMappedType {
+  return (
+    node.type === "TSTypeReference" || node.type === "TSTypeLiteral" || node.type === "TSMappedType"
+  )
 }
 
 function typeReferenceName(type: ESTree.TSTypeReference): string | null {
@@ -28,7 +32,9 @@ function isInsideTypeAliasDeclaration(node: ESTree.Node): boolean {
 function isPlainAliasConsumerUse(node: ESTree.TSType, environment: TypeEnvironment): boolean {
   if (node.type !== "TSTypeReference" || node.typeArguments?.params.length) return false
   const name = typeReferenceName(node)
-  return name !== null && environment.aliases.has(name) && !isInsideTypeAliasDeclaration(node)
+  if (name === null || isInsideTypeAliasDeclaration(node)) return false
+  const alias = environment.aliases.get(name)
+  return alias !== undefined && (alias.typeParameters?.params.length ?? 0) === 0
 }
 
 function shouldReportType(node: ESTree.TSType, environment: TypeEnvironment): boolean {
@@ -36,7 +42,10 @@ function shouldReportType(node: ESTree.TSType, environment: TypeEnvironment): bo
   if (classifyUnsafeDictionary(node, environment) === null) return false
   let current: ESTree.Node | null = node.parent
   while (current !== null && current.type !== "Program") {
-    if (isTypeNode(current) && classifyUnsafeDictionary(current, environment) !== null) {
+    if (
+      isVisitedDictionaryNode(current) &&
+      classifyUnsafeDictionary(current, environment) !== null
+    ) {
       return false
     }
     current = current.parent

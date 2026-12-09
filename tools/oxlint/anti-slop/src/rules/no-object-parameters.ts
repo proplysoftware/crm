@@ -45,13 +45,34 @@ export const noObjectParametersRule = defineRule({
   create(context) {
     const aliases = new Map<string, ESTree.TSType>()
 
-    const resolvesToObject = (type: ESTree.TSType, visited = new Set<string>()): boolean => {
+    const inScopeTypeParameters = (node: ESTree.Node): ReadonlySet<string> => {
+      const names = new Set<string>()
+      let current: ESTree.Node | null = node
+      while (current !== null && current.type !== "Program") {
+        if (
+          "typeParameters" in current &&
+          current.typeParameters?.type === "TSTypeParameterDeclaration"
+        ) {
+          for (const param of current.typeParameters.params) {
+            names.add(param.name.name)
+          }
+        }
+        current = current.parent
+      }
+      return names
+    }
+
+    const resolvesToObject = (
+      type: ESTree.TSType,
+      shadowed: ReadonlySet<string>,
+      visited = new Set<string>(),
+    ): boolean => {
       if (type.type === "TSObjectKeyword") return true
       if (type.type === "TSParenthesizedType") {
-        return resolvesToObject(type.typeAnnotation, visited)
+        return resolvesToObject(type.typeAnnotation, shadowed, visited)
       }
       if (type.type === "TSUnionType") {
-        return type.types.some((member) => resolvesToObject(member, visited))
+        return type.types.some((member) => resolvesToObject(member, shadowed, visited))
       }
       if (
         type.type !== "TSTypeReference" ||
@@ -59,6 +80,7 @@ export const noObjectParametersRule = defineRule({
         (type.typeArguments !== null &&
           type.typeArguments !== undefined &&
           type.typeArguments.params.length > 0) ||
+        shadowed.has(type.typeName.name) ||
         visited.has(type.typeName.name)
       ) {
         return false
@@ -67,14 +89,15 @@ export const noObjectParametersRule = defineRule({
       if (alias === undefined) return false
       const nextVisited = new Set(visited)
       nextVisited.add(type.typeName.name)
-      return resolvesToObject(alias, nextVisited)
+      return resolvesToObject(alias, shadowed, nextVisited)
     }
 
     const checkParameters = (node: ParameterOwner) => {
+      const shadowed = inScopeTypeParameters(node)
       for (const parameter of node.params) {
         const annotation = parameterAnnotation(parameter)
         if (annotation === null || annotation === undefined) continue
-        if (!resolvesToObject(annotation.typeAnnotation)) continue
+        if (!resolvesToObject(annotation.typeAnnotation, shadowed)) continue
         context.report({
           node: annotation.typeAnnotation,
           messageId: "objectParameter",

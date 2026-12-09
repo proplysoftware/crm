@@ -13,7 +13,7 @@ const BUILT_INS = new Set([
 
 const TRANSPARENT_WRAPPERS = new Set(["Readonly", "Partial", "Required", "NonNullable"])
 
-type TypeAliasEnvironment = ReadonlyMap<string, ESTree.TSType>
+type TypeAliasEnvironment = ReadonlyMap<string, ResolvedType>
 
 type ResolvedType = {
   readonly type: ESTree.TSType
@@ -148,16 +148,16 @@ function resolvedSubstitutionArgument(
   type: ESTree.TSType,
   base: TypeAliasEnvironment,
   resolving: ReadonlySet<string> = new Set(),
-): ESTree.TSType {
+): ResolvedType {
   const unwrapped = unwrapTransparentType(type)
-  if (unwrapped.type !== "TSTypeReference") return type
+  if (unwrapped.type !== "TSTypeReference") return { type, substitutions: base }
   const name = typeReferenceName(unwrapped)
-  if (name === null || resolving.has(name)) return type
+  if (name === null || resolving.has(name)) return { type, substitutions: base }
   const substitution = base.get(name)
-  if (substitution === undefined) return type
+  if (substitution === undefined) return { type, substitutions: base }
   const nextResolving = new Set(resolving)
   nextResolving.add(name)
-  return resolvedSubstitutionArgument(substitution, base, nextResolving)
+  return resolvedSubstitutionArgument(substitution.type, substitution.substitutions, nextResolving)
 }
 
 function aliasSubstitution(
@@ -167,11 +167,15 @@ function aliasSubstitution(
 ): TypeAliasEnvironment | null {
   const parameters = alias.typeParameters?.params ?? []
   const typeArgs = type.typeArguments?.params ?? []
-  const next = new Map(base)
+  const next = new Map<string, ResolvedType>()
   for (const [index, parameter] of parameters.entries()) {
-    const argument = typeArgs[index] ?? parameter.default
-    if (argument === null || argument === undefined) return null
-    next.set(parameter.name.name, resolvedSubstitutionArgument(argument, next))
+    const explicitArg = typeArgs[index]
+    if (explicitArg !== undefined) {
+      next.set(parameter.name.name, resolvedSubstitutionArgument(explicitArg, base))
+      continue
+    }
+    if (parameter.default === null || parameter.default === undefined) return null
+    next.set(parameter.name.name, resolvedSubstitutionArgument(parameter.default, next))
   }
   return next
 }
@@ -217,9 +221,18 @@ function unsafeDirectValue(
   }
   const substitution = substitutions.get(name)
   if (substitution !== undefined) {
-    return isUnappliedReferenceTo(substitution, name)
-      ? null
-      : unsafeDirectValue(substitution, environment, substitutions, resolvingAliases)
+    const substitutionKey = `substitution:${name}`
+    if (resolvingAliases.has(substitutionKey) || isUnappliedReferenceTo(substitution.type, name)) {
+      return null
+    }
+    const nextResolving = new Set(resolvingAliases)
+    nextResolving.add(substitutionKey)
+    return unsafeDirectValue(
+      substitution.type,
+      environment,
+      substitution.substitutions,
+      nextResolving,
+    )
   }
   const interfaceDeclarations = environment.interfaces.get(name)
   if (interfaceDeclarations !== undefined) {
@@ -262,9 +275,18 @@ function dictionaryValueTypes(
 
   const substitution = substitutions.get(name)
   if (substitution !== undefined) {
-    return isUnappliedReferenceTo(substitution, name)
-      ? []
-      : dictionaryValueTypes(substitution, environment, substitutions, resolvingAliases)
+    const substitutionKey = `substitution:${name}`
+    if (resolvingAliases.has(substitutionKey) || isUnappliedReferenceTo(substitution.type, name)) {
+      return []
+    }
+    const nextResolving = new Set(resolvingAliases)
+    nextResolving.add(substitutionKey)
+    return dictionaryValueTypes(
+      substitution.type,
+      environment,
+      substitution.substitutions,
+      nextResolving,
+    )
   }
 
   if (TRANSPARENT_WRAPPERS.has(name) && isBuiltIn(name, environment)) {
