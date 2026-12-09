@@ -1,6 +1,12 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "ignorePatterns": ["**/dist/**", "**/.astro/**", "**/node_modules/**", "packages/db/drizzle/**"],
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/.astro/**",
+    "**/node_modules/**",
+    "packages/db/drizzle/**",
+    "**/routeTree.gen.ts"
+  ],
   "plugins": ["typescript", "unicorn", "oxc", "react"],
   "jsPlugins": ["./tools/oxlint/anti-slop/src/index.ts"],
   "categories": {
@@ -29,7 +35,10 @@
         "packages/ui/src/components/notification-settings.tsx",
         "packages/ui/src/components/profile-settings.tsx",
         "packages/ui/src/components/security-settings.tsx",
-        "packages/ui/src/components/team-roles.tsx"
+        "packages/ui/src/components/team-roles.tsx",
+        "packages/ui/src/components/first-run.tsx",
+        "packages/ui/src/components/connectors.tsx",
+        "packages/ui/src/components/settings-and-plans.tsx"
       ],
       "rules": {
         "react/refs": "off",

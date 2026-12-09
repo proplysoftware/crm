@@ -28,6 +28,7 @@ Follow the repo boundaries strictly. Do not invent new top-level folders, framew
 2. **Domain logic lives in `packages/core`.** HTTP handlers, workers, and web apps stay thin.
 3. **Web apps never import server packages.** `apps/agency`, `apps/contractor`, and `apps/resident` import only `@proply/ui`, `@proply/client`, `@proply/contracts`, and client auth — never `@proply/db`, `@proply/core`, or `@proply/storage`.
 4. **`packages/ui` is the single source of truth for UI.** Use shared `devl.dev` + Base UI components only. No bespoke components in `apps/*`; implement new variants in `packages/ui`, not at the call site.
+   Install devl items with the shadcn CLI and keep their source as published. Do not edit devl code unless explicitly asked; customise through props at the call site.
 5. **No code comments.** Never add comments to new or edited code.
 6. **No coauthoring commits.** Never add a `Co-Authored-By` trailer.
 7. **One `.env` at the repo root.** Never add per-package `.env` files. Document every variable in `.env.example`.
