@@ -18,6 +18,7 @@ import { NotificationSettings } from "@proply/ui/components/notification-setting
 import { ProfileSettings } from "@proply/ui/components/profile-settings"
 import { SecuritySettings } from "@proply/ui/components/security-settings"
 import { SettingsAndPlans } from "@proply/ui/components/settings-and-plans"
+import { useTheme } from "@proply/ui/hooks/use-theme"
 import { TeamRoles } from "@proply/ui/components/team-roles"
 
 export type SettingsSection =
@@ -121,13 +122,21 @@ const PROPLY_WORKSPACE = {
   workspace: { name: "Proply", slug: "proply", region: "eu-central" },
 } as const
 
+const APPEARANCE_DEFAULTS = {
+  accent: "indigo",
+  density: "default",
+  textSize: 14,
+  reduceMotion: false,
+  sidebarIcons: true,
+} as const
+
 export interface SettingsAreaProps {
   section: SettingsSection
 }
 
 export function SettingsArea({ section }: SettingsAreaProps): React.ReactElement {
   if (section === "appearance") {
-    return <AppearanceSettings embedded />
+    return <AppearanceRoute />
   }
 
   if (section === "notifications") {
@@ -163,4 +172,15 @@ export function SettingsArea({ section }: SettingsAreaProps): React.ReactElement
   }
 
   return <ProfileSettings embedded />
+}
+
+function AppearanceRoute(): React.ReactElement {
+  const { preference, setPreference } = useTheme()
+  return (
+    <AppearanceSettings
+      defaultPrefs={{ ...APPEARANCE_DEFAULTS, theme: preference }}
+      embedded
+      onChange={(prefs) => setPreference(prefs.theme)}
+    />
+  )
 }

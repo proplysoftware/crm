@@ -1,8 +1,20 @@
 import { Outlet, useNavigate, useRouterState } from "@tanstack/react-router"
-import { BellIcon, Building2Icon, PlusIcon } from "lucide-react"
-import { createContext, useContext, useEffect, useMemo, useState } from "react"
+import {
+  BellIcon,
+  Building2Icon,
+  CalendarDaysIcon,
+  ListTodoIcon,
+  MailIcon,
+  MessagesSquareIcon,
+} from "lucide-react"
+import { createContext, useContext, useMemo, useState } from "react"
 
-import { AppShell } from "@proply/ui/components/app-shell"
+import {
+  AppShell,
+  type ShellNavGroup,
+  ShellPanel,
+  ShellPanelNav,
+} from "@proply/ui/components/app-shell"
 import { Button } from "@proply/ui/components/button"
 import {
   Empty,
@@ -12,6 +24,7 @@ import {
   EmptyTitle,
 } from "@proply/ui/components/empty"
 import { toastManager } from "@proply/ui/components/toast"
+import { useTheme } from "@proply/ui/hooks/use-theme"
 
 import {
   AGENCY_BRANCHES,
@@ -19,8 +32,10 @@ import {
   AGENCY_USER,
   buildAgencyNavGroups,
 } from "../config/navigation"
+import { AGENCY_MENU_LINKS } from "../config/links"
 import { INITIAL_PROPERTIES, type PropertyRecord } from "../data/properties"
 import { CommandSearch } from "./command-search"
+import { PropertyDetailScreen } from "./property-detail"
 import { PropertiesListScreen, type PropertiesViewMode } from "./properties-list"
 import {
   SETTINGS_LABELS,
@@ -41,6 +56,9 @@ interface AgencyStateContextValue {
   setSelectedPropertyId: (id: string | null) => void
   updateProperties: (ids: string[], patch: Partial<PropertyRecord>, summary: string) => void
   createProperty: (record: PropertyRecord) => void
+  navGroups: ShellNavGroup[]
+  activeNavId: string
+  navigateTo: (navId: string) => void
 }
 
 const AgencyStateContext = createContext<AgencyStateContextValue | null>(null)
@@ -53,34 +71,89 @@ function useAgencyState(): AgencyStateContextValue {
   return value
 }
 
+const TOP_LEVEL_PATHS = [
+  "/enquiries",
+  "/calendar",
+  "/mail",
+  "/chat",
+  "/tasks",
+  "/maintenance",
+  "/compliance",
+  "/tenancies",
+  "/contractors",
+  "/people",
+  "/complaints",
+  "/keys",
+]
+
+const NOTIFICATION_COUNT = 5
+const UNREAD_MAIL_COUNT = 3
+
 const NAV_ROUTE_MAP: Record<string, string> = {
   "sales-properties": "/sales/properties",
   "lettings-properties": "/lettings/properties",
   boards: "/properties/boards",
+  "sales-pipeline": "/sales/pipeline",
   archived: "/properties/archived",
   settings: "/settings/profile",
-  today: "/sales/properties",
+  today: "/",
 }
 
-function activeNavIdFromPath(pathname: string): string {
+const PROPERTY_DETAIL_PREFIX = "/properties/"
+
+function propertyFromPath(
+  pathname: string,
+  properties: PropertyRecord[],
+): PropertyRecord | undefined {
+  if (!pathname.startsWith(PROPERTY_DETAIL_PREFIX)) return undefined
+  const id = pathname.slice(PROPERTY_DETAIL_PREFIX.length)
+  return properties.find((property) => property.id === id)
+}
+
+function listRouteFor(property: PropertyRecord): string {
+  if (property.archivedAt) return "/properties/archived"
+  return property.kind === "letting" ? "/lettings/properties" : "/sales/properties"
+}
+
+function activeNavIdFromPath(pathname: string, detail?: PropertyRecord): string {
+  if (detail) {
+    if (detail.archivedAt) return "archived"
+    return detail.kind === "letting" ? "lettings-properties" : "sales-properties"
+  }
   if (pathname.startsWith("/settings")) {
     return `settings-${settingsSectionFromPath(pathname)}`
   }
+  if (pathname.startsWith("/sales/pipeline")) return "sales-pipeline"
   if (pathname.startsWith("/lettings/properties")) return "lettings-properties"
   if (pathname.startsWith("/properties/boards")) return "boards"
   if (pathname.startsWith("/properties/archived")) return "archived"
-  if (pathname.startsWith("/sales/properties") || pathname === "/") return "sales-properties"
+  if (pathname === "/") return "today"
+  if (pathname.startsWith("/sales/properties")) return "sales-properties"
   return pathname.replace(/^\//, "") || "sales-properties"
 }
 
-function breadcrumbsFromPath(pathname: string): string[] {
+function breadcrumbsFromPath(pathname: string, detail?: PropertyRecord): string[] {
+  if (detail) {
+    if (detail.archivedAt) return ["Properties", "Archived", detail.displayAddress]
+    return [detail.kind === "letting" ? "Lettings" : "Sales", "Properties", detail.displayAddress]
+  }
   if (pathname.startsWith("/settings")) {
     return ["Settings", SETTINGS_LABELS[settingsSectionFromPath(pathname)]]
   }
+  if (
+    pathname.startsWith(PROPERTY_DETAIL_PREFIX) &&
+    !pathname.startsWith("/properties/boards") &&
+    !pathname.startsWith("/properties/archived")
+  ) {
+    return ["Properties", "Not found"]
+  }
+  if (pathname.startsWith("/sales/pipeline")) return ["Sales", "Valuation pipeline"]
   if (pathname.startsWith("/lettings/properties")) return ["Lettings", "Properties"]
-  if (pathname.startsWith("/properties/boards")) return ["Operations", "Board Status"]
-  if (pathname.startsWith("/properties/archived")) return ["Operations", "Archived Properties"]
-  if (pathname.startsWith("/sales/properties") || pathname === "/") return ["Sales", "Properties"]
+  if (pathname === "/properties") return ["Properties", "All properties"]
+  if (pathname.startsWith("/properties/boards")) return ["Properties", "Board status"]
+  if (pathname.startsWith("/properties/archived")) return ["Properties", "Archived"]
+  if (pathname === "/" || TOP_LEVEL_PATHS.some((path) => pathname.startsWith(path))) return []
+  if (pathname.startsWith("/sales/properties")) return ["Sales", "Properties"]
   const label = pathname
     .replace(/^\//, "")
     .split("-")
@@ -93,14 +166,11 @@ export function WorkspaceLayout() {
   const navigate = useNavigate()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const [branchId, setBranchId] = useState("all")
-  const [darkMode, setDarkMode] = useState(false)
+  const { resolvedTheme, setPreference } = useTheme()
+  const darkMode = resolvedTheme === "dark"
   const [searchOpen, setSearchOpen] = useState(false)
   const [properties, setProperties] = useState<PropertyRecord[]>(INITIAL_PROPERTIES)
   const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(null)
-
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", darkMode)
-  }, [darkMode])
 
   const updateProperties = (ids: string[], patch: Partial<PropertyRecord>, summary: string) => {
     setProperties((current) =>
@@ -147,8 +217,10 @@ export function WorkspaceLayout() {
     void navigate({ to: target })
   }
 
-  const toggleDarkMode = () => setDarkMode((current) => !current)
+  const toggleDarkMode = () => setPreference(darkMode ? "light" : "dark")
   const isSettingsRoute = pathname.startsWith("/settings")
+  const detailProperty = propertyFromPath(pathname, properties)
+  const activeNavId = activeNavIdFromPath(pathname, detailProperty)
 
   const stateValue: AgencyStateContextValue = {
     branchId,
@@ -159,60 +231,84 @@ export function WorkspaceLayout() {
     setSelectedPropertyId,
     updateProperties,
     createProperty,
+    navGroups,
+    activeNavId,
+    navigateTo: handleNavigate,
   }
 
   return (
     <AgencyStateContext.Provider value={stateValue}>
       <AppShell
-        activeNavId={activeNavIdFromPath(pathname)}
+        activeNavId={activeNavId}
         activeWorkspaceId={branchId}
-        backAction={
+        breadcrumbs={breadcrumbsFromPath(pathname, detailProperty)}
+        contentKey={pathname}
+        darkMode={darkMode}
+        topActions={[
+          {
+            id: "mail",
+            label: "Mail",
+            icon: MailIcon,
+            count: UNREAD_MAIL_COUNT,
+            active: pathname.startsWith("/mail"),
+            onClick: () => handleNavigate("mail"),
+          },
+          {
+            id: "chat",
+            label: "Chat",
+            icon: MessagesSquareIcon,
+            active: pathname.startsWith("/chat"),
+            onClick: () => handleNavigate("chat"),
+          },
+          {
+            id: "notifications",
+            label: "Notifications",
+            icon: BellIcon,
+            count: NOTIFICATION_COUNT,
+            onClick: () =>
+              toastManager.add({
+                title: "Notifications",
+                description: "2 viewing requests and 3 board installs pending today.",
+                type: "info",
+              }),
+          },
+          {
+            id: "calendar",
+            label: "Calendar",
+            icon: CalendarDaysIcon,
+            active: pathname.startsWith("/calendar"),
+            onClick: () => void navigate({ to: "/calendar" }),
+          },
+          {
+            id: "tasks",
+            label: "Tasks",
+            icon: ListTodoIcon,
+            active: pathname.startsWith("/tasks"),
+            onClick: () => handleNavigate("tasks"),
+          },
+        ]}
+        detailNav={
           isSettingsRoute
             ? {
-                label: "Back to Proply",
-                onClick: () => void navigate({ to: "/sales/properties" }),
+                id: "settings",
+                label: "Settings",
+                groups: SETTINGS_NAV_GROUPS,
+                backAction: {
+                  label: "Back to Proply",
+                  onClick: () => void navigate({ to: "/sales/properties" }),
+                },
               }
             : undefined
         }
-        breadcrumbs={breadcrumbsFromPath(pathname)}
-        contentKey={pathname}
-        darkMode={darkMode}
-        headerActions={
-          isSettingsRoute ? undefined : (
-            <>
-              <Button
-                onClick={() => {
-                  toastManager.add({
-                    title: "Notifications",
-                    description: "2 viewing requests and 3 board installs pending today.",
-                    type: "info",
-                  })
-                }}
-                size="icon-sm"
-                variant="ghost"
-              >
-                <BellIcon />
-              </Button>
-              <Button
-                className="hidden sm:inline-flex"
-                onClick={() => setSearchOpen(true)}
-                size="sm"
-                variant="outline"
-              >
-                <PlusIcon />
-                Quick jump
-              </Button>
-            </>
-          )
-        }
-        navGroups={isSettingsRoute ? SETTINGS_NAV_GROUPS : navGroups}
+        navGroups={navGroups}
         onNavigate={handleNavigate}
-        onSearchOpen={isSettingsRoute ? undefined : () => setSearchOpen(true)}
+        onSearchOpen={() => setSearchOpen(true)}
         onSettingsOpen={() => void navigate({ to: "/settings/profile" })}
+        onHelpOpen={() => void navigate({ to: "/help" })}
+        menuLinks={AGENCY_MENU_LINKS}
         onToggleDarkMode={toggleDarkMode}
         onWorkspaceChange={setBranchId}
-        primaryNav={isSettingsRoute ? [] : AGENCY_PRIMARY_NAV}
-        sidebarKey={isSettingsRoute ? "settings" : "workspace"}
+        primaryNav={AGENCY_PRIMARY_NAV}
         user={AGENCY_USER}
         workspaceMenuLabel="Branches"
         workspaces={AGENCY_BRANCHES}
@@ -223,13 +319,7 @@ export function WorkspaceLayout() {
       <CommandSearch
         onOpenChange={setSearchOpen}
         onSelectProperty={(property) => {
-          const targetRoute = property.archivedAt
-            ? "/properties/archived"
-            : property.kind === "letting"
-              ? "/lettings/properties"
-              : "/sales/properties"
-          void navigate({ to: targetRoute })
-          setSelectedPropertyId(property.id)
+          void navigate({ to: "/properties/$propertyId", params: { propertyId: property.id } })
         }}
         open={searchOpen}
         properties={properties}
@@ -260,16 +350,87 @@ export function PropertiesRouteView({ mode }: { mode: PropertiesViewMode }) {
   }
 
   return (
-    <PropertiesListScreen
-      branchId={branchId}
-      mode={mode}
-      onCreateProperty={createProperty}
-      onModeChange={handleModeChange}
-      onSelectProperty={setSelectedPropertyId}
-      onUpdateProperties={updateProperties}
-      properties={properties}
-      selectedPropertyId={selectedPropertyId}
-    />
+    <>
+      <SectionPanel />
+      <PropertiesListScreen
+        branchId={branchId}
+        mode={mode}
+        onCreateProperty={createProperty}
+        onModeChange={handleModeChange}
+        onOpenProperty={(id) => {
+          setSelectedPropertyId(null)
+          void navigate({ to: "/properties/$propertyId", params: { propertyId: id } })
+        }}
+        onSelectProperty={setSelectedPropertyId}
+        onUpdateProperties={updateProperties}
+        properties={properties}
+        selectedPropertyId={selectedPropertyId}
+      />
+    </>
+  )
+}
+
+export function PropertyDetailRouteView({ propertyId }: { propertyId: string }) {
+  const navigate = useNavigate()
+  const { properties, updateProperties } = useAgencyState()
+  const property = properties.find((item) => item.id === propertyId) ?? null
+
+  return (
+    <>
+      <SectionPanel />
+      <PropertyDetailScreen
+        key={propertyId}
+        onBack={() =>
+          void navigate({ to: property ? listRouteFor(property) : "/sales/properties" })
+        }
+        onToggleArchive={(record) => {
+          const restoring = record.archivedAt !== null
+          updateProperties(
+            [record.id],
+            { archivedAt: restoring ? null : "09 Dec 2026", onMarket: false },
+            restoring ? "Restored from archive" : "Archived",
+          )
+          toastManager.add({
+            title: record.displayAddress,
+            description: restoring ? "Restored from archive" : "Archived",
+            type: "success",
+          })
+        }}
+        onToggleMarket={(record) => {
+          const nextOnMarket = !record.onMarket
+          updateProperties(
+            [record.id],
+            {
+              onMarket: nextOnMarket,
+              marketFromDate: nextOnMarket ? "09 Dec 2026" : record.marketFromDate,
+            },
+            nextOnMarket ? "Put on market" : "Taken off market",
+          )
+          toastManager.add({
+            title: record.displayAddress,
+            description: nextOnMarket ? "Put on market" : "Taken off market",
+            type: "success",
+          })
+        }}
+        property={property}
+      />
+    </>
+  )
+}
+
+export function SectionPanel() {
+  const { navGroups, activeNavId, navigateTo } = useAgencyState()
+  const group = navGroups.find((item) => item.items.some((entry) => entry.id === activeNavId))
+  if (!group || group.items.length < 2) return null
+  return (
+    <ShellPanel title={group.label}>
+      <ShellPanelNav
+        activeId={activeNavId}
+        items={group.items}
+        label={group.label}
+        onSelect={navigateTo}
+      />
+    </ShellPanel>
   )
 }
 
@@ -277,6 +438,7 @@ export function PlaceholderSectionView() {
   const navigate = useNavigate()
   return (
     <div className="p-6">
+      <SectionPanel />
       <Empty className="rounded-2xl border bg-card py-20">
         <EmptyMedia variant="icon">
           <Building2Icon />

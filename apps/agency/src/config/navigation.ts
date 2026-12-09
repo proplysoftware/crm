@@ -1,19 +1,22 @@
 import {
   ArchiveIcon,
-  BriefcaseIcon,
-  Building2Icon,
-  CalendarDaysIcon,
-  ClipboardCheckIcon,
-  FileTextIcon,
+  ContactRoundIcon,
+  FileSignatureIcon,
   FlagIcon,
-  HandshakeIcon,
-  HomeIcon,
-  InboxIcon,
+  HandCoinsIcon,
+  HardHatIcon,
+  HouseIcon,
+  KanbanIcon,
   KeyRoundIcon,
-  LandmarkIcon,
-  SettingsIcon,
+  DoorOpenIcon,
+  LayoutDashboardIcon,
+  LayoutGridIcon,
+  type LucideIcon,
+  MessageSquareWarningIcon,
+  PhoneIncomingIcon,
   ShieldCheckIcon,
-  UsersIcon,
+  SignpostIcon,
+  UserSearchIcon,
   WrenchIcon,
 } from "lucide-react"
 import type {
@@ -62,8 +65,8 @@ export const AGENCY_USER: ShellUser = {
 }
 
 export const AGENCY_PRIMARY_NAV: ShellNavItem[] = [
-  { id: "today", label: "Today", icon: HomeIcon },
-  { id: "enquiries", label: "Enquiries", icon: InboxIcon, count: 5 },
+  { id: "today", label: "Home", icon: LayoutDashboardIcon },
+  { id: "enquiries", label: "Enquiries", icon: PhoneIncomingIcon, count: 5 },
 ]
 
 export function buildAgencyNavGroups(counts: {
@@ -76,39 +79,48 @@ export function buildAgencyNavGroups(counts: {
     {
       id: "sales",
       label: "Sales",
+      icon: SignpostIcon,
       items: [
-        { id: "sales-properties", label: "Properties", icon: Building2Icon, count: counts.sales },
-        { id: "sales-applicants", label: "Applicants", icon: UsersIcon },
-        { id: "sales-offers", label: "Offers", icon: HandshakeIcon, count: 3 },
+        { id: "sales-properties", label: "Properties", icon: HouseIcon, count: counts.sales },
+        { id: "sales-pipeline", label: "Valuation pipeline", icon: KanbanIcon },
+        { id: "sales-applicants", label: "Applicants", icon: UserSearchIcon },
+        { id: "sales-offers", label: "Offers", icon: HandCoinsIcon, count: 3 },
       ],
     },
     {
       id: "lettings",
       label: "Lettings",
+      icon: DoorOpenIcon,
       items: [
         {
           id: "lettings-properties",
           label: "Properties",
-          icon: KeyRoundIcon,
+          icon: HouseIcon,
           count: counts.lettings,
         },
-        { id: "lettings-tenancies", label: "Tenancies", icon: ClipboardCheckIcon },
-        { id: "lettings-issues", label: "Maintenance", icon: WrenchIcon, count: 4 },
+        { id: "lettings-applicants", label: "Applicants", icon: UserSearchIcon },
       ],
     },
+    section("maintenance", "Maintenance", WrenchIcon, 4),
+    section("compliance", "Compliance", ShieldCheckIcon),
+    section("tenancies", "Tenancies", FileSignatureIcon),
+    section("contractors", "Contractors", HardHatIcon),
+    section("people", "People", ContactRoundIcon),
     {
-      id: "portfolio",
-      label: "Operations",
+      id: "properties",
+      label: "Properties",
+      icon: HouseIcon,
       items: [
-        { id: "boards", label: "Board Status", icon: FlagIcon, count: counts.boards },
-        { id: "contacts", label: "Contacts", icon: BriefcaseIcon },
-        { id: "diary", label: "Diary", icon: CalendarDaysIcon },
-        { id: "accounts", label: "Accounts", icon: LandmarkIcon },
-        { id: "documents", label: "Documents", icon: FileTextIcon },
-        { id: "compliance", label: "Compliance", icon: ShieldCheckIcon },
+        { id: "properties", label: "All properties", icon: LayoutGridIcon },
+        { id: "boards", label: "Board status", icon: FlagIcon, count: counts.boards },
         { id: "archived", label: "Archived", icon: ArchiveIcon, count: counts.archived },
-        { id: "settings", label: "Settings", icon: SettingsIcon },
       ],
     },
+    section("keys", "Keys", KeyRoundIcon),
+    section("complaints", "Complaints", MessageSquareWarningIcon),
   ]
+}
+
+function section(id: string, label: string, icon: LucideIcon, count?: number): ShellNavGroup {
+  return { id, label, icon, items: [{ id, label, icon, count }] }
 }

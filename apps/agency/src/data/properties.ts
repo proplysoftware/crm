@@ -124,6 +124,16 @@ export const BOARD_STATUS_META: Record<BoardStatus, { label: string; tone: Statu
   removed: { label: "Removed", tone: "neutral" },
 }
 
+export const EPC_BAND_TONE: Record<EpcBand, StatusTone> = {
+  A: "success",
+  B: "success",
+  C: "teal",
+  D: "warning",
+  E: "orange",
+  F: "destructive",
+  G: "destructive",
+}
+
 export const PRICE_QUALIFIER_LABELS: Record<PriceQualifier, string> = {
   none: "",
   guide_price: "Guide price",

@@ -22,6 +22,15 @@ Follow the repo boundaries strictly. Do not invent new top-level folders, framew
 - `tools/oxlint/anti-slop` — Custom Oxlint anti-slop JS plugin rules
 - `docs/plan` — Phase-by-phase engineering plans
 
+## Domain Reference
+
+When you need to understand how UK estate agencies work (sales progression, lettings, tenancies, landlord and tenant accounts, diary, portals), read `docs/domus-re` before guessing.
+
+- It is a behavioural study of another agency system. Start with `docs/domus-re/README.md`, then the module spec in `docs/domus-re/spec/` (e.g. `sales.md`, `letting.md`, `properties.md`).
+- Coverage is uneven. The README lists which specs are complete or partial. Treat rules as observed once, not confirmed.
+- Use it to learn the domain: stages, statuses, workflows, fields. Do not copy its branding, names, or UI text into Proply.
+- It is local and gitignored. Never commit it, quote it in PRs or issues, or run its probe scripts.
+
 ## Hard Rules
 
 1. **Stack boundaries.** No Next.js, ESLint, Prettier, Socket.IO, ElectricSQL, or TanStack DB. Use Vite + TanStack Router/Query/Form/Table, Oxlint + Oxfmt + Knip, Drizzle, and Effect v4.

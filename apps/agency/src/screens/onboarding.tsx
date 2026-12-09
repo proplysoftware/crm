@@ -10,7 +10,7 @@ export function FirstRunScreen() {
       productName="Proply"
       domain="proply.app"
       defaultWorkspaceName=""
-      onFinish={() => void navigate({ to: "/sales/properties" })}
+      onFinish={() => void navigate({ to: "/" })}
     />
   )
 }

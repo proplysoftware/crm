@@ -9,16 +9,14 @@ import {
 } from "@tanstack/react-table"
 import {
   getCoreRowModel,
-  getPaginationRowModel,
   getSortedRowModel,
   type LegacyColumn,
   type LegacyColumnDef,
   useLegacyTable,
 } from "@tanstack/react-table/legacy"
-import { ArrowDownIcon, ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+import { ArrowDownIcon, ArrowUpIcon } from "lucide-react"
 import type React from "react"
 import { useState } from "react"
-import { Button } from "@proply/ui/components/button"
 import { Checkbox } from "@proply/ui/components/checkbox"
 import {
   Empty,
@@ -29,6 +27,7 @@ import {
   EmptyTitle,
 } from "@proply/ui/components/empty"
 import { Skeleton } from "@proply/ui/components/skeleton"
+import { Spinner } from "@proply/ui/components/spinner"
 import {
   Table,
   TableBody,
@@ -43,8 +42,9 @@ export type DataTableColumnDef<TData extends RowData> = LegacyColumnDef<TData, u
 export type DataTableColumn<TData extends RowData> = LegacyColumn<TData, unknown>
 export type { OnChangeFn, RowSelectionState, SortingState }
 
-const DEFAULT_PAGE_SIZE = 25
+const DEFAULT_BATCH_SIZE = 25
 const SKELETON_ROWS = 6
+const INFINITE_SCROLL_ROOT_MARGIN = "240px"
 
 export interface DataTableEmptyState {
   icon?: React.ReactNode
@@ -65,8 +65,9 @@ export interface DataTableProps<TData extends RowData> {
   activeRowId?: string | null
   enableSelection?: boolean
   loading?: boolean
-  pageSize?: number
+  batchSize?: number
   emptyState?: DataTableEmptyState
+  fill?: boolean
   className?: string
 }
 
@@ -143,8 +144,9 @@ export function DataTable<TData extends RowData>({
   activeRowId,
   enableSelection = false,
   loading = false,
-  pageSize = DEFAULT_PAGE_SIZE,
+  batchSize = DEFAULT_BATCH_SIZE,
   emptyState,
+  fill = false,
   className,
 }: DataTableProps<TData>): React.ReactElement {
   const [internalSorting, setInternalSorting] = useState<SortingState>([])
@@ -165,30 +167,47 @@ export function DataTable<TData extends RowData>({
       sorting,
       rowSelection,
     },
-    initialState: {
-      pagination: {
-        pageIndex: 0,
-        pageSize,
-      },
-    },
     enableRowSelection: enableSelection,
     onSortingChange: setSorting,
     onRowSelectionChange: setRowSelection,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
   })
 
-  const pageRows = table.getRowModel().rows
-  const totalCount = data.length
-  const currentPageIndex = table.store.state.pagination.pageIndex
-  const currentPageSize = table.store.state.pagination.pageSize
-  const rangeStart = totalCount === 0 ? 0 : currentPageIndex * currentPageSize + 1
-  const rangeEnd = Math.min(totalCount, (currentPageIndex + 1) * currentPageSize)
+  const [visibleCount, setVisibleCount] = useState(batchSize)
+  const [batchKey, setBatchKey] = useState({ sorting, length: data.length })
+  if (batchKey.sorting !== sorting || batchKey.length !== data.length) {
+    setBatchKey({ sorting, length: data.length })
+    setVisibleCount(batchSize)
+  }
+
+  const allRows = table.getRowModel().rows
+  const totalCount = allRows.length
+  const visibleRows = allRows.slice(0, visibleCount)
+  const hasMore = visibleRows.length < totalCount
+  const observeSentinel = (sentinel: HTMLTableRowElement | null) => {
+    if (!sentinel) return undefined
+    const root = fill ? sentinel.closest<HTMLElement>("[data-slot=table-container]") : null
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisibleCount((current) => current + batchSize)
+        }
+      },
+      { root, rootMargin: INFINITE_SCROLL_ROOT_MARGIN },
+    )
+    observer.observe(sentinel)
+    return () => observer.disconnect()
+  }
+
+  const cardClasses = cn(
+    "overflow-hidden rounded-xl border bg-card",
+    fill && "flex min-h-80 flex-1 flex-col",
+  )
 
   if (loading) {
     return (
-      <div className={cn("overflow-hidden rounded-xl border bg-card", className)}>
+      <div className={cn(cardClasses, className)}>
         <div className="divide-y">
           {Array.from({ length: SKELETON_ROWS }, (_, index) => (
             <div className="flex items-center gap-4 px-4 py-3.5" key={index}>
@@ -205,7 +224,7 @@ export function DataTable<TData extends RowData>({
 
   if (totalCount === 0 && emptyState) {
     return (
-      <div className={cn("overflow-hidden rounded-xl border bg-card", className)}>
+      <div className={cn(cardClasses, fill && "justify-center", className)}>
         <Empty className="py-14">
           {emptyState.icon && <EmptyMedia variant="icon">{emptyState.icon}</EmptyMedia>}
           <EmptyHeader>
@@ -221,72 +240,70 @@ export function DataTable<TData extends RowData>({
   }
 
   return (
-    <div className={cn("flex flex-col gap-3", className)}>
-      <div className="overflow-hidden rounded-xl border bg-card">
-        <Table>
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow className="hover:bg-transparent" key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id}>
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(header.column.columnDef.header, header.getContext())}
-                  </TableHead>
+    <div
+      className={cn(
+        cardClasses,
+        fill &&
+          "[&>[data-slot=table-container]]:min-h-0 [&>[data-slot=table-container]]:flex-1 [&>[data-slot=table-container]]:overflow-auto",
+        className,
+      )}
+    >
+      <Table>
+        <TableHeader
+          className={cn(
+            fill && "sticky top-0 z-10 bg-card [&_th]:shadow-[inset_0_-1px_var(--color-border)]",
+          )}
+        >
+          {table.getHeaderGroups().map((headerGroup) => (
+            <TableRow className="hover:bg-transparent" key={headerGroup.id}>
+              {headerGroup.headers.map((header) => (
+                <TableHead key={header.id}>
+                  {header.isPlaceholder
+                    ? null
+                    : flexRender(header.column.columnDef.header, header.getContext())}
+                </TableHead>
+              ))}
+            </TableRow>
+          ))}
+        </TableHeader>
+        <TableBody>
+          {visibleRows.map((row) => {
+            const isSelected = row.getIsSelected()
+            const isActive =
+              activeRowId !== undefined && activeRowId !== null && row.id === activeRowId
+            return (
+              <TableRow
+                className={cn(onRowClick && "cursor-pointer", isActive && "bg-accent/50")}
+                data-state={isSelected ? "selected" : undefined}
+                key={row.id}
+                onClick={onRowClick ? () => onRowClick(row.original) : undefined}
+              >
+                {row.getVisibleCells().map((cell) => (
+                  <TableCell key={cell.id}>
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </TableCell>
                 ))}
               </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {pageRows.map((row) => {
-              const isSelected = row.getIsSelected()
-              const isActive =
-                activeRowId !== undefined && activeRowId !== null && row.id === activeRowId
-              return (
-                <TableRow
-                  className={cn(onRowClick && "cursor-pointer", isActive && "bg-accent/50")}
-                  data-state={isSelected ? "selected" : undefined}
-                  key={row.id}
-                  onClick={onRowClick ? () => onRowClick(row.original) : undefined}
-                >
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              )
-            })}
-          </TableBody>
-        </Table>
-      </div>
+            )
+          })}
+          {hasMore && (
+            <TableRow className="hover:bg-transparent" key={visibleCount} ref={observeSentinel}>
+              <TableCell colSpan={allColumns.length}>
+                <span className="flex items-center justify-center gap-2 py-1 text-muted-foreground text-xs">
+                  <Spinner className="size-3.5" />
+                  Loading more
+                </span>
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
 
-      <div className="flex items-center justify-between gap-3 px-1 text-muted-foreground text-xs">
+      <div className="mt-auto flex shrink-0 items-center justify-between gap-3 border-t px-4 py-2.5 text-muted-foreground text-xs">
         <span className="tabular-nums">
-          Showing {rangeStart}–{rangeEnd} of {totalCount}
+          Showing {visibleRows.length} of {totalCount}
         </span>
-        {table.getPageCount() > 1 && (
-          <div className="flex items-center gap-1.5">
-            <Button
-              disabled={!table.getCanPreviousPage()}
-              onClick={() => table.previousPage()}
-              size="xs"
-              variant="outline"
-            >
-              <ChevronLeftIcon className="size-3.5" />
-              Previous
-            </Button>
-            <Button
-              disabled={!table.getCanNextPage()}
-              onClick={() => table.nextPage()}
-              size="xs"
-              variant="outline"
-            >
-              Next
-              <ChevronRightIcon className="size-3.5" />
-            </Button>
-          </div>
-        )}
+        {!hasMore && totalCount > batchSize && <span>End of list</span>}
       </div>
     </div>
   )

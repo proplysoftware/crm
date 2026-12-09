@@ -6,6 +6,7 @@ import {
   ChevronDownIcon,
   EllipsisIcon,
   EyeIcon,
+  Maximize2Icon,
   FlagIcon,
   GlobeIcon,
   HomeIcon,
@@ -72,12 +73,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@proply/ui/components/select"
-import { StatBand, type StatBandItem } from "@proply/ui/components/stat-band"
 import { StatusDot, StatusPill, type StatusTone } from "@proply/ui/components/status-dot"
 import { toastManager } from "@proply/ui/components/toast"
 import { cn } from "@proply/ui/lib/utils"
 import {
   BOARD_STATUS_META,
+  EPC_BAND_TONE,
   type BoardStatus,
   formatPence,
   formatPropertyPrice,
@@ -127,16 +128,6 @@ const propertyIconBg: Record<StatusTone, string> = {
   orange: "bg-orange-500/12 text-orange-700 dark:text-orange-300",
 }
 
-const epcTone: Record<PropertyRecord["epcCurrentBand"], StatusTone> = {
-  A: "success",
-  B: "success",
-  C: "teal",
-  D: "warning",
-  E: "orange",
-  F: "destructive",
-  G: "destructive",
-}
-
 function showToast(title: string, description?: string): void {
   toastManager.add({
     title,
@@ -148,10 +139,11 @@ function showToast(title: string, description?: string): void {
 function buildPropertyColumns(params: {
   mode: PropertiesViewMode
   onSelectProperty: (id: string | null) => void
+  onOpenProperty: (id: string) => void
   onUpdateProperties: (ids: string[], patch: Partial<PropertyRecord>, summary: string) => void
   onArchiveProperty: (id: string) => void
 }): DataTableColumnDef<PropertyRecord>[] {
-  const { mode, onSelectProperty, onUpdateProperties, onArchiveProperty } = params
+  const { mode, onSelectProperty, onOpenProperty, onUpdateProperties, onArchiveProperty } = params
   return [
     {
       accessorKey: "displayAddress",
@@ -342,6 +334,10 @@ function buildPropertyColumns(params: {
                   <EyeIcon />
                   View summary
                 </MenuItem>
+                <MenuItem onClick={() => onOpenProperty(property.id)}>
+                  <Maximize2Icon />
+                  Open property
+                </MenuItem>
                 <MenuItem
                   onClick={() => {
                     const nextOnMarket = !property.onMarket
@@ -408,6 +404,7 @@ export interface PropertiesListScreenProps {
   onCreateProperty: (record: PropertyRecord) => void
   selectedPropertyId: string | null
   onSelectProperty: (id: string | null) => void
+  onOpenProperty: (id: string) => void
 }
 
 export function PropertiesListScreen({
@@ -419,6 +416,7 @@ export function PropertiesListScreen({
   onCreateProperty,
   selectedPropertyId,
   onSelectProperty,
+  onOpenProperty,
 }: PropertiesListScreenProps): React.ReactElement {
   const [statusTab, setStatusTab] = useState<string>("all")
   const [search, setSearch] = useState("")
@@ -474,8 +472,6 @@ export function PropertiesListScreen({
       valuation: scopedByMode.filter(
         (p) => p.status === "new_valuation" || p.status === "valuation_completed",
       ).length,
-      onMarket: scopedByMode.filter((p) => p.onMarket).length,
-      boardsRequired: scopedByMode.filter((p) => p.boardStatus === "required").length,
     }
   }, [mode, scopedByMode])
 
@@ -677,56 +673,6 @@ export function PropertiesListScreen({
     setAddOpen(false)
   }
 
-  const statItems: StatBandItem[] = [
-    {
-      id: "on-market",
-      label: "On market",
-      value: counts.onMarket,
-      suffix: `of ${counts.all}`,
-      hint: `${counts.all > 0 ? Math.round((counts.onMarket / counts.all) * 100) : 0}% live`,
-      meter: {
-        filled: counts.onMarket,
-        total: Math.max(1, counts.all),
-        tone: "primary",
-      },
-      active: onMarketOnly,
-      onClick: () => setOnMarketOnly((current) => !current),
-    },
-    {
-      id: "available",
-      label: "Available",
-      value: counts.available,
-      caption: "Ready for viewings & matching",
-      active: statusTab === "available",
-      onClick: () => setStatusTab((current) => (current === "available" ? "all" : "available")),
-    },
-    {
-      id: "under-offer",
-      label: mode === "letting" ? "Under offer / Let STC" : "Under offer / Sold STC",
-      shortLabel: "Offers / STC",
-      value: counts.underOffer + counts.stc,
-      caption: `${counts.underOffer} under offer · ${counts.stc} STC`,
-      active: statusTab === "under_offer" || statusTab === "stc",
-      onClick: () => setStatusTab((current) => (current === "under_offer" ? "all" : "under_offer")),
-    },
-    {
-      id: "boards-required",
-      label: "Boards required",
-      shortLabel: "Boards",
-      value: counts.boardsRequired,
-      icon:
-        counts.boardsRequired > 0 ? (
-          <FlagIcon className="size-4 text-warning-foreground" />
-        ) : undefined,
-      caption: "Awaiting contractor install",
-      active: boardFilter.includes("required"),
-      onClick: () =>
-        setBoardFilter((current) =>
-          current.includes("required") ? current.filter((b) => b !== "required") : ["required"],
-        ),
-    },
-  ]
-
   const filterTabs: FilterTabOption[] =
     mode === "archived"
       ? [{ id: "all", label: "All archived", count: counts.all }]
@@ -747,10 +693,11 @@ export function PropertiesListScreen({
       buildPropertyColumns({
         mode,
         onSelectProperty,
+        onOpenProperty,
         onUpdateProperties,
         onArchiveProperty: (id) => setArchiveIds([id]),
       }),
-    [mode, onSelectProperty, onUpdateProperties],
+    [mode, onSelectProperty, onOpenProperty, onUpdateProperties],
   )
 
   const headerTitle =
@@ -772,7 +719,7 @@ export function PropertiesListScreen({
           : "Active residential sales instructions, valuations, pricing, and portal marketing."
 
   return (
-    <div className="flex flex-col gap-5 px-4 pt-5 pb-28 sm:px-6 sm:pt-6">
+    <div className="flex h-full flex-col gap-5 px-4 pt-5 pb-4 sm:px-6 sm:pt-6 sm:pb-6">
       <PageHeader
         actions={
           <>
@@ -828,8 +775,6 @@ export function PropertiesListScreen({
         description={headerDescription}
         title={headerTitle}
       />
-
-      {mode !== "archived" && <StatBand items={statItems} />}
 
       <FilterBar
         activeFilterCount={activeFilterCount}
@@ -958,6 +903,7 @@ export function PropertiesListScreen({
           ),
         }}
         enableSelection
+        fill
         getRowId={(row) => row.id}
         onRowClick={(row) => onSelectProperty(row.id)}
         onRowSelectionChange={setRowSelection}
@@ -1031,6 +977,10 @@ export function PropertiesListScreen({
         actions={
           selectedProperty ? (
             <>
+              <Button onClick={() => onOpenProperty(selectedProperty.id)} size="sm">
+                <Maximize2Icon />
+                Open
+              </Button>
               <Button
                 onClick={() => {
                   const nextOnMarket = !selectedProperty.onMarket
@@ -1079,7 +1029,7 @@ export function PropertiesListScreen({
               />
               <StatusPill
                 label={`EPC ${selectedProperty.epcCurrentBand} (${selectedProperty.epcCurrentRating}/${selectedProperty.epcPotentialRating})`}
-                tone={epcTone[selectedProperty.epcCurrentBand]}
+                tone={EPC_BAND_TONE[selectedProperty.epcCurrentBand]}
               />
             </>
           ) : undefined

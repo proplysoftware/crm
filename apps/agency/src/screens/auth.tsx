@@ -42,7 +42,7 @@ export function VerifyEmailScreen({ email }: { email: string }) {
       className={AUTH_PAGE_CLASS}
       email={email}
       onChangeEmail={() => void navigate({ to: "/sign-up" })}
-      onContinue={() => void navigate({ to: "/sales/properties" })}
+      onContinue={() => void navigate({ to: "/" })}
     />
   )
 }

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as OnboardingRouteImport } from './routes/_onboarding'
 import { Route as WorkspaceRouteImport } from './routes/_workspace'
+import { Route as HelpRouteImport } from './routes/help'
 import { Route as AuthForgotPasswordRouteImport } from './routes/_auth/forgot-password'
 import { Route as AuthSignInRouteImport } from './routes/_auth/sign-in'
 import { Route as AuthSignUpRouteImport } from './routes/_auth/sign-up'
@@ -19,9 +20,16 @@ import { Route as AuthVerifyEmailRouteImport } from './routes/_auth/verify-email
 import { Route as OnboardingOnboardingRouteImport } from './routes/_onboarding/onboarding'
 import { Route as WorkspaceIndexRouteImport } from './routes/_workspace/index'
 import { Route as WorkspaceSplatRouteImport } from './routes/_workspace/$'
+import { Route as WorkspaceCalendarRouteImport } from './routes/_workspace/calendar'
+import { Route as WorkspaceChatRouteImport } from './routes/_workspace/chat'
+import { Route as WorkspaceEnquiriesRouteImport } from './routes/_workspace/enquiries'
+import { Route as WorkspaceKeysRouteImport } from './routes/_workspace/keys'
+import { Route as WorkspaceMailRouteImport } from './routes/_workspace/mail'
 import { Route as WorkspaceLettingsPropertiesRouteImport } from './routes/_workspace/lettings/properties'
+import { Route as WorkspacePropertiesPropertyIdRouteImport } from './routes/_workspace/properties/$propertyId'
 import { Route as WorkspacePropertiesArchivedRouteImport } from './routes/_workspace/properties/archived'
 import { Route as WorkspacePropertiesBoardsRouteImport } from './routes/_workspace/properties/boards'
+import { Route as WorkspaceSalesPipelineRouteImport } from './routes/_workspace/sales/pipeline'
 import { Route as WorkspaceSalesPropertiesRouteImport } from './routes/_workspace/sales/properties'
 import { Route as WorkspaceSettingsIndexRouteImport } from './routes/_workspace/settings/index'
 import { Route as WorkspaceSettingsAppearanceRouteImport } from './routes/_workspace/settings/appearance'
@@ -44,6 +52,11 @@ const OnboardingRoute = OnboardingRouteImport.update({
 } as any)
 const WorkspaceRoute = WorkspaceRouteImport.update({
   id: '/_workspace',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HelpRoute = HelpRouteImport.update({
+  id: '/help',
+  path: '/help',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
@@ -81,10 +94,41 @@ const WorkspaceSplatRoute = WorkspaceSplatRouteImport.update({
   path: '/$',
   getParentRoute: () => WorkspaceRoute,
 } as any)
+const WorkspaceCalendarRoute = WorkspaceCalendarRouteImport.update({
+  id: '/calendar',
+  path: '/calendar',
+  getParentRoute: () => WorkspaceRoute,
+} as any)
+const WorkspaceChatRoute = WorkspaceChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
+  getParentRoute: () => WorkspaceRoute,
+} as any)
+const WorkspaceEnquiriesRoute = WorkspaceEnquiriesRouteImport.update({
+  id: '/enquiries',
+  path: '/enquiries',
+  getParentRoute: () => WorkspaceRoute,
+} as any)
+const WorkspaceKeysRoute = WorkspaceKeysRouteImport.update({
+  id: '/keys',
+  path: '/keys',
+  getParentRoute: () => WorkspaceRoute,
+} as any)
+const WorkspaceMailRoute = WorkspaceMailRouteImport.update({
+  id: '/mail',
+  path: '/mail',
+  getParentRoute: () => WorkspaceRoute,
+} as any)
 const WorkspaceLettingsPropertiesRoute =
   WorkspaceLettingsPropertiesRouteImport.update({
     id: '/lettings/properties',
     path: '/lettings/properties',
+    getParentRoute: () => WorkspaceRoute,
+  } as any)
+const WorkspacePropertiesPropertyIdRoute =
+  WorkspacePropertiesPropertyIdRouteImport.update({
+    id: '/properties/$propertyId',
+    path: '/properties/$propertyId',
     getParentRoute: () => WorkspaceRoute,
   } as any)
 const WorkspacePropertiesArchivedRoute =
@@ -99,6 +143,11 @@ const WorkspacePropertiesBoardsRoute =
     path: '/properties/boards',
     getParentRoute: () => WorkspaceRoute,
   } as any)
+const WorkspaceSalesPipelineRoute = WorkspaceSalesPipelineRouteImport.update({
+  id: '/sales/pipeline',
+  path: '/sales/pipeline',
+  getParentRoute: () => WorkspaceRoute,
+} as any)
 const WorkspaceSalesPropertiesRoute =
   WorkspaceSalesPropertiesRouteImport.update({
     id: '/sales/properties',
@@ -166,15 +215,23 @@ const WorkspaceSettingsTeamRoute = WorkspaceSettingsTeamRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof WorkspaceIndexRoute
+  '/help': typeof HelpRoute
   '/forgot-password': typeof AuthForgotPasswordRoute
   '/sign-in': typeof AuthSignInRoute
   '/sign-up': typeof AuthSignUpRoute
   '/verify-email': typeof AuthVerifyEmailRoute
   '/onboarding': typeof OnboardingOnboardingRoute
   '/$': typeof WorkspaceSplatRoute
+  '/calendar': typeof WorkspaceCalendarRoute
+  '/chat': typeof WorkspaceChatRoute
+  '/enquiries': typeof WorkspaceEnquiriesRoute
+  '/keys': typeof WorkspaceKeysRoute
+  '/mail': typeof WorkspaceMailRoute
   '/lettings/properties': typeof WorkspaceLettingsPropertiesRoute
+  '/properties/$propertyId': typeof WorkspacePropertiesPropertyIdRoute
   '/properties/archived': typeof WorkspacePropertiesArchivedRoute
   '/properties/boards': typeof WorkspacePropertiesBoardsRoute
+  '/sales/pipeline': typeof WorkspaceSalesPipelineRoute
   '/sales/properties': typeof WorkspaceSalesPropertiesRoute
   '/settings/appearance': typeof WorkspaceSettingsAppearanceRoute
   '/settings/billing': typeof WorkspaceSettingsBillingRoute
@@ -189,15 +246,23 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof WorkspaceIndexRoute
+  '/help': typeof HelpRoute
   '/forgot-password': typeof AuthForgotPasswordRoute
   '/sign-in': typeof AuthSignInRoute
   '/sign-up': typeof AuthSignUpRoute
   '/verify-email': typeof AuthVerifyEmailRoute
   '/onboarding': typeof OnboardingOnboardingRoute
   '/$': typeof WorkspaceSplatRoute
+  '/calendar': typeof WorkspaceCalendarRoute
+  '/chat': typeof WorkspaceChatRoute
+  '/enquiries': typeof WorkspaceEnquiriesRoute
+  '/keys': typeof WorkspaceKeysRoute
+  '/mail': typeof WorkspaceMailRoute
   '/lettings/properties': typeof WorkspaceLettingsPropertiesRoute
+  '/properties/$propertyId': typeof WorkspacePropertiesPropertyIdRoute
   '/properties/archived': typeof WorkspacePropertiesArchivedRoute
   '/properties/boards': typeof WorkspacePropertiesBoardsRoute
+  '/sales/pipeline': typeof WorkspaceSalesPipelineRoute
   '/sales/properties': typeof WorkspaceSalesPropertiesRoute
   '/settings/appearance': typeof WorkspaceSettingsAppearanceRoute
   '/settings/billing': typeof WorkspaceSettingsBillingRoute
@@ -215,16 +280,24 @@ export interface FileRoutesById {
   '/_auth': typeof AuthRouteWithChildren
   '/_onboarding': typeof OnboardingRouteWithChildren
   '/_workspace': typeof WorkspaceRouteWithChildren
+  '/help': typeof HelpRoute
   '/_auth/forgot-password': typeof AuthForgotPasswordRoute
   '/_auth/sign-in': typeof AuthSignInRoute
   '/_auth/sign-up': typeof AuthSignUpRoute
   '/_auth/verify-email': typeof AuthVerifyEmailRoute
   '/_onboarding/onboarding': typeof OnboardingOnboardingRoute
   '/_workspace/$': typeof WorkspaceSplatRoute
+  '/_workspace/calendar': typeof WorkspaceCalendarRoute
+  '/_workspace/chat': typeof WorkspaceChatRoute
+  '/_workspace/enquiries': typeof WorkspaceEnquiriesRoute
+  '/_workspace/keys': typeof WorkspaceKeysRoute
+  '/_workspace/mail': typeof WorkspaceMailRoute
   '/_workspace/': typeof WorkspaceIndexRoute
   '/_workspace/lettings/properties': typeof WorkspaceLettingsPropertiesRoute
+  '/_workspace/properties/$propertyId': typeof WorkspacePropertiesPropertyIdRoute
   '/_workspace/properties/archived': typeof WorkspacePropertiesArchivedRoute
   '/_workspace/properties/boards': typeof WorkspacePropertiesBoardsRoute
+  '/_workspace/sales/pipeline': typeof WorkspaceSalesPipelineRoute
   '/_workspace/sales/properties': typeof WorkspaceSalesPropertiesRoute
   '/_workspace/settings/appearance': typeof WorkspaceSettingsAppearanceRoute
   '/_workspace/settings/billing': typeof WorkspaceSettingsBillingRoute
@@ -241,15 +314,23 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/help'
     | '/forgot-password'
     | '/sign-in'
     | '/sign-up'
     | '/verify-email'
     | '/onboarding'
     | '/$'
+    | '/calendar'
+    | '/chat'
+    | '/enquiries'
+    | '/keys'
+    | '/mail'
     | '/lettings/properties'
+    | '/properties/$propertyId'
     | '/properties/archived'
     | '/properties/boards'
+    | '/sales/pipeline'
     | '/sales/properties'
     | '/settings/appearance'
     | '/settings/billing'
@@ -264,15 +345,23 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/help'
     | '/forgot-password'
     | '/sign-in'
     | '/sign-up'
     | '/verify-email'
     | '/onboarding'
     | '/$'
+    | '/calendar'
+    | '/chat'
+    | '/enquiries'
+    | '/keys'
+    | '/mail'
     | '/lettings/properties'
+    | '/properties/$propertyId'
     | '/properties/archived'
     | '/properties/boards'
+    | '/sales/pipeline'
     | '/sales/properties'
     | '/settings/appearance'
     | '/settings/billing'
@@ -289,16 +378,24 @@ export interface FileRouteTypes {
     | '/_auth'
     | '/_onboarding'
     | '/_workspace'
+    | '/help'
     | '/_auth/forgot-password'
     | '/_auth/sign-in'
     | '/_auth/sign-up'
     | '/_auth/verify-email'
     | '/_onboarding/onboarding'
     | '/_workspace/$'
+    | '/_workspace/calendar'
+    | '/_workspace/chat'
+    | '/_workspace/enquiries'
+    | '/_workspace/keys'
+    | '/_workspace/mail'
     | '/_workspace/'
     | '/_workspace/lettings/properties'
+    | '/_workspace/properties/$propertyId'
     | '/_workspace/properties/archived'
     | '/_workspace/properties/boards'
+    | '/_workspace/sales/pipeline'
     | '/_workspace/sales/properties'
     | '/_workspace/settings/appearance'
     | '/_workspace/settings/billing'
@@ -316,6 +413,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRouteWithChildren
   OnboardingRoute: typeof OnboardingRouteWithChildren
   WorkspaceRoute: typeof WorkspaceRouteWithChildren
+  HelpRoute: typeof HelpRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -339,6 +437,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof WorkspaceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/help': {
+      id: '/help'
+      path: '/help'
+      fullPath: '/help'
+      preLoaderRoute: typeof HelpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_auth/forgot-password': {
@@ -390,11 +495,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkspaceSplatRouteImport
       parentRoute: typeof WorkspaceRoute
     }
+    '/_workspace/calendar': {
+      id: '/_workspace/calendar'
+      path: '/calendar'
+      fullPath: '/calendar'
+      preLoaderRoute: typeof WorkspaceCalendarRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/chat': {
+      id: '/_workspace/chat'
+      path: '/chat'
+      fullPath: '/chat'
+      preLoaderRoute: typeof WorkspaceChatRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/enquiries': {
+      id: '/_workspace/enquiries'
+      path: '/enquiries'
+      fullPath: '/enquiries'
+      preLoaderRoute: typeof WorkspaceEnquiriesRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/keys': {
+      id: '/_workspace/keys'
+      path: '/keys'
+      fullPath: '/keys'
+      preLoaderRoute: typeof WorkspaceKeysRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/mail': {
+      id: '/_workspace/mail'
+      path: '/mail'
+      fullPath: '/mail'
+      preLoaderRoute: typeof WorkspaceMailRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
     '/_workspace/lettings/properties': {
       id: '/_workspace/lettings/properties'
       path: '/lettings/properties'
       fullPath: '/lettings/properties'
       preLoaderRoute: typeof WorkspaceLettingsPropertiesRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/properties/$propertyId': {
+      id: '/_workspace/properties/$propertyId'
+      path: '/properties/$propertyId'
+      fullPath: '/properties/$propertyId'
+      preLoaderRoute: typeof WorkspacePropertiesPropertyIdRouteImport
       parentRoute: typeof WorkspaceRoute
     }
     '/_workspace/properties/archived': {
@@ -409,6 +556,13 @@ declare module '@tanstack/react-router' {
       path: '/properties/boards'
       fullPath: '/properties/boards'
       preLoaderRoute: typeof WorkspacePropertiesBoardsRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/sales/pipeline': {
+      id: '/_workspace/sales/pipeline'
+      path: '/sales/pipeline'
+      fullPath: '/sales/pipeline'
+      preLoaderRoute: typeof WorkspaceSalesPipelineRouteImport
       parentRoute: typeof WorkspaceRoute
     }
     '/_workspace/sales/properties': {
@@ -521,10 +675,17 @@ const OnboardingRouteWithChildren = OnboardingRoute._addFileChildren(
 
 interface WorkspaceRouteChildren {
   WorkspaceSplatRoute: typeof WorkspaceSplatRoute
+  WorkspaceCalendarRoute: typeof WorkspaceCalendarRoute
+  WorkspaceChatRoute: typeof WorkspaceChatRoute
+  WorkspaceEnquiriesRoute: typeof WorkspaceEnquiriesRoute
+  WorkspaceKeysRoute: typeof WorkspaceKeysRoute
+  WorkspaceMailRoute: typeof WorkspaceMailRoute
   WorkspaceIndexRoute: typeof WorkspaceIndexRoute
   WorkspaceLettingsPropertiesRoute: typeof WorkspaceLettingsPropertiesRoute
+  WorkspacePropertiesPropertyIdRoute: typeof WorkspacePropertiesPropertyIdRoute
   WorkspacePropertiesArchivedRoute: typeof WorkspacePropertiesArchivedRoute
   WorkspacePropertiesBoardsRoute: typeof WorkspacePropertiesBoardsRoute
+  WorkspaceSalesPipelineRoute: typeof WorkspaceSalesPipelineRoute
   WorkspaceSalesPropertiesRoute: typeof WorkspaceSalesPropertiesRoute
   WorkspaceSettingsAppearanceRoute: typeof WorkspaceSettingsAppearanceRoute
   WorkspaceSettingsBillingRoute: typeof WorkspaceSettingsBillingRoute
@@ -540,10 +701,17 @@ interface WorkspaceRouteChildren {
 
 const WorkspaceRouteChildren: WorkspaceRouteChildren = {
   WorkspaceSplatRoute: WorkspaceSplatRoute,
+  WorkspaceCalendarRoute: WorkspaceCalendarRoute,
+  WorkspaceChatRoute: WorkspaceChatRoute,
+  WorkspaceEnquiriesRoute: WorkspaceEnquiriesRoute,
+  WorkspaceKeysRoute: WorkspaceKeysRoute,
+  WorkspaceMailRoute: WorkspaceMailRoute,
   WorkspaceIndexRoute: WorkspaceIndexRoute,
   WorkspaceLettingsPropertiesRoute: WorkspaceLettingsPropertiesRoute,
+  WorkspacePropertiesPropertyIdRoute: WorkspacePropertiesPropertyIdRoute,
   WorkspacePropertiesArchivedRoute: WorkspacePropertiesArchivedRoute,
   WorkspacePropertiesBoardsRoute: WorkspacePropertiesBoardsRoute,
+  WorkspaceSalesPipelineRoute: WorkspaceSalesPipelineRoute,
   WorkspaceSalesPropertiesRoute: WorkspaceSalesPropertiesRoute,
   WorkspaceSettingsAppearanceRoute: WorkspaceSettingsAppearanceRoute,
   WorkspaceSettingsBillingRoute: WorkspaceSettingsBillingRoute,
@@ -565,6 +733,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRouteWithChildren,
   OnboardingRoute: OnboardingRouteWithChildren,
   WorkspaceRoute: WorkspaceRouteWithChildren,
+  HelpRoute: HelpRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
