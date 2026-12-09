@@ -49,9 +49,12 @@ End every work reply with `## Issues`. Do not bury problems in prose.
 - Use short, active, present-tense sentences. State the effect, not just the cause. No hedging (`may`, `might`, `possibly`).
 - Start each item with `BROKEN` (failing now), `RISK` (fails later), `NOT DONE` (unbuilt), or `UNKNOWN` (uninvestigated).
 - One line for the problem, one line for `Fix:`. Add `I caused this.` on the fix line if you introduced it.
+- For any `NOT DONE` item you cannot finish in the current run, open a GitHub issue (check for an existing duplicate first) with enough context for someone else to pick it up, and reference its issue ID (`#<number>`) on the `Fix:` line. If GitHub issue creation fails or is unavailable, state why on the `Fix:` line.
 - If there are none, write `None.`
 
 Example:
 
 1. RISK — An abandoned sweep leaks its promise. Memory grows until restart.
    Fix: not done. Needs cancellation in `receive()`. I caused this.
+2. NOT DONE — Properties list uses local in-memory state instead of Effect RPC.
+   Fix: tracked in #42. Wire to `PropertyService` once `P1-PROP-01..02` land.

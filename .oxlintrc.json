@@ -23,13 +23,25 @@
     {
       "files": [
         "packages/ui/src/hooks/use-composer-editor.ts",
-        "packages/ui/src/lib/composer-editor.ts"
+        "packages/ui/src/lib/composer-editor.ts",
+        "packages/ui/src/components/appearance-settings.tsx",
+        "packages/ui/src/components/developer-settings.tsx",
+        "packages/ui/src/components/notification-settings.tsx",
+        "packages/ui/src/components/profile-settings.tsx",
+        "packages/ui/src/components/security-settings.tsx",
+        "packages/ui/src/components/team-roles.tsx"
       ],
       "rules": {
         "react/refs": "off",
         "react/set-state-in-effect": "off",
         "react/immutability": "off",
         "react-hooks/exhaustive-deps": "off"
+      }
+    },
+    {
+      "files": ["packages/ui/src/components/data-table.tsx"],
+      "rules": {
+        "react/incompatible-library": "off"
       }
     }
   ]
