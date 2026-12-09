@@ -1,6 +1,6 @@
 import { PgClient } from "@effect/sql-pg"
 import * as PgDrizzle from "drizzle-orm/effect-postgres"
-import { Config, Context, Effect, Layer } from "effect"
+import { Config, Context, type Effect, Layer } from "effect"
 
 import { relations } from "./relations"
 import * as schema from "./schema"

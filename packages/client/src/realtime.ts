@@ -14,7 +14,7 @@ export function useRealtimeInvalidation(apiOrigin: string, queryClient: QueryCli
       withCredentials: true,
     })
 
-    source.onmessage = (message) => {
+    const handleMessage = (message: MessageEvent<string>) => {
       try {
         const event = JSON.parse(message.data) as DomainEvent
         if (event.kind === "entity.changed") {
@@ -23,12 +23,13 @@ export function useRealtimeInvalidation(apiOrigin: string, queryClient: QueryCli
         } else if (event.kind === "chat.message") {
           void queryClient.invalidateQueries({ queryKey: ["chat", event.threadId] })
         }
-      } catch {
-        // Ignore malformed frames
-      }
+      } catch {}
     }
 
+    source.addEventListener("message", handleMessage)
+
     return () => {
+      source.removeEventListener("message", handleMessage)
       source.close()
     }
   }, [apiOrigin, queryClient])

@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
+import { Readable } from "node:stream"
 import { Effect, ManagedRuntime, Stream } from "effect"
 
 import { auth } from "@proply/auth"
@@ -23,7 +24,7 @@ function toWebRequest(req: IncomingMessage): Request {
   return new Request(url, {
     method: req.method,
     headers,
-    ...(hasBody ? { body: req as unknown as BodyInit, duplex: "half" } : {}),
+    ...(hasBody ? { body: Readable.toWeb(req), duplex: "half" } : {}),
   } as RequestInit)
 }
 

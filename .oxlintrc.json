@@ -1,7 +1,36 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "ignorePatterns": ["**/dist/**", "**/.astro/**", "**/node_modules/**", "packages/db/drizzle/**"],
+  "plugins": ["typescript", "unicorn", "oxc", "react"],
+  "jsPlugins": ["./tools/oxlint/anti-slop/src/index.ts"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn"
+  },
   "rules": {
-    "no-unused-vars": "warn"
-  }
+    "no-unused-vars": "warn",
+    "react/react-in-jsx-scope": "off",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-non-null-assertion": "error",
+    "typescript/consistent-type-imports": "error",
+    "anti-slop/no-chained-type-assertions": "error",
+    "anti-slop/no-object-parameters": "error",
+    "anti-slop/no-unknown-type-aliases": "error",
+    "anti-slop/no-unsafe-dictionary-type": "error",
+    "anti-slop/no-widen-then-assert": "error"
+  },
+  "overrides": [
+    {
+      "files": [
+        "packages/ui/src/hooks/use-composer-editor.ts",
+        "packages/ui/src/lib/composer-editor.ts"
+      ],
+      "rules": {
+        "react/refs": "off",
+        "react/set-state-in-effect": "off",
+        "react/immutability": "off",
+        "react-hooks/exhaustive-deps": "off"
+      }
+    }
+  ]
 }

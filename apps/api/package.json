@@ -13,9 +13,6 @@
     "@proply/auth": "workspace:*",
     "@proply/contracts": "workspace:*",
     "@proply/core": "workspace:*",
-    "@proply/db": "workspace:*",
-    "@proply/observability": "workspace:*",
-    "@proply/storage": "workspace:*",
     "effect": "^4.1.4",
     "tsx": "^4"
   },
