@@ -19,11 +19,39 @@ Follow the repo boundaries strictly. Do not invent new top-level folders, framew
 - `packages/client` — Shared TanStack Query client, RPC client, and realtime invalidation hooks
 - `packages/storage` — S3-compatible object storage adapter
 - `packages/observability` — Opt-in OpenTelemetry helpers
+- `tools/oxlint/anti-slop` — Custom Oxlint anti-slop JS plugin rules
+- `docs/plan` — Phase-by-phase engineering plans
 
 ## Hard Rules
 
-1. **No Next.js, ESLint, Prettier, Socket.IO, ElectricSQL, or TanStack DB.** Use Vite + TanStack Router/Query/Form/Table, Oxlint + Oxfmt + Knip, and Effect v4 RPC/SSE streams.
-2. **All domain logic lives in `packages/core` using Effect v4.** Web apps and HTTP handlers stay thin.
-3. **Never duplicate UI primitives inside `apps/*`.** Shared UI belongs in `packages/ui`.
-4. **Never commit private reference files** (`.private/`, `reference/`, etc.). They are gitignored and must never enter version control or public docs.
-5. **Checks run on GitHub Actions PRs:** run `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, and `pnpm build` before pushing.
+1. **Stack boundaries.** No Next.js, ESLint, Prettier, Socket.IO, ElectricSQL, or TanStack DB. Use Vite + TanStack Router/Query/Form/Table, Oxlint + Oxfmt + Knip, Drizzle, and Effect v4.
+2. **Domain logic lives in `packages/core`.** HTTP handlers, workers, and web apps stay thin.
+3. **Web apps never import server packages.** `apps/agency`, `apps/contractor`, and `apps/resident` import only `@proply/ui`, `@proply/client`, `@proply/contracts`, and client auth — never `@proply/db`, `@proply/core`, or `@proply/storage`.
+4. **`packages/ui` is the single source of truth for UI.** Use shared `devl.dev` + Base UI components only. No bespoke components in `apps/*`; implement new variants in `packages/ui`, not at the call site.
+5. **No code comments.** Never add comments to new or edited code.
+6. **No coauthoring commits.** Never add a `Co-Authored-By` trailer.
+7. **One `.env` at the repo root.** Never add per-package `.env` files. Document every variable in `.env.example`.
+8. **Optional self-hoster integrations never throw.** A missing key (S3, email, telemetry, etc.) disables that capability cleanly.
+9. **Parse at the boundary.** Never pass `Record<string, unknown>` around. Decode untyped inputs (JSONB, webhooks, external APIs, RPC) once with Effect `Schema` in `packages/contracts`, derive types from the schema, and fail with typed errors.
+10. **Centralize tunable constants.** Group timeouts, limits, and thresholds by concern in one `as const` config module per area using shared base units (`MINUTE_MS`). No inline magic numbers.
+11. **Design boundaries first.** Before writing cross-package code, settle caller usage, types, and module shape first.
+12. **Check blast radius.** Before changing shared code in `packages/*`, inspect all callers and prove safety by running checks or tests — never assert it.
+13. **Test first for bug fixes.** When fixing a bug with a fast local test path, write the failing test first, then the fix.
+14. **Enforce in code, not prose.** Fix recurring mistakes at the highest layer that works (architecture → types → lint → tests → docs last). Delete prose rules once types or lint enforce them.
+15. **Less is more.** Keep UI copy, docs, PRs, and replies plain and concise. Remove filler, AI tells, and unnecessary subheadings.
+16. **Never commit private files** (`.private/`, `reference/`).
+17. **Verify before pushing:** `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm build`.
+
+## Issue Reporting
+
+End every work reply with `## Issues`. Do not bury problems in prose.
+
+- Use short, active, present-tense sentences. State the effect, not just the cause. No hedging (`may`, `might`, `possibly`).
+- Start each item with `BROKEN` (failing now), `RISK` (fails later), `NOT DONE` (unbuilt), or `UNKNOWN` (uninvestigated).
+- One line for the problem, one line for `Fix:`. Add `I caused this.` on the fix line if you introduced it.
+- If there are none, write `None.`
+
+Example:
+
+1. RISK — An abandoned sweep leaks its promise. Memory grows until restart.
+   Fix: not done. Needs cancellation in `receive()`. I caused this.

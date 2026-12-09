@@ -12,9 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@proply/auth": "workspace:*",
     "@proply/contracts": "workspace:*",
-    "@proply/db": "workspace:*",
     "effect": "^4.1.4"
   },
   "devDependencies": {

@@ -1,6 +1,7 @@
 packages:
   - "apps/*"
   - "packages/*"
+  - "tools/oxlint/*"
 
 allowBuilds:
   esbuild: true

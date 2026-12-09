@@ -1,5 +1,9 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignoreWorkspaces": ["packages/typescript-config", "apps/website", "apps/docs"],
-  "ignore": ["packages/ui/src/**"]
+  "ignoreWorkspaces": [
+    "packages/typescript-config",
+    "tools/oxlint/anti-slop",
+    "apps/website",
+    "apps/docs"
+  ]
 }
