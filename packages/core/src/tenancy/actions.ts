@@ -38,7 +38,11 @@ export function availableActions(
       }
       out.push("notice")
     }
-    if (stage === "notice_served") out.push("moveOut")
+    if (
+      stage === "notice_served" ||
+      (manage && deceased && !notice && (stage === "active" || stage === "expiring"))
+    )
+      out.push("moveOut")
     if (manage) {
       if (notice && stage !== "holdover_possession" && !state.possession?.order)
         out.push("withdrawNotice")

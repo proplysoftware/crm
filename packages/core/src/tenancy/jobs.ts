@@ -5,7 +5,7 @@ import { Database } from "@proply/db"
 import { addLondonDays as days, londonDate } from "../appraisal/domain/dates"
 import { now } from "../platform"
 import { TENANCY_LIFECYCLE_CONFIG as C } from "./lifecycle-config"
-import { holdover, scheduleMove } from "./move"
+import { holdover, inspectionSlot, scheduleMove } from "./move"
 import { assured } from "./rules"
 import { atomic, handOff, persist } from "./service"
 import { cancelPrompts, digest, load, prompt, replacement } from "./store"
@@ -19,6 +19,7 @@ const timedChange = Effect.fn("Tenancy.timedChange")(function* (
   const { stage, renewal, notice, moveOut, settlement: d } = state
   if (state.voidDue && state.voidDue <= today) {
     const occupied = (yield* replacement(s, false)).some((r) => r.start <= today)
+    if (!occupied) yield* inspectionSlot(s, state.assignedUserId, today, "void")
     if (!occupied) yield* prompt(s, "void", "Inspect vacant property for insurance", today, true)
     return change(state, occupied ? "tenancy.void_ended" : "inspection.void_due", {
       voidDue: occupied ? null : days(today, C.voidRepeatDays),

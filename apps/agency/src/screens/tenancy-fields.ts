@@ -304,6 +304,7 @@ export function sections(
             text("inspection", "Check-out report", null, s.serviceLevel === "let_only"),
             ...(s.serviceLevel === "let_only" ? [opt("waiver", "Inspection waiver")] : []),
             text("forwardingAddress", "Forwarding address"),
+            opt("occupationAuthority", "Use and occupation authority for late departure"),
           ],
           "Compare against " + h?.inventory,
         ),

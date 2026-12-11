@@ -1,3 +1,4 @@
+import { occupationCharge } from "./billing"
 import { utilityHandover } from "./move"
 import { checkAgreement } from "./agreements"
 import { Effect } from "effect"
@@ -112,6 +113,14 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
       if (issued.length !== c.keySets.length || issued.some((k) => !c.keySets.includes(k.keySetId)))
         return yield* evidence("Use the current key register.")
 
+      if (
+        (s.moveIn?.inventory && c.inventory !== s.moveIn.inventory) ||
+        s.moveIn?.readings.some((r) => !c.utilities.includes(r.utility)) ||
+        (s.licenceCapacity && c.licenceLimit && c.licenceLimit > s.licenceCapacity)
+      )
+        return yield* evidence(
+          "Retain the signed move-in inventory, metered supplies and licensed capacity.",
+        )
       if (state.checkout || state.swap || state.renewal || (h && state.notice))
         return yield* invalid("The handover is locked during this change.")
       if (
@@ -235,6 +244,7 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
         )
       return change(state, "tenancy.notice_served", {
         notice: c,
+        assignedUserId: actor.userId,
         stage: "notice_served",
         renewal: null,
         rentSyncDue: true,
@@ -304,7 +314,10 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
       if (problem) return yield* evidence(problem)
       yield* reconcileKeys(actor, s, c)
       yield* afterCheckout(actor, s, state, today)
-      const moveOut = state.moveOut ? { ...state.moveOut, ...finalPeriod(s, c.vacatedAt) } : null
+      const occupation = yield* occupationCharge(actor, s, state, c)
+      const moveOut = state.moveOut
+        ? { ...state.moveOut, ...finalPeriod(s, occupation ? state.moveOut.on : c.vacatedAt) }
+        : null
       const maintenanceDue =
         c.keys.some((k) => k.status === "lost") || c.defects.some((item) => item.repair)
       yield* db
@@ -319,6 +332,8 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
         {
           stage: "check_out_completed",
           checkout: c,
+          assignedUserId: actor.userId,
+          ...(occupation ? { occupation } : {}),
           utilityHandover: yield* utilityHandover(s, c),
           moveOut,
           maintenanceDue,

@@ -89,8 +89,13 @@ export const load = Effect.fn("Tenancy.load")(function* (
     )
     .pipe(Effect.orDie)
   const names = new Map(people.map((p) => [p.id, p.name]))
+  const moveIn = yield* db.query.lettingMoveIns
+    .findFirst({ where: { tenancyId: id } })
+    .pipe(Effect.orDie)
   const source = yield* decodeStored(S.toType(Source), { table: "tenancies", rowId: id })({
     ...t,
+    moveIn: moveIn?.inspection ?? null,
+    licenceCapacity: moveIn?.licenceCapacity ?? null,
     tenancyId: id,
     landlordName: names.get(t.landlordPartyId),
     address: [property.line1, property.line2, property.town, property.postcode]
@@ -117,6 +122,30 @@ export const load = Effect.fn("Tenancy.load")(function* (
     (t.status === "ending" && !row)
   )
     return yield* invalid("Reconcile tenancy status before continuing.")
+  if (!state.handover && source.moveIn?.inventory && source.moveIn.readings.length) {
+    const checkIn = source.moveIn
+    return {
+      source,
+      state: {
+        ...state,
+        handover: {
+          inventory: source.moveIn.inventory,
+          keySets: [checkIn.keySetId],
+          utilities: checkIn.readings.map((m) => m.utility),
+          noKeysReason: null,
+          noMetersReason: null,
+          licenceLimit: source.licenceCapacity,
+          householdLimit: null,
+          noticeDays: null,
+          breakFrom: source.breakClauseDate,
+          breakTo: null,
+          authority: null,
+          protection: moveIn?.depositProof ?? null,
+          prescribedInfo: moveIn?.piProof ?? null,
+        },
+      } satisfies State,
+    }
+  }
   return { source, state }
 })
 

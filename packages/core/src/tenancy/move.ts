@@ -1,8 +1,9 @@
 import { Effect } from "effect"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import type { Action, Source, State, UtilityHandover } from "@proply/contracts/tenancy"
-import { addLondonDays } from "../appraisal/domain/dates"
-import { and, Database, eq, listings } from "@proply/db"
+import { addLondonDays, londonDayStart } from "../appraisal/domain/dates"
+import { Ids } from "../platform"
+import { and, Database, diaryEvents, eq, listings } from "@proply/db"
 import { evaluateGatesFor, writeListingState } from "../appraisal/services/instruction-state"
 import { listTenancyKeys, returnTenancyKeys } from "../viewing"
 import { TENANCY_LIFECYCLE_CONFIG as C } from "./lifecycle-config"
@@ -83,6 +84,55 @@ const changeListing = Effect.fn("Tenancy.listing")(function* (
   ).pipe(Effect.mapError(() => invalid("The listing changed.")))
 })
 
+export const inspectionSlot = Effect.fn("Tenancy.inspection")(function* (
+  s: Source,
+  userId: string | undefined,
+  on: string,
+  kind: "check_out" | "void",
+) {
+  if (!userId) return null
+  const db = yield* Database
+  const id = yield* (yield* Ids).make("appointment")
+  yield* db
+    .insert(diaryEvents)
+    .values({
+      id,
+      organisationId: s.organisationId,
+      branchId: s.branchId,
+      propertyId: s.propertyId,
+      assignedUserId: userId,
+      kind,
+      startAt: londonDayStart(on),
+      endAt: londonDayStart(addLondonDays(on, 1)),
+      status: "proposed",
+      busy: false,
+    })
+    .pipe(Effect.orDie)
+  return id
+})
+const closeSlot = Effect.fn("Tenancy.closeInspection")(function* (
+  s: Source,
+  state: State,
+  status: "cancelled" | "completed",
+) {
+  const id = state.moveOut?.inspectionId
+  if (!id) return
+  const db = yield* Database
+  yield* db
+    .update(diaryEvents)
+    .set({ status, busy: false })
+    .where(
+      and(
+        eq(diaryEvents.id, id),
+        eq(diaryEvents.organisationId, s.organisationId),
+        eq(diaryEvents.branchId, s.branchId),
+        eq(diaryEvents.propertyId, s.propertyId),
+        eq(diaryEvents.kind, "check_out"),
+      ),
+    )
+    .pipe(Effect.orDie)
+})
+
 export const scheduleMove = Effect.fn("Tenancy.move")(function* (
   s: Source,
   state: State,
@@ -91,10 +141,16 @@ export const scheduleMove = Effect.fn("Tenancy.move")(function* (
   today: string,
 ) {
   const n = state.notice
-  if (!n || state.stage !== "notice_served") return yield* invalid("Record notice first.")
+  const estate = state.deceased && !n && (state.stage === "active" || state.stage === "expiring")
+  if (!estate && (!n || state.stage !== "notice_served"))
+    return yield* invalid("Record notice first.")
+  if (estate && (!actor || !["admin", "manager"].includes(actor.role) || !c.agreement))
+    return yield* evidence(
+      "Provide estate authority and written evidence of surrender or Public Trustee service.",
+    )
   if (
     c.on < s.originalTermStartDate ||
-    ((n.kind === "section_8" || c.on !== n.expiresOn) && !c.agreement)
+    ((n?.kind === "section_8" || c.on !== n?.expiresOn) && !c.agreement)
   )
     return yield* evidence(
       "Provide an agreed move-out date or court order. A possession notice alone does not end the tenancy.",
@@ -108,6 +164,7 @@ export const scheduleMove = Effect.fn("Tenancy.move")(function* (
     if (
       !c.availableFrom ||
       c.availableFrom <= c.on ||
+      !n ||
       restrictedRelet(n) ||
       state.deceased ||
       s.roomId
@@ -131,6 +188,9 @@ export const scheduleMove = Effect.fn("Tenancy.move")(function* (
   return {
     on: c.on,
     inspection: c.inspection,
+    inspectionId: c.inspection
+      ? yield* inspectionSlot(s, actor?.userId ?? state.assignedUserId, c.on, "check_out")
+      : null,
     remarket,
     availableFrom: remarket ? c.availableFrom : null,
     ...finalPeriod(s, c.on),
@@ -143,13 +203,18 @@ export const withdraw = Effect.fn("Tenancy.withdraw")(function* (
   actor: StaffActor,
   today: string,
 ) {
-  if (state.possession?.order || (state.stage !== "notice_served" && state.stage !== "ending"))
+  if (
+    !state.notice ||
+    state.possession?.order ||
+    (state.stage !== "notice_served" && state.stage !== "ending")
+  )
     return yield* invalid("Withdrawal is unavailable after possession or check-out.")
   if ((yield* replacement(s, true)).length)
     return yield* failure(
       "REPLACEMENT_TENANCY_EXISTS",
       "Resolve the incoming tenancy before withdrawal.",
     )
+  yield* closeSlot(s, state, "cancelled")
   if (state.moveOut?.remarket) yield* changeListing(s, actor.userId, "withdraw", today)
   yield* cancelPrompts(s, ["move", "legal", "viewings", "checkout"])
 })
@@ -160,6 +225,7 @@ export const holdover = Effect.fn("Tenancy.holdover")(function* (
 ) {
   if (!state.moveOut || state.stage !== "ending" || state.moveOut.on >= today || state.checkout)
     return yield* invalid("The agreed date must have passed without vacant possession.")
+  yield* closeSlot(s, state, "cancelled")
   if (state.moveOut.remarket) yield* changeListing(s, null, "pause", today)
   yield* cancelPrompts(s, ["viewings", "checkout"])
   yield* prompt(
@@ -178,6 +244,19 @@ export const afterCheckout = Effect.fn("Tenancy.afterCheckout")(function* (
   state: State,
   today: string,
 ) {
+  if (state.stage === "holdover_possession" && state.moveOut?.inspection)
+    yield* closeSlot(
+      s,
+      {
+        ...state,
+        moveOut: {
+          ...state.moveOut,
+          inspectionId: yield* inspectionSlot(s, actor.userId, today, "check_out"),
+        },
+      },
+      "completed",
+    )
+  else yield* closeSlot(s, state, "completed")
   if (state.moveOut?.remarket) yield* changeListing(s, actor.userId, "vacant", today)
   yield* cancelPrompts(s, ["legal", "checkout", "viewings"])
   yield* prompt(s, "utility", "Send utility and council tax handover", today, true)

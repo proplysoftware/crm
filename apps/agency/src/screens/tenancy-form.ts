@@ -133,6 +133,7 @@ export const readAction = (
             "inspection",
             "waiver",
             "forwardingAddress",
+            "occupationAuthority",
           ),
           abandonment:
             value("possession") === "abandonment"

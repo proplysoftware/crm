@@ -1,3 +1,4 @@
+import { Inspection } from "../lettings"
 import { Schema as S } from "effect"
 import { LettingsServiceLevel } from "../appraisal"
 
@@ -46,6 +47,9 @@ export const Source = S.Struct({
   protected: S.Boolean,
   piServed: S.Boolean,
   isHmo: S.Boolean,
+  moveIn: opt(Inspection),
+  licenceCapacity: opt(Count),
+  breakClauseDate: opt(DateOnly),
   originalTermStartDate: DateOnly,
   startDate: DateOnly,
   endDate: opt(DateOnly),
@@ -155,6 +159,7 @@ export const Defect = S.Struct({
 })
 export type Defect = typeof Defect.Type
 export const Checkout = S.Struct({
+  occupationAuthority: S.optional(opt(Evidence)),
   vacatedAt: DateOnly,
   possession: S.Literals(["surrender", "bailiff", "executor", "public_trustee", "abandonment"]),
   proof: Evidence,
@@ -249,6 +254,10 @@ export const PermanentDecantSurrender = S.Struct({
 })
 export type PermanentDecantSurrender = typeof PermanentDecantSurrender.Type
 export const State = S.Struct({
+  assignedUserId: S.optional(Id),
+  occupation: S.optional(
+    S.Struct({ from: DateOnly, through: DateOnly, amountPence: Pence, invoiceId: opt(Id) }),
+  ),
   permanentDecant: S.optional(PermanentDecantSurrender),
   utilityHandover: S.optional(UtilityHandover),
   stage: Stage,
@@ -263,6 +272,7 @@ export const State = S.Struct({
     S.Struct({
       on: DateOnly,
       inspection: S.Boolean,
+      inspectionId: S.optional(opt(Id)),
       remarket: S.Boolean,
       availableFrom: opt(DateOnly),
       finalPeriodStart: DateOnly,

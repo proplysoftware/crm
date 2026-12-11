@@ -1,3 +1,5 @@
+import { LifecycleDependencies, scopeOf } from "./ports"
+import type { State, Checkout } from "@proply/contracts/tenancy"
 import { Effect } from "effect"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import type { RentChange } from "@proply/contracts/accounting"
@@ -15,6 +17,7 @@ export const reconcileRent = Effect.fn("Tenancy.reconcileRent")(function* (
   actor: StaffActor | null,
 ) {
   if (
+    step.state.occupation ||
     step.state.permanentDecant ||
     s.serviceLevel === "let_only" ||
     step.state.stage === "holdover_possession"
@@ -97,4 +100,39 @@ export const reconcileRent = Effect.fn("Tenancy.reconcileRent")(function* (
         .where(eq(tenancies.id, s.tenancyId))
         .pipe(Effect.orDie)
   }
+})
+
+export const occupationCharge = Effect.fn("Tenancy.occupation")(function* (
+  actor: StaffActor,
+  s: Source,
+  state: State,
+  c: Checkout,
+) {
+  const on = state.moveOut?.on
+  if (!on || state.deceased || c.vacatedAt <= on) return null
+  if (!c.occupationAuthority)
+    return yield* failure(
+      "INVALID_EVIDENCE",
+      "Supply the authority for use and occupation charges after the agreed date.",
+    )
+  const from = days(on, 1)
+  const amountPence = prorate(s, from, c.vacatedAt)
+  const invoiceId =
+    s.serviceLevel === "let_only" || amountPence === 0n
+      ? null
+      : (yield* (yield* LifecycleDependencies).createCharge(actor, {
+          ...scopeOf(s),
+          kind: "tenant_invoice",
+          dueDate: c.vacatedAt,
+          amountPence,
+          inclusive: true,
+          vat: "exempt",
+          description:
+            "Accepted strictly as mesne profits for use and occupation without prejudice to notice and possession proceedings. " +
+            from +
+            " to " +
+            c.vacatedAt,
+          idempotencyKey: digest(["wf05", s.tenancyId, "occupation", from, c.vacatedAt].join("/")),
+        })).id
+  return { from, through: c.vacatedAt, amountPence, invoiceId }
 })

@@ -85,6 +85,7 @@ export const permanentDecantSurrender = Effect.fn("Tenancy.permanentDecantSurren
     change(state, "tenancy.terminated", {
       stage: "terminated",
       permanentDecant: input,
+      assignedUserId: actor.userId,
       rentSyncDue: true,
       voidDue: s.serviceLevel === "fully_managed" ? addLondonDays(on, C.voidAfterDays) : null,
     }),
