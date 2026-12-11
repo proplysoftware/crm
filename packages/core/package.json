@@ -12,6 +12,7 @@
     "./policies": "./src/policies.ts",
     "./realtime": "./src/realtime.ts",
     "./lettings": "./src/lettings/index.ts",
+    "./sales": "./src/sales/index.ts",
     "./appraisal": "./src/appraisal/index.ts",
     "./appraisal/services/*": "./src/appraisal/services/*.ts",
     "./platform": "./src/platform/index.ts",

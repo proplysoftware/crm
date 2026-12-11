@@ -112,3 +112,14 @@ describe("viewing rules", () => {
     expect(shouldReview(summarize("l", [row, row, row]), 100)).toBe(false)
   })
 })
+
+it("rejects bad currencies, dates and out-of-range amounts at conversion", () => {
+  const terms = { listingKind: "sale", currencyCode: "GBP", fundingType: "cash", amountPence: 100 }
+  for (const change of [
+    { currencyCode: "ZZZ" },
+    { amountPence: 1_000_000_000_000_001 },
+    { proposedCompletionDate: "2026-02-29" },
+  ]) {
+    expect(Schema.is(Convert)({ viewingId: "v", terms: { ...terms, ...change } })).toBe(false)
+  }
+})

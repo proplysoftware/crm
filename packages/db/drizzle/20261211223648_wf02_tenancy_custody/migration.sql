@@ -1,0 +1,3 @@
+ALTER TABLE "key_checkouts" ADD COLUMN "tenancy_id" text;--> statement-breakpoint
+CREATE INDEX "key_checkouts_tenancy_id_index" ON "key_checkouts" ("tenancy_id");--> statement-breakpoint
+ALTER TABLE "key_checkouts" DROP CONSTRAINT "custody_source", ADD CONSTRAINT "custody_source" CHECK (num_nonnulls("viewing_id","work_order_id","decant_id","tenancy_id") = 1 and ("viewing_id" is null) = ("diary_event_id" is null) and ("viewing_id" is null) = ("holder_user_id" is null) and ("work_order_id" is null) = ("contractor_id" is null) and (coalesce("decant_id","tenancy_id") is null) = ("holder_party_id" is null));

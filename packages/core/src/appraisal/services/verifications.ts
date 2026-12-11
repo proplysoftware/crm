@@ -359,7 +359,11 @@ export const verificationList = Effect.fn("Verifications.list")(function* (
   const instruction = yield* requireInstructionRow(actor, instructionId)
   const rows = yield* db.query.verifications
     .findMany({
-      where: { organisationId: actor.organisationId, instructionId: instruction.id },
+      where: {
+        organisationId: actor.organisationId,
+        instructionId: instruction.id,
+        use: { ne: "buyer_aml" },
+      },
       orderBy: { createdAt: "asc" },
     })
     .pipe(Effect.orDie)
@@ -430,7 +434,8 @@ const confirmSanctionsMatch = Effect.fn("Verifications.confirmSanctionsMatch")(f
   instruction: InstructionRow | null,
   actorUserId: string | null,
 ) {
-  if (instruction !== null) yield* declineInstruction(instruction, actorUserId)
+  if (instruction !== null && row.use !== "buyer_aml")
+    yield* declineInstruction(instruction, actorUserId)
   const others = yield* instructionsForParty(row.organisationId, row.partyId)
   const db = yield* Database
   for (const other of others) {
@@ -817,7 +822,8 @@ export const verificationResolve = Effect.fn("Verifications.resolve")(function* 
           row.id,
           "verification.failed",
         )
-        if (instruction !== null) yield* declineInstruction(instruction, actor.userId)
+        if (instruction !== null && row.use !== "buyer_aml")
+          yield* declineInstruction(instruction, actor.userId)
       } else {
         yield* emitEvent(
           row.organisationId,
@@ -832,7 +838,7 @@ export const verificationResolve = Effect.fn("Verifications.resolve")(function* 
     }),
   )
   if (CLEARED.includes(next)) yield* enrolMonitoring([updated.id], true)
-  if (next === "failed" && instruction !== null)
+  if (next === "failed" && instruction !== null && row.use !== "buyer_aml")
     yield* setInstructionMonitoring(instruction.id, false)
   return yield* verificationOf(
     updated,

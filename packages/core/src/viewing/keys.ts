@@ -24,6 +24,7 @@ export interface KeyScope {
   readonly blockId: string | null
 }
 type Source =
+  | { tenancyId: string; holderPartyId: string }
   | { workOrderId: string; contractorId: string }
   | { decantId: string; holderPartyId: string }
   | { viewingId: string; diaryEventId: string; holderUserId: string }
@@ -135,7 +136,14 @@ const lostIncident = Effect.fn("Keys.lost")(function* (
   })
 })
 const matches = (source: Source, checkout: typeof keyCheckouts.$inferSelect) => {
-  if ("viewingId" in source) return checkout.diaryEventId === source.diaryEventId
+  if ("viewingId" in source)
+    return (
+      checkout.diaryEventId === source.diaryEventId && checkout.holderUserId === source.holderUserId
+    )
+  if ("tenancyId" in source)
+    return (
+      checkout.tenancyId === source.tenancyId && checkout.holderPartyId === source.holderPartyId
+    )
   if ("workOrderId" in source)
     return (
       checkout.workOrderId === source.workOrderId && checkout.contractorId === source.contractorId

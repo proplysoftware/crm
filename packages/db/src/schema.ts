@@ -28,3 +28,4 @@ export * from "./compliance-schema"
 
 export * from "./viewing-schema"
 export * from "./accounting-schema"
+export * from "./sales-schema"
