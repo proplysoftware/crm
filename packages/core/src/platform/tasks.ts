@@ -48,6 +48,7 @@ export const QUEUE_KINDS = {
   reapproach: ["reapproach"],
   rebook: ["rebook"],
   all_open: [
+    "decant",
     "maintenance_review",
     "compliance",
     "viewing_follow_up",

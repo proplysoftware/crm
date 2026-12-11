@@ -1,27 +1,19 @@
+import { Day, Amount } from "../lettings"
+export { Day, Amount }
 import { Schema as S } from "effect"
 
 export const Text = S.NonEmptyString.check(S.isTrimmed(), S.isMaxLength(500))
 export const Ref = S.NonEmptyString.check(
   S.isTrimmed(),
   S.isMaxLength(140),
-  S.isPattern(/^[^\u0000-\u001f]+$/),
+  S.isPattern(/^\P{Cc}+$/u),
 )
 export const Email = Ref.check(S.isPattern(/^[^@\s]+@[^@\s]+\.[^@\s]+$/))
-export const Day = S.String.check(
-  S.isPattern(/^[1-9]\d{3}-\d{2}-\d{2}$/),
-  S.makeFilter((date) => {
-    const time = Date.parse(date)
-    return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === date
-  }),
-)
 export const Instant = S.String.check(
   S.makeFilter((value) => {
     const time = Date.parse(value)
     return Number.isFinite(time) && new Date(time).toISOString() === value
   }),
-)
-export const Amount = S.BigIntFromString.check(
-  S.isBetweenBigInt({ minimum: 0n, maximum: 9_223_372_036_854_775_807n }),
 )
 export const Positive = Amount.check(S.isGreaterThanBigInt(0n))
 export const Bps = S.Int.check(S.isBetween({ minimum: 0, maximum: 10000 }))
@@ -147,7 +139,7 @@ export const Vacate = S.Struct({
   meterEvidence: Ref,
   isolation: S.Literals(["isolated_frost_protected", "drained", "certified_safe"]),
   keySetId: Ref,
-  keyCustody: Ref,
+  holderPartyId: Ref,
   bookingRef: Ref,
   selfCheckoutDate: optional(Day),
   agreementRef: optional(Ref),
@@ -218,6 +210,7 @@ export const Action = S.TaggedUnion({
   sendDecantAgreement: { envelopeId: Ref },
   recordAgreement: { agreementRef: Ref },
   confirmPlacement: Vacate.fields,
+  returnKeys: { reason: Ref, lost: S.Boolean },
   requestExtension: Extension.fields,
   decideExtension: {
     ...decision,

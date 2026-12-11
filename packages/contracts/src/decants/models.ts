@@ -1,3 +1,4 @@
+import { Line } from "../accounting/money"
 import { Schema as S } from "effect"
 import {
   Action,
@@ -77,23 +78,6 @@ export const DecantAbatement = S.Struct({
 })
 export type DecantAbatement = typeof DecantAbatement.Type
 
-export const JournalLine = S.Struct({
-  account: S.Literals([
-    "landlord_payable",
-    "tenant_receivable",
-    "insurer_receivable",
-    "tenant_reimbursement_payable",
-    "office_float",
-    "agency_expense",
-    "contractor_payable",
-    "office_bank",
-    "client_bank",
-  ]),
-  debitPence: Amount,
-  creditPence: Amount,
-  bank: S.optionalKey(S.Literals(["client_account", "office_account"])),
-  partyId: S.optionalKey(Ref),
-})
 export const DecantPosting = S.Struct({
   branchId: Ref,
   propertyId: Ref,
@@ -103,7 +87,7 @@ export const DecantPosting = S.Struct({
   sourceType: S.Literals(["rent_abatement", "decant_expense", "decant_float", "decant_settlement"]),
   sourceId: Ref,
   description: Text,
-  lines: S.Array(JournalLine),
+  lines: S.Array(Line),
 })
 export type DecantPosting = typeof DecantPosting.Type
 export const Posted = S.Struct({ id: Ref, request: DecantPosting })

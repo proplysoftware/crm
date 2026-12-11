@@ -201,6 +201,7 @@ export const REPORT_STATUS_LABELS: Record<ReportStatus, string> = {
 }
 
 export const TASK_KIND_LABELS: Record<TaskKind, string> = {
+  decant: "Decant",
   compliance: "Compliance",
   viewing_follow_up: "Viewing follow-up",
   viewing_no_show: "Missed viewing",

@@ -226,6 +226,7 @@ export function choices(item: DecantCase, role: StaffActor["role"]): ActionName[
       actions.push("closeCase")
       break
   }
+  if (displaced) actions.push("returnKeys")
   if (displaced && !signed(item)) actions.push("recordAgreement")
   if (item.overrideUntil) actions.push("ratify")
   if (item.tasks.some((t) => t.kind === "inspection")) actions.push("recordInspection")
