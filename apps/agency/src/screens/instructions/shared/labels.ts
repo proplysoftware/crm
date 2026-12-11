@@ -151,6 +151,11 @@ export const LAUNCH_GATE_LABELS: Record<
     pass: "Licence in place or not needed",
     fix: "Record the licence or the council application receipt.",
   },
+  DECANT_HOLD: {
+    title: "Decant hold",
+    pass: "No decant hold",
+    fix: "Resolve the decant before marketing.",
+  },
   PROPERTY_ARCHIVED: {
     title: "Property is archived",
     pass: "Property not archived",

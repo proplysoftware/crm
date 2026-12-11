@@ -7,6 +7,7 @@ export const IdPrefix = {
   branch: "br",
   brand: "brd",
   property: "prop",
+  decant: "dct",
   party: "pty",
   valuation: "val",
   leg: "leg",

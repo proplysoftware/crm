@@ -218,6 +218,9 @@ const transitionListing = Effect.fn("Listings.transition")(function* (input: {
   const at = yield* now
   const today = londonDate(at)
   if (target === "discreet" || target === "public") {
+    yield* db.$client`SELECT id FROM properties WHERE id = ${listing.propertyId} AND organisation_id = ${listing.organisationId} FOR UPDATE`.pipe(
+      Effect.orDie,
+    )
     const result = yield* evaluateGatesFor(instruction, listing, target)
     if (!result.passed) return yield* launchGatesFailed(result)
   } else {

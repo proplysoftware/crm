@@ -368,6 +368,7 @@ export const LAUNCH_GATE_LABELS: Record<LaunchGateCode, string> = {
   EPC_MISSING_OR_EXPIRED: "EPC missing or expired",
   MEES_BELOW_MINIMUM_BAND_E: "EPC below band E",
   LICENCE_REQUIRED_MISSING: "Licence required",
+  DECANT_HOLD: "Decant hold",
   PROPERTY_ARCHIVED: "Property archived",
   COMPLIANCE_HOLD_ACTIVE: "Compliance hold active",
   PRIMARY_PHOTO_MISSING: "Primary photo missing",

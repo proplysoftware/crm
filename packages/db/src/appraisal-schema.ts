@@ -155,6 +155,7 @@ export const properties = pgTable(
     propertyType: text("property_type"),
     bedrooms: integer("bedrooms"),
     tenure: text("tenure").notNull().default("unknown"),
+    decantHold: boolean("decant_hold").notNull().default(false),
     epcCommissionedAt: ts("epc_commissioned_at"),
     meesExemption: jsonb("mees_exemption"),
     archivedAt: ts("archived_at"),

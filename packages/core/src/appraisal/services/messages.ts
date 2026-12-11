@@ -43,6 +43,7 @@ export type MessageTemplate =
   | "verification_link"
   | "verification_reminder"
   | "instruction_declined"
+  | "decant_notice"
 
 export interface MessageRecipient {
   readonly email: string | null

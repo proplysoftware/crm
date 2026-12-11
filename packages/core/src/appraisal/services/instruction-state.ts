@@ -582,6 +582,7 @@ export const gateInputFor = Effect.fn("InstructionState.gateInputFor")(function*
     earlyStartWaiverSignedAt: row.earlyStartWaiverSignedAt,
     revokedAt: row.revokedAt,
     archivedAt: property?.archivedAt ?? null,
+    decantHold: property?.decantHold ?? false,
     complianceHoldActive: holds > 0,
     owners: subjects.owners.map((owner) => ({ partyId: owner.partyId, kind: owner.kind })),
     requiredSubjects: subjects.required.map((subject) => ({
