@@ -71,8 +71,8 @@ const setup = Effect.fn(function* (
   landlordId: string,
   limit = 20000,
 ) {
-  const command = (command: StaffCommand, key = randomUUID()) =>
-    maintenanceCommand(actor, { branchId, key, command })
+  const command = (request: StaffCommand, key = randomUUID()) =>
+    maintenanceCommand(actor, { branchId, key, command: request })
   yield* command({ _tag: "limit", userId: actor.userId, pence: limit })
   const supplier = yield* command({
     _tag: "supplier",
@@ -429,28 +429,24 @@ describe.skipIf(!hasDatabase)("repair journeys", () => {
           yield* db
             .insert(complianceDefinitions)
             .values({ organisationId, id: programme, code: "eicr", settings: {} })
-          yield* db
-            .insert(complianceProgrammes)
-            .values({
-              id: programme,
-              organisationId,
-              branchId,
-              programmeDefId: programme,
-              propertyId,
-              serviceLevel: "fully_managed",
-              mostRecentEventId: event,
-            })
-          yield* db
-            .insert(complianceEvents)
-            .values({
-              id: event,
-              programmeId: programme,
-              cycleNumber: 1,
-              status: "pending",
-              dueDate: "2027-01-01",
-              instructionDate: "2026-12-01",
-              data: {},
-            })
+          yield* db.insert(complianceProgrammes).values({
+            id: programme,
+            organisationId,
+            branchId,
+            programmeDefId: programme,
+            propertyId,
+            serviceLevel: "fully_managed",
+            mostRecentEventId: event,
+          })
+          yield* db.insert(complianceEvents).values({
+            id: event,
+            programmeId: programme,
+            cycleNumber: 1,
+            status: "pending",
+            dueDate: "2027-01-01",
+            instructionDate: "2026-12-01",
+            data: {},
+          })
           const intake = yield* intakeMaintenance(actor, {
             branchId,
             source: "compliance",

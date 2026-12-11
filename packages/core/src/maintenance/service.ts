@@ -13,7 +13,6 @@ import {
   and,
   eq,
   maintenanceGrants,
-  maintenanceIssues,
   maintenanceDocuments,
   maintenanceAppointments,
   tasks,
@@ -343,15 +342,15 @@ export const changeIssue = Effect.fn("Repair.change")(function* (
   at: Date,
   staff?: StaffActor,
 ) {
-  if (c._tag === "merge") yield* lock("merge:" + p.organisationId)
+  if (c["_tag"] === "merge") yield* lock("merge:" + p.organisationId)
   const i: Repair = yield* readIssue(p, id, true)
   if (i.version !== version) return yield* conflict()
-  if (i.closedReason && !(["dispute", "resolve"].includes(c._tag) && !i.mergedInto))
+  if (i.closedReason && !(["dispute", "resolve"].includes(c["_tag"]) && !i.mergedInto))
     return yield* fail("This repair is closed.")
   const before = i.messages.length
   const previousOrders = i.orders.length
   let result = receipt(id, i.reference)
-  switch (c._tag) {
+  switch (c["_tag"]) {
     case "authority": {
       if (
         i.authority !== "landlord_self_managed" ||
@@ -469,16 +468,16 @@ export const changeIssue = Effect.fn("Repair.change")(function* (
     default:
       yield* work(p, i, c, at, staff)
   }
-  if (i.orders.length > previousOrders && c._tag !== "merge")
+  if (i.orders.length > previousOrders && c["_tag"] !== "merge")
     result = receipt(i.id, i.reference, i.orders.at(-1)?.id ?? null)
   yield* saveIssue(
     p,
     i,
     at,
-    "maintenance." + c._tag,
-    c._tag === "close"
+    "maintenance." + c["_tag"],
+    c["_tag"] === "close"
       ? "maintenance.issue.closed"
-      : c._tag === "merge"
+      : c["_tag"] === "merge"
         ? "maintenance.issue.merged"
         : "maintenance.issue.status_changed",
     "reason" in c ? (c.reason ?? undefined) : undefined,
@@ -494,8 +493,9 @@ const execute = Effect.fn("Repair.execute")(function* (
   key: string,
 ) {
   const at = yield* now
-  if (c._tag === "change") return yield* changeIssue(p, c.issueId, c.version, c.action, at, actor)
-  if (c._tag === "create") {
+  if (c["_tag"] === "change")
+    return yield* changeIssue(p, c.issueId, c.version, c.action, at, actor)
+  if (c["_tag"] === "create") {
     if (!deskUser(p)) return yield* forbidden()
     const target = yield* targetFor(p, c.targetId)
     const created = yield* createIssue(
@@ -506,7 +506,7 @@ const execute = Effect.fn("Repair.execute")(function* (
     )
     return receipt(created.issueId, created.reference)
   }
-  if (c._tag === "revoke") {
+  if (c["_tag"] === "revoke") {
     if (!deskUser(p)) return yield* forbidden()
     const db = yield* Database
     const t = maintenanceGrants

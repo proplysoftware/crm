@@ -132,11 +132,11 @@ export const work = Effect.fn("Repair.work")(function* (
     contractorId: o.contractorId,
   }
   if (!office && !supplier && p.role !== "tenant") return yield* forbidden()
-  if (p.role === "tenant" && c._tag !== "signOff" && c._tag !== "confirmVisit")
+  if (p.role === "tenant" && c["_tag"] !== "signOff" && c["_tag"] !== "confirmVisit")
     return yield* forbidden()
-  if (v?.custody === "out" && c._tag !== "keys" && c._tag !== "attend")
+  if (v?.custody === "out" && c["_tag"] !== "keys" && c["_tag"] !== "attend")
     return yield* fail("Return the keys or record the loss first.")
-  switch (c._tag) {
+  switch (c["_tag"]) {
     case "book": {
       yield* authorised(p, i)
       if (o.status !== "instructed" && o.status !== "no_access")
@@ -262,20 +262,20 @@ export const work = Effect.fn("Repair.work")(function* (
     case "quoteInstead": {
       if (
         !["scheduled", "proposed", "instructed", "no_access"].includes(o.status) &&
-        !(c._tag === "quoteInstead" && o.status === "attended")
+        !(c["_tag"] === "quoteInstead" && o.status === "attended")
       )
         return yield* fail("This job cannot be cancelled at this stage.")
-      if (c._tag === "cancelVisit" && o.status !== "scheduled" && o.status !== "proposed")
+      if (c["_tag"] === "cancelVisit" && o.status !== "scheduled" && o.status !== "proposed")
         return yield* fail("There is no visit to cancel.")
-      if (c._tag !== "cancelVisit" && outstanding(i).some((row) => row.dependsOn === o.id))
+      if (c["_tag"] !== "cancelVisit" && outstanding(i).some((row) => row.dependsOn === o.id))
         return yield* fail("Handle dependent orders first.")
       const status =
-        c._tag === "handBack"
+        c["_tag"] === "handBack"
           ? "handed_back"
-          : c._tag === "quoteInstead"
+          : c["_tag"] === "quoteInstead"
             ? "superseded_by_quote"
             : "instructed"
-      if (c._tag === "quoteInstead") {
+      if (c["_tag"] === "quoteInstead") {
         const amounts = price(c.lines, o.allocation, i.target.terms.markupBps)
         if (
           o.quoteId ||
@@ -312,7 +312,7 @@ export const work = Effect.fn("Repair.work")(function* (
         i,
         at,
         "tenant_visible",
-        c._tag === "quoteInstead"
+        c["_tag"] === "quoteInstead"
           ? "The work needs further approval."
           : "We are rearranging the repair.",
       )
@@ -329,7 +329,7 @@ export const work = Effect.fn("Repair.work")(function* (
         return yield* fail("The scheduled visit window is not active.")
       yield* authorised(p, i)
       const arrived = { ...v, arrivedAt: stamp }
-      if (c._tag === "noAccess") {
+      if (c["_tag"] === "noAccess") {
         if (c.file.mediaType === "application/pdf")
           return yield* fail("Upload a photo of the attempted visit.")
         const proof = yield* attach(p, { issueId: i.id }, c.file)

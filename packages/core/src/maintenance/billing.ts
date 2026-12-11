@@ -78,7 +78,7 @@ export const billing = Effect.fn("Repair.billing")(function* (
 ) {
   const o = yield* orderFor(i, p, c.orderId)
   const t = i.target.terms
-  if (c._tag === "invoice") {
+  if (c["_tag"] === "invoice") {
     if (!staff && p.role !== "contractor") return yield* forbidden()
     if (o.status !== "confirmed" || o.warranty || o.invoice)
       return yield* fail("Verify the work before submitting an invoice.")
@@ -114,7 +114,7 @@ export const billing = Effect.fn("Repair.billing")(function* (
   }
   const invoice = o.invoice
   if (!invoice) return yield* fail("Submit a supplier invoice first.")
-  if (c._tag === "returnInvoice") {
+  if (c["_tag"] === "returnInvoice") {
     if (!finance(p) || o.status !== "invoice_submitted") return yield* forbidden()
     setOrder(i, { ...o, status: "confirmed", invoice: null })
     note(i, at, "contractor_visible", c.reason, o.contractorId)
@@ -122,7 +122,7 @@ export const billing = Effect.fn("Repair.billing")(function* (
   }
   const a = invoice.amounts
   if (t.tenancyId && a.tenantPence) yield* lock("recharge:" + t.tenancyId)
-  if (c._tag === "approveInvoice") {
+  if (c["_tag"] === "approveInvoice") {
     if (!staff || !finance(p)) return yield* forbidden()
     if (o.status !== "invoice_submitted")
       return yield* fail("Check the invoice status before approval.")
@@ -131,16 +131,16 @@ export const billing = Effect.fn("Repair.billing")(function* (
       if (!eventId) return yield* fail("Check the planned compliance reference.")
       const db = yield* Database
       const e = complianceEvents,
-        t = complianceProgrammes
+        programme = complianceProgrammes
       const [review] = yield* db
-        .select({ status: e.status, propertyId: t.propertyId, blockId: t.blockId })
+        .select({ status: e.status, propertyId: programme.propertyId, blockId: programme.blockId })
         .from(e)
-        .innerJoin(t, eq(t.id, e.programmeId))
+        .innerJoin(programme, eq(programme.id, e.programmeId))
         .where(
           and(
             eq(e.id, eventId),
-            eq(t.organisationId, p.organisationId),
-            eq(t.branchId, p.branchId),
+            eq(programme.organisationId, p.organisationId),
+            eq(programme.branchId, p.branchId),
           ),
         )
         .for("share")
@@ -198,7 +198,7 @@ export const billing = Effect.fn("Repair.billing")(function* (
   }
   if (!invoice.tenantInvoiceId || !t.tenancyId || o.status !== "invoiced")
     return yield* fail("No tenant recharge exists.")
-  if (c._tag === "dispute") {
+  if (c["_tag"] === "dispute") {
     if (invoice.dispute || !(p.role === "tenant" || finance(p))) return yield* forbidden()
     if (c.evidence) i.files = [...i.files, yield* attach(p, { issueId: i.id }, c.evidence)]
     note(i, at, "internal", "Recharge disputed for " + o.reference + ". " + c.reason)
@@ -207,9 +207,9 @@ export const billing = Effect.fn("Repair.billing")(function* (
     if (c.action === "reduced" && (c.creditPence <= 0 || c.creditPence >= a.tenantPence))
       return yield* fail("Enter a partial credit.")
   }
-  const action = c._tag === "dispute" ? "disputed" : c.action
+  const action = c["_tag"] === "dispute" ? "disputed" : c.action
   const creditPence =
-    c._tag === "dispute" || c.action === "upheld"
+    c["_tag"] === "dispute" || c.action === "upheld"
       ? 0
       : c.action === "waived"
         ? a.tenantPence
@@ -224,7 +224,7 @@ export const billing = Effect.fn("Repair.billing")(function* (
   } satisfies Posting
   const posted = staff
     ? yield* adjustMaintenanceRecharge(staff, input).pipe(Effect.mapError(accountingFailure))
-    : p.role === "tenant" && p.partyId && c._tag === "dispute"
+    : p.role === "tenant" && p.partyId && c["_tag"] === "dispute"
       ? yield* disputeMaintenanceRecharge({
           ...scopeOf(p),
           partyId: p.partyId,

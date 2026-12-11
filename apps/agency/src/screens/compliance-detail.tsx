@@ -60,12 +60,7 @@ import {
   type ComplianceRecord,
   formatDaysRemaining,
 } from "../data/compliance"
-import {
-  MAINTENANCE_CONFIG,
-  type MaintenanceCategory,
-  type MaintenanceIssueRecord,
-  type MaintenanceUrgency,
-} from "../data/maintenance"
+import { repairs } from "../lib/maintenance"
 import { useAgencyWorkflows } from "../state/agency-store"
 
 type DetailTab = "overview" | "remedials" | "activity"
@@ -194,13 +189,6 @@ function showToast(
   toastManager.add({ title, description, type })
 }
 
-function categoryForCertificate(certType: ComplianceCertificateType): MaintenanceCategory {
-  if (certType === "gas_safety") return "Heating & Hot Water"
-  if (certType === "eicr") return "Electrical & Lighting"
-  if (certType === "smoke_co") return "Security & Alarms"
-  return "Roof & Exterior"
-}
-
 function buildInitialRemedials(record: ComplianceRecord): RemedialActionItem[] {
   if (record.certificateType === "eicr" && record.status === "remedial_required") {
     return [
@@ -210,8 +198,8 @@ function buildInitialRemedials(record: ComplianceRecord): RemedialActionItem[] {
         severity: "C2 / 28-Day Statutory",
         deadline: record.expiryDate ?? COMPLIANCE_DETAIL_CONFIG.defaultRemedialDeadline,
         resolved: false,
-        linkedIssueId: "mnt-03",
-        linkedIssueRef: "WO-5203",
+        linkedIssueId: null,
+        linkedIssueRef: null,
       },
     ]
   }
@@ -382,7 +370,7 @@ function ComplianceDetailContent({
   onOpenProperty: (propertyId: string) => void
   onOpenMaintenance?: (issueId: string) => void
 }): React.ReactElement {
-  const { setComplianceRecords, maintenanceIssues, setMaintenanceIssues } = useAgencyWorkflows()
+  const { setComplianceRecords } = useAgencyWorkflows()
 
   const [tab, setTab] = useState<DetailTab>("overview")
   const [remedials, setRemedials] = useState<RemedialActionItem[]>(() =>
@@ -540,59 +528,48 @@ function ComplianceDetailContent({
     )
   }
 
-  function raiseLinkedMaintenanceIssue(
+  async function raiseLinkedMaintenanceIssue(
     title: string,
     severity: RemedialSeverity,
     remedialId?: string,
-  ): void {
-    const issueId = `mnt-cmp-${Date.now()}`
-    const issueRef = `WO-${MAINTENANCE_CONFIG.referenceSeed + maintenanceIssues.length + 1}`
-    const urgency: MaintenanceUrgency = severity === "C1 / Immediate" ? "emergency" : "urgent"
-    const slaTargetDate =
-      urgency === "emergency"
-        ? COMPLIANCE_DETAIL_CONFIG.defaultSlaEmergency
-        : COMPLIANCE_DETAIL_CONFIG.defaultSlaUrgent
-
-    const createdIssue: MaintenanceIssueRecord = {
-      id: issueId,
-      reference: issueRef,
-      title,
-      description: `Raised from compliance file (${certMeta.label}, ${record.certificateRef ?? "Pending ref"}). ${record.notes}`,
-      urgency,
-      category: categoryForCertificate(record.certificateType),
-      status: "reported",
-      propertyId: record.propertyId,
-      propertyReference: record.propertyReference,
-      propertyAddress: record.propertyAddress,
-      postcode: record.postcode,
-      branchId: record.branchId,
-      branchName: record.branchName,
-      assignedUser: { name: "Charlotte Davies", initials: "CD" },
-      tenantReporter: "Compliance Desk",
-      landlordName: record.landlordOrTenant,
-      landlordFloatPence: MAINTENANCE_CONFIG.defaultLandlordFloatPence,
-      quotedCostPence: null,
-      contractorName: null,
-      contractorTrade: null,
-      instructionType: "quote",
-      tenantAccess: "entry_notice",
-      slaTargetDate,
-      scheduledDate: null,
-      scheduledThisWeek: false,
-      invoiceRef: null,
-      costAllocation: "landlord",
-      reportedAt: "Just now",
-      timeline: [
-        {
-          id: `mt-cmp-${Date.now()}`,
-          text: `Remedial maintenance raised from ${certMeta.shortLabel} compliance file`,
-          detail: `${issueRef} (${severity}) for ${record.propertyAddress}`,
-          when: "Just now",
+  ): Promise<void> {
+    let issueId: string
+    let issueRef: string
+    try {
+      const { branchId, propertyId } = record
+      const desk = await repairs.desk({ branchId, issueId: null, cursor: null })
+      const target = desk.targets.find((t) => t.propertyId === propertyId)
+      if (!target) throw new Error("Missing management instruction")
+      const created = await repairs.send({
+        branchId,
+        key: crypto.randomUUID(),
+        command: {
+          _tag: "create",
+          targetId: target.id,
+          title,
+          description:
+            certMeta.label +
+            " / " +
+            (record.certificateRef ?? "Remedial work") +
+            " " +
+            record.notes,
+          priority: severity === "C1 / Immediate" ? "emergency" : "urgent",
+          hazard: record.certificateType === "eicr" ? "electrical_hazard" : "none",
+          allowKeys: false,
+          accessNotes: null,
+          file: null,
         },
-      ],
+      })
+      issueId = created.id
+      issueRef = created.reference ?? created.id
+    } catch {
+      showToast(
+        "Repair could not be created",
+        "Check the branch, property and management instruction in Maintenance.",
+        "error",
+      )
+      return
     }
-
-    setMaintenanceIssues((previous) => [createdIssue, ...previous])
     if (remedialId) {
       setRemedials((previous) =>
         previous.map((item) =>

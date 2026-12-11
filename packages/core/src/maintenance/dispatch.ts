@@ -152,7 +152,7 @@ export const quoteAction = Effect.fn("Repair.quote")(function* (
 ) {
   yield* authorised(p, i)
   if (covered(i, at)) return yield* fail("Resolve the warranty claim before requesting quotes.")
-  if (c._tag === "requestQuotes") {
+  if (c["_tag"] === "requestQuotes") {
     if (!deskUser(p)) return yield* forbidden()
     if (
       !checkAllocation(i, c.allocation) ||
@@ -198,7 +198,7 @@ export const quoteAction = Effect.fn("Repair.quote")(function* (
   const replace = (next: Quote) => {
     i.quotes = i.quotes.map((row) => (row.id === q.id ? next : row))
   }
-  if (c._tag === "submitQuote") {
+  if (c["_tag"] === "submitQuote") {
     if (!(
       deskUser(p) ||
       (p.role === "contractor" && p.partyId === q.contractorId && p.subjectId === q.id)
@@ -212,7 +212,7 @@ export const quoteAction = Effect.fn("Repair.quote")(function* (
     return
   }
   if (!q.amounts) return yield* fail("A submitted quote is required.")
-  if (c._tag === "requestApproval") {
+  if (c["_tag"] === "requestApproval") {
     if (!deskUser(p) || !i.target.terms.landlordId) return yield* forbidden()
     if (
       q.status !== "submitted" ||

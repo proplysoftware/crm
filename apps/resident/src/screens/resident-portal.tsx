@@ -1,15 +1,14 @@
+import { RepairsScreen } from "./repairs"
 import {
   Building2Icon,
-  CalendarCheck2Icon,
   CheckCircle2Icon,
   Clock3Icon,
   FileCheck2Icon,
   HomeIcon,
-  KeyRoundIcon,
   ShieldCheckIcon,
   WrenchIcon,
 } from "lucide-react"
-import { useMemo, useState } from "react"
+import { useState } from "react"
 
 import {
   AppShell,
@@ -24,7 +23,6 @@ import {
   Card,
   CardAction,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardPanel,
   CardTitle,
@@ -33,25 +31,19 @@ import { DashboardHeader } from "@proply/ui/components/dashboard-header"
 import { Drive } from "@proply/ui/components/drive"
 import { FlipClock, useCountdown } from "@proply/ui/components/flip-clock"
 import { FolderView } from "@proply/ui/components/folder-view"
-import { GoNoGo, type GoNoGoDecision } from "@proply/ui/components/go-no-go"
 import { InkStamp, StampSurface } from "@proply/ui/components/ink-stamp"
 import { Money } from "@proply/ui/components/money"
-import { OrderTracker, type CarrierEvent } from "@proply/ui/components/order-tracker"
 import { PageHeader } from "@proply/ui/components/page-header"
 import { SegmentedControl, SegmentedControlItem } from "@proply/ui/components/segmented-control"
 import { SignaturePad } from "@proply/ui/components/signature-pad"
-import { EmojiRating, StarRating } from "@proply/ui/components/star-and-emoji-rating"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@proply/ui/components/tabs"
 import { Textarea } from "@proply/ui/components/textarea"
 import { toastManager } from "@proply/ui/components/toast"
-import { UploadTray } from "@proply/ui/components/upload-tray"
 import { useTheme } from "@proply/ui/hooks/use-theme"
 
 import {
   CHECK_IN_INVENTORY_ITEMS,
-  FAULT_TREE_OPTIONS,
   formatGbp,
-  INITIAL_REPAIR_EVENTS,
   LANDLORD_BILLING_PLAN,
   LANDLORD_COMPLIANCE_FOLDERS,
   LANDLORD_COMPLIANCE_ROOT_FILES,
@@ -63,9 +55,7 @@ import {
   LANDLORD_PROPERTIES,
   LANDLORD_STATEMENTS,
   LANDLORD_USER,
-  LANDLORD_WAL_QUOTE_REQUEST,
   type PortalPersona,
-  REPAIR_TRACKER_STEPS,
   RESIDENT_CONFIG,
   type ResidentNavId,
   RESIDENT_VIEW_TITLES,
@@ -78,7 +68,6 @@ import {
   TENANT_MONEY_BUDGETS,
   TENANT_MONEY_TRANSACTIONS,
   TENANT_NAV_GROUPS,
-  TENANT_REPAIR_UPLOAD_SEEDS,
   TENANT_USER,
 } from "../data/resident-portal"
 
@@ -102,24 +91,6 @@ export function ResidentPortalScreen() {
   const [persona, setPersona] = useState<PortalPersona>("tenant")
   const [activeNavId, setActiveNavId] = useState<ResidentNavId>("tenant-home")
 
-  const [repairStep, setRepairStep] = useState(3)
-  const [slotConfirmed, setSlotConfirmed] = useState(true)
-  const [repairEvents, setRepairEvents] = useState<CarrierEvent[]>(INITIAL_REPAIR_EVENTS)
-  const [selectedFaultId, setSelectedFaultId] = useState<string>(
-    FAULT_TREE_OPTIONS[0]?.id ?? "boiler-pressure",
-  )
-  const [triageStage, setTriageStage] = useState<1 | 2>(1)
-  const [accessPref, setAccessPref] = useState<
-    "tenant_present" | "permission_to_use_keys" | "call_to_arrange"
-  >("tenant_present")
-  const [repairNote, setRepairNote] = useState("")
-  const [starScore, setStarScore] = useState(4.5)
-  const [emojiScore, setEmojiScore] = useState<number | null>(4)
-  const [signOffOutcome, setSignOffOutcome] = useState<
-    "confirmed_resolved" | "still_unresolved" | "follow_up_needed"
-  >("confirmed_resolved")
-  const [signOffSubmitted, setSignOffSubmitted] = useState(false)
-
   const [countdownMode, setCountdownMode] = useState<"section13" | "checkin">("section13")
   const [section13Target] = useState(
     () => Date.now() + RESIDENT_CONFIG.section13DaysRemaining * 86_400_000 + 14 * 3_600_000,
@@ -135,18 +106,11 @@ export function ResidentPortalScreen() {
   const [signedStampKey, setSignedStampKey] = useState<string | null>(null)
   const [signedDateLabel, setSignedDateLabel] = useState<string | null>(null)
 
-  const [walDecision, setWalDecision] = useState<GoNoGoDecision | null>(null)
-
   const navGroups = persona === "tenant" ? TENANT_NAV_GROUPS : LANDLORD_NAV_GROUPS
   const navItems = navGroups[0]?.items ?? []
   const activeUser = persona === "tenant" ? TENANT_USER : LANDLORD_USER
   const activeWorkspace =
     RESIDENT_WORKSPACES.find((w) => w.id === persona) ?? RESIDENT_WORKSPACES[0]
-
-  const selectedFault = useMemo(
-    () => FAULT_TREE_OPTIONS.find((item) => item.id === selectedFaultId) ?? FAULT_TREE_OPTIONS[0],
-    [selectedFaultId],
-  )
 
   const switchPersona = (next: PortalPersona) => {
     setPersona(next)
@@ -174,7 +138,6 @@ export function ResidentPortalScreen() {
             id: "quick-repairs",
             label: "Repairs",
             icon: WrenchIcon,
-            count: repairStep < 4 ? 1 : 0,
             active: activeNavId === "tenant-home",
             onClick: () => setActiveNavId("tenant-home"),
           },
@@ -191,7 +154,6 @@ export function ResidentPortalScreen() {
             id: "quick-wal",
             label: "WAL Approvals",
             icon: CheckCircle2Icon,
-            count: walDecision === null ? 1 : 0,
             active: activeNavId === "landlord-overview",
             onClick: () => setActiveNavId("landlord-overview"),
           },
@@ -203,89 +165,6 @@ export function ResidentPortalScreen() {
             onClick: () => setActiveNavId("landlord-compliance"),
           },
         ]
-
-  const handleConfirmSlot = () => {
-    setSlotConfirmed(true)
-    setRepairEvents((prev) => [
-      {
-        id: `re-confirm-${prev.length + 1}`,
-        day: "Just now",
-        time: "Confirmed",
-        title: "Tenant confirmed attendance slot (13:00 to 14:30) with Thames Gas & Heating",
-        location: "Flat 4, 18 Pembridge Gardens W2",
-      },
-      ...prev,
-    ])
-    toastManager.add({
-      title: "Attendance window confirmed",
-      description: "Thames Gas & Heating Ltd and Kensington Managed Desk have been notified.",
-      type: "success",
-    })
-  }
-
-  const handleCompleteRepairDemo = () => {
-    setRepairStep(4)
-    setRepairEvents((prev) => [
-      {
-        id: `re-done-${prev.length + 1}`,
-        day: "Just now",
-        time: "Completed",
-        title: "Boiler serviced, flue analysed and heating restored. Ready for tenant sign-off.",
-        location: "Flat 4, 18 Pembridge Gardens W2",
-      },
-      ...prev,
-    ])
-    toastManager.add({
-      title: "Engineer marked repair completed",
-      description: "Record your resolution sign-off and satisfaction rating below.",
-      type: "success",
-    })
-  }
-
-  const handleDeflectSelfHelp = () => {
-    toastManager.add({
-      title: "Issue resolved via self-help triage",
-      description: `${selectedFault?.category ?? "Fault"} deflected cleanly with zero callout charge.`,
-      type: "success",
-    })
-    setTriageStage(1)
-  }
-
-  const handleSubmitNewRepair = () => {
-    const label = selectedFault?.symptom ?? "Reported maintenance issue"
-    setRepairEvents((prev) => [
-      {
-        id: `re-new-${prev.length + 1}`,
-        day: "Just now",
-        time: "Logged",
-        title: `New repair logged: ${label}`,
-        location: "Flat 4, 18 Pembridge Gardens W2",
-      },
-      ...prev,
-    ])
-    setRepairNote("")
-    setTriageStage(1)
-    toastManager.add({
-      title: "Maintenance issue committed",
-      description: "Assigned to Kensington Managed Desk with your access preferences and photos.",
-      type: "success",
-    })
-  }
-
-  const handleSubmitResolutionSignOff = () => {
-    setSignOffSubmitted(true)
-    toastManager.add({
-      title:
-        signOffOutcome === "confirmed_resolved"
-          ? "Repair resolution signed off"
-          : "Escalated to Property Manager",
-      description:
-        signOffOutcome === "confirmed_resolved"
-          ? `Rated ${starScore.toFixed(1)} stars. Agency accounts cleared to settle contractor invoice.`
-          : "Invoice sign-off paused pending agency follow-up inspection.",
-      type: signOffOutcome === "confirmed_resolved" ? "success" : "warning",
-    })
-  }
 
   const flipUnits =
     countdownMode === "section13"
@@ -348,281 +227,13 @@ export function ResidentPortalScreen() {
             label="Resident portal navigation"
             onSelect={handleNavigate}
           />
-          <div className="mx-3 rounded-xl border bg-card p-3 text-xs">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-medium text-foreground">
-                {persona === "tenant" ? "Active Tenancy" : "Managed Portfolio"}
-              </span>
-              <Badge size="sm" variant={persona === "tenant" ? "info" : "success"}>
-                {persona === "tenant" ? "Periodic" : "4 Units"}
-              </Badge>
-            </div>
-            <p className="mt-1.5 text-muted-foreground leading-relaxed">
-              {persona === "tenant"
-                ? `${TENANCY_SUMMARY.property}. Co-tenant: ${TENANCY_SUMMARY.coTenant}.`
-                : "Fully Managed London portfolio under ARLA Client Money Protection."}
-            </p>
-          </div>
         </div>
       </ShellPanel>
 
       <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6 p-4 sm:p-6">
         {persona === "tenant" && activeNavId === "tenant-home" && (
-          <>
-            <PageHeader
-              actions={
-                <>
-                  <Button onClick={handleConfirmSlot} size="sm" variant="outline">
-                    <CalendarCheck2Icon />
-                    {slotConfirmed ? "Reconfirm Slot" : "Confirm Attendance"}
-                  </Button>
-                  {repairStep < 4 && (
-                    <Button onClick={handleCompleteRepairDemo} size="sm">
-                      <CheckCircle2Icon />
-                      Mark Engineer Complete
-                    </Button>
-                  )}
-                </>
-              }
-              badge={<Badge variant="info">{TENANCY_SUMMARY.tenancyType}</Badge>}
-              description={`${TENANCY_SUMMARY.property} — Property Manager: ${TENANCY_SUMMARY.propertyManager} (${TENANCY_SUMMARY.serviceLevel})`}
-              title="My Home & Repairs"
-            />
-
-            <div className="grid items-start gap-6 xl:grid-cols-[400px_minmax(0,1fr)]">
-              <div className="flex flex-col gap-4">
-                <OrderTracker
-                  carrier="Thames Gas & Heating Ltd"
-                  className="max-w-none"
-                  current={repairStep}
-                  delivered={{
-                    title: "Repair completed by engineer",
-                    detail: "Confirm resolution and rate service below",
-                  }}
-                  eta={{
-                    title: "Engineer attending today",
-                    detail: "Confirmed window 13:00 to 14:30 GMT",
-                  }}
-                  events={repairEvents}
-                  orderId="REP-4812"
-                  steps={REPAIR_TRACKER_STEPS}
-                  trackingNumber="PO-4812"
-                  visibleEvents={4}
-                />
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Post-Repair Completion Sign-Off</CardTitle>
-                    <CardDescription>
-                      Confirm whether the repair is resolved before contractor invoice approval
-                    </CardDescription>
-                    {signOffSubmitted && (
-                      <CardAction>
-                        <Badge variant="success">Recorded</Badge>
-                      </CardAction>
-                    )}
-                  </CardHeader>
-                  <CardPanel className="flex flex-col gap-5">
-                    <div className="flex flex-col gap-2">
-                      <span className="font-medium text-sm">Resolution Status</span>
-                      <SegmentedControl size="sm">
-                        <SegmentedControlItem
-                          data-checked={signOffOutcome === "confirmed_resolved" ? "" : undefined}
-                          onClick={() => setSignOffOutcome("confirmed_resolved")}
-                        >
-                          Resolved
-                        </SegmentedControlItem>
-                        <SegmentedControlItem
-                          data-checked={signOffOutcome === "follow_up_needed" ? "" : undefined}
-                          onClick={() => setSignOffOutcome("follow_up_needed")}
-                        >
-                          Follow-Up
-                        </SegmentedControlItem>
-                        <SegmentedControlItem
-                          data-checked={signOffOutcome === "still_unresolved" ? "" : undefined}
-                          onClick={() => setSignOffOutcome("still_unresolved")}
-                        >
-                          Unresolved
-                        </SegmentedControlItem>
-                      </SegmentedControl>
-                    </div>
-
-                    <div className="flex flex-col gap-2">
-                      <span className="font-medium text-sm">Engineer & Workmanship Rating</span>
-                      <StarRating
-                        aria-label="Rate the completed repair"
-                        onValueChange={setStarScore}
-                        value={starScore}
-                      />
-                    </div>
-
-                    <div className="flex flex-col items-center rounded-xl border bg-muted/30 p-4">
-                      <span className="mb-2 font-medium text-xs text-muted-foreground">
-                        How smooth was access & communication?
-                      </span>
-                      <EmojiRating
-                        aria-label="Repair experience mood"
-                        onValueChange={setEmojiScore}
-                        value={emojiScore}
-                      />
-                    </div>
-                  </CardPanel>
-                  <CardFooter className="justify-end border-t">
-                    <Button onClick={handleSubmitResolutionSignOff} size="sm">
-                      {signOffSubmitted ? "Update Sign-Off" : "Submit Completion Sign-Off"}
-                    </Button>
-                  </CardFooter>
-                </Card>
-              </div>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle>Report a Repair (2-Stage Fault-Tree Triage)</CardTitle>
-                  <CardDescription>
-                    Quick self-help checks resolve common boiler pressure and RCD faults instantly
-                    before dispatching a contractor
-                  </CardDescription>
-                  <CardAction>
-                    <Badge variant="secondary">Stage {triageStage} of 2</Badge>
-                  </CardAction>
-                </CardHeader>
-                <CardPanel className="flex flex-col gap-5">
-                  <div className="grid gap-2.5 sm:grid-cols-2">
-                    {FAULT_TREE_OPTIONS.map((option) => {
-                      const active = option.id === selectedFaultId
-                      return (
-                        <button
-                          className={`flex cursor-pointer flex-col gap-1.5 rounded-xl border p-3.5 text-left transition-colors ${
-                            active
-                              ? "border-primary bg-accent/60"
-                              : "border-border hover:bg-accent/30"
-                          }`}
-                          key={option.id}
-                          onClick={() => {
-                            setSelectedFaultId(option.id)
-                            setTriageStage(1)
-                          }}
-                          type="button"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-medium text-sm">{option.category}</span>
-                            <Badge size="sm" variant="outline">
-                              {option.priorityLabel}
-                            </Badge>
-                          </div>
-                          <span className="text-muted-foreground text-xs">{option.symptom}</span>
-                        </button>
-                      )
-                    })}
-                  </div>
-
-                  {selectedFault && (
-                    <div className="rounded-xl border bg-muted/30 p-4">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-medium text-sm">
-                          Self-Help Check: {selectedFault.category}
-                        </span>
-                        <Badge size="sm" variant="info">
-                          Deflection Check
-                        </Badge>
-                      </div>
-                      <ol className="mt-2.5 flex flex-col gap-1.5 text-muted-foreground text-xs">
-                        {selectedFault.selfHelpSteps.map((step, idx) => (
-                          <li className="flex items-start gap-2" key={step}>
-                            <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-background font-mono text-[10px] text-foreground ring-1 ring-border">
-                              {idx + 1}
-                            </span>
-                            <span>{step}</span>
-                          </li>
-                        ))}
-                      </ol>
-                      <div className="mt-3.5 flex flex-wrap items-center gap-2">
-                        <Button onClick={handleDeflectSelfHelp} size="xs" variant="outline">
-                          That Fixed It (Close)
-                        </Button>
-                        <Button
-                          onClick={() => setTriageStage(2)}
-                          size="xs"
-                          variant={triageStage === 2 ? "secondary" : "default"}
-                        >
-                          Still Broken — Continue to Photos & Access
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-
-                  {triageStage === 2 && (
-                    <div className="grid gap-5 border-t pt-4 lg:grid-cols-2">
-                      <div className="flex flex-col gap-4">
-                        <div className="flex flex-col gap-2">
-                          <span className="font-medium text-sm">Access Preference</span>
-                          <SegmentedControl size="sm">
-                            <SegmentedControlItem
-                              data-checked={accessPref === "tenant_present" ? "" : undefined}
-                              onClick={() => setAccessPref("tenant_present")}
-                            >
-                              I Will Be Home
-                            </SegmentedControlItem>
-                            <SegmentedControlItem
-                              data-checked={
-                                accessPref === "permission_to_use_keys" ? "" : undefined
-                              }
-                              onClick={() => setAccessPref("permission_to_use_keys")}
-                            >
-                              <KeyRoundIcon />
-                              Use Office Keys
-                            </SegmentedControlItem>
-                            <SegmentedControlItem
-                              data-checked={accessPref === "call_to_arrange" ? "" : undefined}
-                              onClick={() => setAccessPref("call_to_arrange")}
-                            >
-                              Call Me
-                            </SegmentedControlItem>
-                          </SegmentedControl>
-                        </div>
-
-                        <div className="flex flex-col gap-2">
-                          <label className="font-medium text-sm" htmlFor="repair-details">
-                            Issue Details & Access Notes
-                          </label>
-                          <Textarea
-                            id="repair-details"
-                            onChange={(event) => setRepairNote(event.target.value)}
-                            placeholder="Describe the fault, preferred times, entry buzzer code or pets..."
-                            rows={4}
-                            value={repairNote}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col gap-2">
-                        <span className="font-medium text-sm">Photo or Video Evidence</span>
-                        <UploadTray
-                          accept="image/*,video/*"
-                          className="max-w-none"
-                          hint="JPG, PNG or short MP4 clip up to 50 MB"
-                          initialFiles={TENANT_REPAIR_UPLOAD_SEEDS}
-                        />
-                      </div>
-                    </div>
-                  )}
-                </CardPanel>
-                {triageStage === 2 && (
-                  <CardFooter className="justify-between border-t">
-                    <span className="text-muted-foreground text-xs">
-                      Co-tenant {TENANCY_SUMMARY.coTenant} will automatically receive live status
-                      updates.
-                    </span>
-                    <Button onClick={handleSubmitNewRepair} size="sm">
-                      Submit Repair Request
-                    </Button>
-                  </CardFooter>
-                )}
-              </Card>
-            </div>
-          </>
+          <RepairsScreen key="tenant" role="tenant" />
         )}
-
         {persona === "tenant" && activeNavId === "tenant-rent" && (
           <>
             <PageHeader
@@ -905,50 +516,7 @@ export function ResidentPortalScreen() {
             />
 
             <div className="grid items-start gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center justify-between">
-                  <h2 className="font-semibold text-base tracking-tight">
-                    Pending WAL Quote Approval
-                  </h2>
-                  <Badge variant={walDecision === "approved" ? "success" : "warning"}>
-                    {walDecision === "approved"
-                      ? "Approved"
-                      : walDecision === "denied"
-                        ? "Declined"
-                        : "Over £250 WAL"}
-                  </Badge>
-                </div>
-                <GoNoGo
-                  className="max-w-none"
-                  onDecision={(decision) => {
-                    setWalDecision(decision)
-                    toastManager.add({
-                      title:
-                        decision === "approved"
-                          ? "Quote PO-4812 approved (£640.00)"
-                          : decision === "denied"
-                            ? "Quote PO-4812 declined"
-                            : "Approval window expired",
-                      description:
-                        decision === "approved"
-                          ? "Thames Gas & Heating Ltd authorised to fit Vaillant PCB today."
-                          : "Property manager notified to request alternative quotes.",
-                      type: decision === "approved" ? "success" : "warning",
-                    })
-                  }}
-                  onUndo={() => {
-                    setWalDecision(null)
-                    toastManager.add({
-                      title: "WAL decision undone",
-                      description: "PO-4812 returned to pending landlord approval queue.",
-                      type: "info",
-                    })
-                  }}
-                  request={LANDLORD_WAL_QUOTE_REQUEST}
-                  timeout={RESIDENT_CONFIG.goNoGoTimeoutSeconds}
-                />
-              </div>
-
+              <RepairsScreen role="landlord" key="landlord" />
               <Card>
                 <CardHeader>
                   <CardTitle>Managed Portfolio Properties</CardTitle>
@@ -962,13 +530,7 @@ export function ResidentPortalScreen() {
                 </CardHeader>
                 <CardPanel className="flex flex-col gap-3">
                   {LANDLORD_PROPERTIES.map((property) => {
-                    const isMountStreet = property.id === "prop-2"
-                    const liveAction =
-                      isMountStreet && walDecision === "approved"
-                        ? "Boiler PCB quote approved (£640)"
-                        : isMountStreet && walDecision === "denied"
-                          ? "Boiler quote declined — awaiting second quote"
-                          : property.openAction
+                    const liveAction = property.openAction
                     return (
                       <div
                         className="flex flex-col justify-between gap-3 rounded-xl border bg-background p-4 sm:flex-row sm:items-center"

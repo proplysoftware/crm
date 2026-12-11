@@ -10,12 +10,35 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApproveTokenRouteImport } from './routes/approve.$token'
+import { Route as ConfirmLimitsTokenRouteImport } from './routes/confirm-limits.$token'
+import { Route as LandlordApprovalsRouteImport } from './routes/landlord.approvals'
 import { Route as PackTokenRouteImport } from './routes/pack.$token'
 import { Route as ProposalTokenRouteImport } from './routes/proposal.$token'
+import { Route as QuoteTokenRouteImport } from './routes/quote.$token'
+import { Route as ReportTokenRouteImport } from './routes/report.$token'
+import { Route as TrackTokenRouteImport } from './routes/track.$token'
+import { Route as TenantRepairsIndexRouteImport } from './routes/tenant.repairs.index'
+import { Route as TenantRepairsNewRouteImport } from './routes/tenant.repairs.new'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApproveTokenRoute = ApproveTokenRouteImport.update({
+  id: '/approve/$token',
+  path: '/approve/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfirmLimitsTokenRoute = ConfirmLimitsTokenRouteImport.update({
+  id: '/confirm-limits/$token',
+  path: '/confirm-limits/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LandlordApprovalsRoute = LandlordApprovalsRouteImport.update({
+  id: '/landlord/approvals',
+  path: '/landlord/approvals',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PackTokenRoute = PackTokenRouteImport.update({
@@ -28,35 +51,126 @@ const ProposalTokenRoute = ProposalTokenRouteImport.update({
   path: '/proposal/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const QuoteTokenRoute = QuoteTokenRouteImport.update({
+  id: '/quote/$token',
+  path: '/quote/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReportTokenRoute = ReportTokenRouteImport.update({
+  id: '/report/$token',
+  path: '/report/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrackTokenRoute = TrackTokenRouteImport.update({
+  id: '/track/$token',
+  path: '/track/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TenantRepairsIndexRoute = TenantRepairsIndexRouteImport.update({
+  id: '/tenant/repairs/',
+  path: '/tenant/repairs/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TenantRepairsNewRoute = TenantRepairsNewRouteImport.update({
+  id: '/tenant/repairs/new',
+  path: '/tenant/repairs/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/approve/$token': typeof ApproveTokenRoute
+  '/confirm-limits/$token': typeof ConfirmLimitsTokenRoute
+  '/landlord/approvals': typeof LandlordApprovalsRoute
   '/pack/$token': typeof PackTokenRoute
   '/proposal/$token': typeof ProposalTokenRoute
+  '/quote/$token': typeof QuoteTokenRoute
+  '/report/$token': typeof ReportTokenRoute
+  '/track/$token': typeof TrackTokenRoute
+  '/tenant/repairs/new': typeof TenantRepairsNewRoute
+  '/tenant/repairs/': typeof TenantRepairsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/approve/$token': typeof ApproveTokenRoute
+  '/confirm-limits/$token': typeof ConfirmLimitsTokenRoute
+  '/landlord/approvals': typeof LandlordApprovalsRoute
   '/pack/$token': typeof PackTokenRoute
   '/proposal/$token': typeof ProposalTokenRoute
+  '/quote/$token': typeof QuoteTokenRoute
+  '/report/$token': typeof ReportTokenRoute
+  '/track/$token': typeof TrackTokenRoute
+  '/tenant/repairs/new': typeof TenantRepairsNewRoute
+  '/tenant/repairs': typeof TenantRepairsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/approve/$token': typeof ApproveTokenRoute
+  '/confirm-limits/$token': typeof ConfirmLimitsTokenRoute
+  '/landlord/approvals': typeof LandlordApprovalsRoute
   '/pack/$token': typeof PackTokenRoute
   '/proposal/$token': typeof ProposalTokenRoute
+  '/quote/$token': typeof QuoteTokenRoute
+  '/report/$token': typeof ReportTokenRoute
+  '/track/$token': typeof TrackTokenRoute
+  '/tenant/repairs/new': typeof TenantRepairsNewRoute
+  '/tenant/repairs/': typeof TenantRepairsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/pack/$token' | '/proposal/$token'
+  fullPaths:
+    | '/'
+    | '/approve/$token'
+    | '/confirm-limits/$token'
+    | '/landlord/approvals'
+    | '/pack/$token'
+    | '/proposal/$token'
+    | '/quote/$token'
+    | '/report/$token'
+    | '/track/$token'
+    | '/tenant/repairs/new'
+    | '/tenant/repairs/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/pack/$token' | '/proposal/$token'
-  id: '__root__' | '/' | '/pack/$token' | '/proposal/$token'
+  to:
+    | '/'
+    | '/approve/$token'
+    | '/confirm-limits/$token'
+    | '/landlord/approvals'
+    | '/pack/$token'
+    | '/proposal/$token'
+    | '/quote/$token'
+    | '/report/$token'
+    | '/track/$token'
+    | '/tenant/repairs/new'
+    | '/tenant/repairs'
+  id:
+    | '__root__'
+    | '/'
+    | '/approve/$token'
+    | '/confirm-limits/$token'
+    | '/landlord/approvals'
+    | '/pack/$token'
+    | '/proposal/$token'
+    | '/quote/$token'
+    | '/report/$token'
+    | '/track/$token'
+    | '/tenant/repairs/new'
+    | '/tenant/repairs/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApproveTokenRoute: typeof ApproveTokenRoute
+  ConfirmLimitsTokenRoute: typeof ConfirmLimitsTokenRoute
+  LandlordApprovalsRoute: typeof LandlordApprovalsRoute
   PackTokenRoute: typeof PackTokenRoute
   ProposalTokenRoute: typeof ProposalTokenRoute
+  QuoteTokenRoute: typeof QuoteTokenRoute
+  ReportTokenRoute: typeof ReportTokenRoute
+  TrackTokenRoute: typeof TrackTokenRoute
+  TenantRepairsNewRoute: typeof TenantRepairsNewRoute
+  TenantRepairsIndexRoute: typeof TenantRepairsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -66,6 +180,27 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/approve/$token': {
+      id: '/approve/$token'
+      path: '/approve/$token'
+      fullPath: '/approve/$token'
+      preLoaderRoute: typeof ApproveTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/confirm-limits/$token': {
+      id: '/confirm-limits/$token'
+      path: '/confirm-limits/$token'
+      fullPath: '/confirm-limits/$token'
+      preLoaderRoute: typeof ConfirmLimitsTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/landlord/approvals': {
+      id: '/landlord/approvals'
+      path: '/landlord/approvals'
+      fullPath: '/landlord/approvals'
+      preLoaderRoute: typeof LandlordApprovalsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pack/$token': {
@@ -82,13 +217,56 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProposalTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/quote/$token': {
+      id: '/quote/$token'
+      path: '/quote/$token'
+      fullPath: '/quote/$token'
+      preLoaderRoute: typeof QuoteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/report/$token': {
+      id: '/report/$token'
+      path: '/report/$token'
+      fullPath: '/report/$token'
+      preLoaderRoute: typeof ReportTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/track/$token': {
+      id: '/track/$token'
+      path: '/track/$token'
+      fullPath: '/track/$token'
+      preLoaderRoute: typeof TrackTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tenant/repairs/': {
+      id: '/tenant/repairs/'
+      path: '/tenant/repairs'
+      fullPath: '/tenant/repairs/'
+      preLoaderRoute: typeof TenantRepairsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tenant/repairs/new': {
+      id: '/tenant/repairs/new'
+      path: '/tenant/repairs/new'
+      fullPath: '/tenant/repairs/new'
+      preLoaderRoute: typeof TenantRepairsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApproveTokenRoute: ApproveTokenRoute,
+  ConfirmLimitsTokenRoute: ConfirmLimitsTokenRoute,
+  LandlordApprovalsRoute: LandlordApprovalsRoute,
   PackTokenRoute: PackTokenRoute,
   ProposalTokenRoute: ProposalTokenRoute,
+  QuoteTokenRoute: QuoteTokenRoute,
+  ReportTokenRoute: ReportTokenRoute,
+  TrackTokenRoute: TrackTokenRoute,
+  TenantRepairsNewRoute: TenantRepairsNewRoute,
+  TenantRepairsIndexRoute: TenantRepairsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

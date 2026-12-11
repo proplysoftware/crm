@@ -16,6 +16,7 @@
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@daypicker/react": "^10.0.2",
+    "@proply/contracts": "workspace:*",
     "@qnot/core": "^0.1.0",
     "@qnot/react": "^0.1.0",
     "@tanstack/react-table": "^9.3.1",

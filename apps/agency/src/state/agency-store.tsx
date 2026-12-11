@@ -15,7 +15,6 @@ import {
   INITIAL_LETTINGS_APPLICANTS,
   type LettingsApplicantRecord,
 } from "../data/lettings-applicants"
-import { INITIAL_MAINTENANCE_ISSUES, type MaintenanceIssueRecord } from "../data/maintenance"
 import { INITIAL_PEOPLE, type PersonRecord } from "../data/people"
 import { INITIAL_SALES_APPLICANTS, type SalesApplicantRecord } from "../data/sales-applicants"
 import { INITIAL_SALES_OFFERS, type SalesOfferRecord } from "../data/sales-offers"
@@ -36,8 +35,6 @@ export interface AgencyWorkflowsContextValue {
   setLettingsApplicants: Dispatch<SetStateAction<LettingsApplicantRecord[]>>
   tenancies: TenancyRecord[]
   setTenancies: Dispatch<SetStateAction<TenancyRecord[]>>
-  maintenanceIssues: MaintenanceIssueRecord[]
-  setMaintenanceIssues: Dispatch<SetStateAction<MaintenanceIssueRecord[]>>
   complianceRecords: ComplianceRecord[]
   setComplianceRecords: Dispatch<SetStateAction<ComplianceRecord[]>>
   contractors: ContractorRecord[]
@@ -62,9 +59,6 @@ export function AgencyWorkflowsProvider({ children }: { children: ReactNode }): 
     INITIAL_LETTINGS_APPLICANTS,
   )
   const [tenancies, setTenancies] = useState<TenancyRecord[]>(INITIAL_TENANCIES)
-  const [maintenanceIssues, setMaintenanceIssues] = useState<MaintenanceIssueRecord[]>(
-    INITIAL_MAINTENANCE_ISSUES,
-  )
   const [complianceRecords, setComplianceRecords] = useState<ComplianceRecord[]>(
     INITIAL_COMPLIANCE_RECORDS,
   )
@@ -85,8 +79,6 @@ export function AgencyWorkflowsProvider({ children }: { children: ReactNode }): 
         setLettingsApplicants,
         tenancies,
         setTenancies,
-        maintenanceIssues,
-        setMaintenanceIssues,
         complianceRecords,
         setComplianceRecords,
         contractors,

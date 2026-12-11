@@ -287,7 +287,7 @@ export const setup = Effect.fn("Repair.setup")(function* (
   const ids = yield* Ids
   const scope = scopeOf(p)
   let id: string
-  switch (c._tag) {
+  switch (c["_tag"]) {
     case "limit": {
       if (actor.role !== "admin") return yield* forbidden()
       const membership = yield* db.query.staffMemberships
@@ -426,7 +426,7 @@ export const setup = Effect.fn("Repair.setup")(function* (
       break
     }
   }
-  yield* audit(p, id, "maintenance." + c._tag, JSON.stringify(c))
+  yield* audit(p, id, "maintenance." + c["_tag"], JSON.stringify(c))
   yield* publish(p, id, "maintenance.configuration_changed")
   return receipt(id)
 })

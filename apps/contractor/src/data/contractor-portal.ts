@@ -93,13 +93,12 @@ export const CONTRACTOR_NAV_GROUPS: ShellNavGroup[] = [
     label: "Supplier Desk",
     icon: WrenchIcon,
     items: [
-      { id: "work-orders", label: "Work Orders", icon: WrenchIcon, count: 6 },
-      { id: "schedule-keys", label: "Schedule & Keys", icon: CalendarClockIcon, count: 4 },
+      { id: "work-orders", label: "Work Orders", icon: WrenchIcon },
+      { id: "schedule-keys", label: "Schedule & Keys", icon: CalendarClockIcon },
       {
         id: "quotes-invoices",
         label: "Quotes & Invoices",
         icon: ReceiptPoundSterlingIcon,
-        count: 3,
       },
       { id: "compliance-team", label: "Compliance & Team", icon: ShieldCheckIcon },
     ],

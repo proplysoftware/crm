@@ -1,0 +1,21 @@
+import { makeMaintenanceClient } from "@proply/client/maintenance"
+import type { LinkRequest } from "@proply/contracts/maintenance"
+import { apiOrigin } from "./rpc"
+
+export const repairs = makeMaintenanceClient(apiOrigin)
+const resident = import.meta.env.VITE_RESIDENT_URL ?? "http://localhost:3002"
+const contractor = import.meta.env.VITE_CONTRACTOR_URL ?? "http://localhost:3001"
+
+export function useMaintenance(
+  branchId: string | null,
+  issueId: string | null,
+  cursor: string | null,
+) {
+  const { query, command, link, document } = repairs.useDesk({ branchId, issueId, cursor })
+  const share = async (input: LinkRequest) => {
+    const result = await link(input)
+    return new URL(result.path, input.kind === "jobs" ? contractor : resident).href
+  }
+  const office = query.data ? { desk: query.data, command, link: share } : null
+  return { query, office, document }
+}

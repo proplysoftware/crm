@@ -157,7 +157,7 @@ export function buildAgencyNavGroups(
         { id: "accounts-arrears", label: "Rent arrears", icon: ShieldAlertIcon, count: 4 },
       ],
     },
-    section("maintenance", "Maintenance", WrenchIcon, 4),
+    section("maintenance", "Maintenance", WrenchIcon),
     access.complianceHolds
       ? {
           id: "compliance",
