@@ -32,10 +32,11 @@ export const RentReviewSetup = Schema.Struct({
   ...CommandKey.fields,
   jurisdiction: Schema.Literal("england"),
   statutoryRegime: Schema.Literal("england_rra_2025"),
+  roomLabel: Schema.optionalKey(Text),
   agentName: Text,
   agentAddress: ContactAddress,
   landlordAddress: ContactAddress,
-  agentEmail: Text,
+  agentEmail: Text.check(Schema.isPattern(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)),
   agentPhone: Text,
   periodAnchor: CalendarDate,
   firstIncrease: Schema.NullOr(CalendarDate),
@@ -44,7 +45,7 @@ export const RentReviewSetup = Schema.Struct({
   emailConsents: Schema.Array(Identifier).check(Schema.isMaxLength(RENT_LIMITS.parties)),
   doNotEmail: Schema.Array(Identifier).check(Schema.isMaxLength(RENT_LIMITS.parties)),
   paymentMethod: RentReviewSource.fields.paymentMethod,
-  vatBps: RentReviewSource.fields.vatBps,
+  vatBps: Schema.Literals([0, 2000]),
   nrlWithholding: Schema.Boolean,
   reviewFeePence: RentReviewSource.fields.reviewFeePence,
   authorityReference: Text,
@@ -120,6 +121,7 @@ export const ReviewFilter = Schema.Struct({
   tenancyId: Schema.optionalKey(TenancyId),
   branchId: Schema.optionalKey(Identifier),
   cursor: Schema.optionalKey(Identifier),
+  candidateCursor: Schema.optionalKey(Identifier),
 })
 export type ReviewFilter = typeof ReviewFilter.Type
 export const ReviewPreview = Schema.Struct({

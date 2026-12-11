@@ -5,8 +5,8 @@ import { and, Database, eq, isNull, rentIncreaseLinks as links } from "@proply/d
 
 import { Ids, now } from "../platform"
 import { REVIEW } from "./config"
-import { inactive, missing } from "./errors"
-import { atomic, readCase, record, sha256, staffAccess, type ReviewCase } from "./store"
+import { forbidden, inactive, missing } from "./errors"
+import { isManager, atomic, readCase, record, sha256, staffAccess, type ReviewCase } from "./store"
 
 export const revokeLinks = Effect.fn("RentIncrease.revokeLinks")(function* (
   caseId: string,
@@ -60,6 +60,7 @@ export const reviewLink = (actor: StaffActor, input: ReviewLink) =>
   atomic(
     Effect.gen(function* () {
       yield* staffAccess(actor, true)
+      if (!isManager(actor)) return yield* forbidden()
       const review = yield* readCase(input.caseId, actor, true)
       const at = yield* now
       if (!input.revoke) return yield* issueLink(review, input.partyId, actor.userId)
