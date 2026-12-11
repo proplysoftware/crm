@@ -48,7 +48,12 @@ interface Context {
 function Dispatch({ office: { desk }, issue: i, change }: Context) {
   const block = desk.blocks.find((b) => b.id === i.target.blockId)
   const allocation = (f: FormData): Allocation => ({
-    kind: block ? "block_cost_code" : choice(f, "allocation", Allocation.fields.kind.literals),
+    kind:
+      i.source === "viewing"
+        ? "agency"
+        : block
+          ? "block_cost_code"
+          : choice(f, "allocation", Allocation.fields.kind.literals),
     tenantBps: maybeAmount(f, "share") ?? 0,
     costCodeId: block?.costCode ?? null,
     evidence: optionalValue(f, "evidence"),
@@ -57,7 +62,9 @@ function Dispatch({ office: { desk }, issue: i, change }: Context) {
   const fields = (
     <>
       <Pick name="trade" label="Trade" items={Trade.literals} />
-      {block ? (
+      {i.source === "viewing" ? (
+        <Badge variant="outline">Agency pays for replacement locks</Badge>
+      ) : block ? (
         <p>Block cost code {block.costCode}</p>
       ) : (
         <>

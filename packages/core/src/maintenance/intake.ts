@@ -17,6 +17,7 @@ import {
   maintenanceIssues,
   maintenancePostings,
 } from "@proply/db"
+import { lockedKey } from "../viewing/keys"
 import { Ids, References, now } from "../platform"
 import {
   allocationFor,
@@ -190,6 +191,48 @@ export const createIssue = Effect.fn("Repair.create")(function* (
   return { issueId: id, workOrderId, reference }
 })
 
+const verifyViewingLoss = Effect.fn("Repair.viewingLoss")(function* (
+  actor: StaffActor,
+  c: MaintenanceIntake,
+) {
+  if (!c.propertyId || c.blockId || c.instruction) return yield* forbidden()
+  const keySetId = c.sourceId.slice("lost-key:".length)
+  const { branchId, propertyId } = c
+  const incident = yield* lockedKey(actor, { branchId, propertyId, blockId: null, keySetId }).pipe(
+    Effect.mapError(missing),
+  )
+  if (
+    incident.status !== "lost" ||
+    !incident.lostAt ||
+    !incident.incidentViewingId ||
+    !incident.reportedByUserId
+  )
+    return yield* fail("The key has no recorded viewing loss.")
+  const db = yield* Database
+  const scope = { organisationId: actor.organisationId, branchId, propertyId }
+  const visit = yield* db.query.viewings
+    .findFirst({ where: { ...scope, id: incident.incidentViewingId } })
+    .pipe(Effect.orDie)
+  if (!visit) return yield* missing()
+  const diary = yield* db.query.diaryEvents
+    .findFirst({ where: { ...scope, id: visit.diaryEventId, kind: "viewing", keySetId } })
+    .pipe(Effect.orDie)
+  if (!diary) return yield* missing()
+  const checkout = yield* db.query.keyCheckouts
+    .findFirst({
+      where: {
+        keySetId,
+        viewingId: visit.id,
+        diaryEventId: diary.id,
+        lost: true,
+        closedByUserId: incident.reportedByUserId,
+        closedAt: { eq: incident.lostAt },
+      },
+    })
+    .pipe(Effect.orDie)
+  if (!checkout?.holderUserId || checkout.holderUserId !== incident.lastHolderUserId)
+    return yield* missing()
+})
 export const intakeMaintenance = (actor: StaffActor, input: MaintenanceIntake) =>
   atomic(
     Effect.gen(function* () {
@@ -207,7 +250,8 @@ export const intakeMaintenance = (actor: StaffActor, input: MaintenanceIntake) =
           return yield* fail("Source already used for a different request.", "CONFLICT")
         return { issueId: prior.id, workOrderId: prior.originalOrderId }
       }
-      if (input.source === "compliance") {
+      if (c.source === "viewing") yield* verifyViewingLoss(actor, c)
+      if (c.source === "compliance") {
         const id = /^compliance:([^:]+):(planned|remedial)$/.exec(c.sourceId)?.[1]
         if (!id) return yield* fail("Invalid compliance request.", "INVALID")
         const event = yield* db.query.complianceEvents

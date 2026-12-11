@@ -239,6 +239,7 @@ const merge = Effect.fn("Repair.merge")(function* (
     [i, duplicate].some(
       (x) =>
         x.orders.some((o) => o.invoice) ||
+        x.source === "viewing" ||
         x.source === "compliance" ||
         x.source === "decant" ||
         hasKeys(x) ||

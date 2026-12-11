@@ -82,15 +82,36 @@ export const Fault = S.Literals([
 ])
 export const Details = { title: label, description: text, priority: Priority, hazard: Hazard }
 export const Instruction = S.Struct({ contractorId: id, trade: Trade, authorisedLimitPence: money })
+export const viewingLocksmith = {
+  source: "viewing",
+  priority: "emergency",
+  hazard: "structural_security",
+  blockId: null,
+  title: "Replace locks after lost viewing keys",
+  description: "Arrange an emergency locksmith to replace the affected locks.",
+} as const
 export const MaintenanceIntake = S.Struct({
   branchId: id,
-  source: S.Literals(["compliance", "decant", "inspection"]),
+  source: S.Literals(["compliance", "decant", "inspection", "viewing"]),
   sourceId: id,
   propertyId: n(id),
   blockId: n(id),
   ...Details,
   instruction: S.optionalKey(Instruction),
-}).check(S.makeFilter((i) => (i.propertyId === null) !== (i.blockId === null)))
+}).check(
+  S.makeFilter((i) => (i.propertyId === null) !== (i.blockId === null)),
+  S.makeFilter((i) =>
+    i.source === "viewing"
+      ? /^lost-key:[^:]+$/.test(i.sourceId) &&
+        i.blockId === null &&
+        i.instruction === undefined &&
+        i.title === viewingLocksmith.title &&
+        i.description === viewingLocksmith.description &&
+        i.priority === viewingLocksmith.priority &&
+        i.hazard === viewingLocksmith.hazard
+      : !i.sourceId.startsWith("lost-key:"),
+  ),
+)
 export type MaintenanceIntake = typeof MaintenanceIntake.Type
 
 export const TargetTerms = S.Struct({

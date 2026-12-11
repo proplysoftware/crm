@@ -1,7 +1,7 @@
 import { assert, describe, it, layer } from "@effect/vitest"
 import { randomUUID } from "node:crypto"
 import { Effect, Result } from "effect"
-import { type StaffActor } from "@proply/contracts/appraisal"
+import { OrganisationId, type StaffActor } from "@proply/contracts/appraisal"
 import type {
   Allocation,
   PortalCommand,
@@ -27,7 +27,7 @@ import {
 import { disputeMaintenanceRecharge } from "../accounting"
 import { intakeMaintenance } from "./intake"
 import { withBooks } from "../accounting/fixtures"
-import { hasDatabase } from "../appraisal/services/test-fixtures"
+import { hasDatabase, type TestOrganisation } from "../appraisal/services/test-fixtures"
 import { ScenarioServices, pricedValuation, instruct } from "../appraisal/services/test-scenarios"
 import { now } from "../platform"
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../units"
@@ -134,6 +134,67 @@ const setup = Effect.fn(function* (
 })
 const portal = (g: { token: string }, command: PortalCommand, key = randomUUID()) =>
   portalCommand(g, { key, command })
+const viewingBooking = Effect.fn(function* (org: TestOrganisation) {
+  const { actor, branchId, organisationId } = org
+  const priced = yield* pricedValuation(org)
+  const { propertyId, ownerPartyId } = priced
+  const { sales } = yield* instruct(org, priced, ["sales"])
+  const db = yield* Database
+  const { create, change, direct, view } = yield* setup(actor, branchId, propertyId, ownerPartyId)
+  const { id } = yield* create()
+  const orderId = (yield* change(id, 1, direct)).workOrderId ?? ""
+  const keySetId = "ks_" + id
+  yield* db
+    .insert(keySets)
+    .values({ id: keySetId, tag: "Office", branchId, organisationId, propertyId })
+  const at = (yield* now).getTime()
+  const scope = { branchId, keySetId, propertyId, blockId: null }
+  const source = {
+    viewingId: "v_" + id,
+    diaryEventId: "d_" + id,
+    holderUserId: actor.userId,
+  }
+  const listing = yield* db.query.listings.findFirst({
+    where: { instructionId: sales ?? "" },
+  })
+  if (!listing) return yield* Effect.die("Expected sales listing")
+  const slot = {
+    branchId,
+    organisationId,
+    propertyId,
+    startAt: new Date(at + HOUR_MS),
+    endAt: new Date(at + 2 * HOUR_MS),
+    status: "confirmed",
+  }
+  yield* db.insert(diaryEvents).values({
+    ...slot,
+    id: source.diaryEventId,
+    assignedUserId: actor.userId,
+    keySetId,
+    kind: "viewing",
+    busy: true,
+  })
+  yield* db.insert(viewingSiteVisits).values({
+    id: source.diaryEventId,
+    listingId: listing.id,
+    viewingMode: "accompanied",
+    access: {},
+  })
+  yield* db.insert(viewings).values({
+    ...slot,
+    id: source.viewingId,
+    diaryEventId: source.diaryEventId,
+    listingId: listing.id,
+    listingKind: "sales",
+    applicantPartyId: ownerPartyId,
+    source: "manual",
+    listingStatusAtBooking: "available",
+    provisional: false,
+    notifyApplicant: false,
+    notifyPropertyOwner: false,
+  })
+  return { actor, id, change, keySetId, at, scope, source, orderId, db, direct, view }
+})
 it("counts London working days through Easter, Christmas and UK daylight saving", () => {
   assert.equal(workingDays(new Date("2026-04-02T09:00:00Z"), 1), "2026-04-07T09:00:00.000Z")
   assert.equal(workingDays(new Date("2026-12-24T09:00:00Z"), 1), "2026-12-29T09:00:00.000Z")
@@ -508,73 +569,128 @@ describe.skipIf(!hasDatabase)("repair journeys", () => {
       ),
     )
     test.effect(
+      "binds agency-only locksmith work to a real lost viewing checkout without spending",
+      () =>
+        withRepairs((org) =>
+          Effect.gen(function* () {
+            const { actor, change, keySetId, scope, source, db, direct, view, id } =
+              yield* viewingBooking(org)
+            const request = {
+              branchId: scope.branchId,
+              propertyId: scope.propertyId,
+              blockId: null,
+              source: "viewing",
+              sourceId: "lost-key:" + keySetId,
+              priority: "emergency",
+              hazard: "structural_security",
+              title: "Replace locks after lost viewing keys",
+              description: "Arrange an emergency locksmith to replace the affected locks.",
+            } as const
+            const submit = () => intakeMaintenance(actor, request)
+            yield* Effect.flip(submit())
+            yield* atomic(changeCustody(actor, scope, source, {}))
+            yield* Effect.flip(submit())
+            yield* atomic(
+              changeCustody(actor, scope, source, {
+                lost: true,
+                reason: "Private holder incident report",
+              }),
+            )
+            yield* Effect.flip(intakeMaintenance({ ...actor, branchIds: [] }, request))
+            yield* Effect.flip(
+              intakeMaintenance(
+                { ...actor, organisationId: OrganisationId.make("other") },
+                request,
+              ),
+            )
+            for (const invalid of [
+              { propertyId: "unrelated" },
+              { blockId: "a", propertyId: null },
+              { sourceId: "lost-key:missing" },
+              { source: "inspection" },
+              { priority: "urgent" },
+              { hazard: "none" },
+              { description: "Private notes" },
+              {
+                instruction: {
+                  trade: "general",
+                  contractorId: direct.contractorId,
+                  authorisedLimitPence: 1,
+                },
+              },
+            ] as const)
+              yield* Effect.flip(intakeMaintenance(actor, { ...request, ...invalid }))
+            const [first, second] = yield* Effect.all([submit(), submit()], {
+              concurrency: "unbounded",
+            })
+            assert.deepEqual(first, second)
+            assert.isNull(first.workOrderId)
+            const issue = yield* view(first.issueId)
+            assert.isEmpty(issue.orders)
+            assert.notInclude(JSON.stringify(issue), "Private holder")
+            yield* Effect.flip(change(issue.id, 1, direct))
+            yield* Effect.flip(
+              change(issue.id, 1, {
+                _tag: "merge",
+                duplicateId: id,
+                duplicateVersion: 2,
+                title: "Reassigned",
+              }),
+            )
+            yield* change(issue.id, 1, { ...direct, allocation: { ...allocation, kind: "agency" } })
+            assert.equal((yield* view(issue.id)).orders[0]?.allocation.kind, "agency")
+            assert.deepEqual(yield* submit(), first)
+            const maintenanceSet = keySetId + "_maintenance"
+            yield* db
+              .insert(keySets)
+              .values({
+                id: maintenanceSet,
+                tag: "Maintenance",
+                organisationId: actor.organisationId,
+                branchId: scope.branchId,
+                propertyId: scope.propertyId,
+              })
+            const maintenanceScope = { ...scope, keySetId: maintenanceSet }
+            const custody = {
+              workOrderId: (yield* view(id)).orders[0]?.id ?? "",
+              contractorId: direct.contractorId,
+            }
+            yield* atomic(changeCustody(actor, maintenanceScope, custody, {}))
+            yield* atomic(
+              changeCustody(actor, maintenanceScope, custody, {
+                lost: true,
+                reason: "Not a viewing",
+              }),
+            )
+            yield* Effect.flip(
+              intakeMaintenance(actor, { ...request, sourceId: "lost-key:" + maintenanceSet }),
+            )
+            const fakeKey = keySetId + "_other"
+            yield* db.insert(keySets).values({
+              id: fakeKey,
+              tag: "Other",
+              organisationId: actor.organisationId,
+              branchId: scope.branchId,
+              propertyId: scope.propertyId,
+              status: "lost",
+              incidentViewingId: source.viewingId,
+              lostAt: yield* now,
+              reportedByUserId: actor.userId,
+            })
+            yield* Effect.flip(
+              intakeMaintenance(actor, { ...request, sourceId: "lost-key:" + fakeKey }),
+            )
+            assert.isFalse(yield* keySetAvailable(actor, scope))
+          }),
+        ),
+    )
+    test.effect(
       "serializes the same key across viewing and maintenance, and refuses lost keys",
       () =>
         withRepairs((org) =>
           Effect.gen(function* () {
-            const { actor, branchId, organisationId } = org
-            const priced = yield* pricedValuation(org)
-            const { propertyId, ownerPartyId } = priced
-            const { sales } = yield* instruct(org, priced, ["sales"])
-            const db = yield* Database
-            const { create, change, direct } = yield* setup(
-              actor,
-              branchId,
-              propertyId,
-              ownerPartyId,
-            )
-            const { id } = yield* create()
-            const orderId = (yield* change(id, 1, direct)).workOrderId ?? ""
-            const keySetId = "ks_" + id
-            yield* db
-              .insert(keySets)
-              .values({ id: keySetId, tag: "Office", branchId, organisationId, propertyId })
-            const at = (yield* now).getTime()
-            const scope = { branchId, keySetId, propertyId, blockId: null }
-            const source = {
-              viewingId: "v_" + id,
-              diaryEventId: "d_" + id,
-              holderUserId: actor.userId,
-            }
-            const listing = yield* db.query.listings.findFirst({
-              where: { instructionId: sales ?? "" },
-            })
-            if (!listing) return yield* Effect.die("Expected sales listing")
-            const slot = {
-              branchId,
-              organisationId,
-              propertyId,
-              startAt: new Date(at + HOUR_MS),
-              endAt: new Date(at + 2 * HOUR_MS),
-              status: "confirmed",
-            }
-            yield* db.insert(diaryEvents).values({
-              ...slot,
-              id: source.diaryEventId,
-              assignedUserId: actor.userId,
-              keySetId,
-              kind: "viewing",
-              busy: true,
-            })
-            yield* db.insert(viewingSiteVisits).values({
-              id: source.diaryEventId,
-              listingId: listing.id,
-              viewingMode: "accompanied",
-              access: {},
-            })
-            yield* db.insert(viewings).values({
-              ...slot,
-              id: source.viewingId,
-              diaryEventId: source.diaryEventId,
-              listingId: listing.id,
-              listingKind: "sales",
-              applicantPartyId: ownerPartyId,
-              source: "manual",
-              listingStatusAtBooking: "available",
-              provisional: false,
-              notifyApplicant: false,
-              notifyPropertyOwner: false,
-            })
+            const { actor, id, change, keySetId, at, scope, source, orderId, db } =
+              yield* viewingBooking(org)
             const book = () =>
               change(id, 2, {
                 _tag: "book",
