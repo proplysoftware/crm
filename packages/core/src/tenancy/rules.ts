@@ -174,10 +174,7 @@ export function checkoutProblem(
   if (!c.inspection && !(s.serviceLevel === "let_only" && c.waiver))
     return "Attach the check-out inspection or a let-only waiver."
   if (
-    !exact(
-      h.keySets,
-      c.keys.map((k) => k.id),
-    ) ||
+    !unique(c.keys.map((k) => k.id)) ||
     !exact(
       h.utilities,
       c.meters.map((m) => m.utility),

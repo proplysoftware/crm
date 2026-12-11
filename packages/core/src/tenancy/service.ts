@@ -99,24 +99,26 @@ export const persist = Effect.fn("Tenancy.persist")(function* (
   step: Step,
   input: EventInput,
   at: Date,
+  actor?: StaffActor,
 ) {
   const db = yield* Database
   const audit = yield* Audit
   const outbox = yield* Outbox
-  const { topic, state } = step
+  const { topic } = step
+  yield* updateMaster(s, step.state, at)
+  if (step.state.rentSyncDue && actor) yield* syncRent(actor, s, step.state)
+  const state = actor && step.state.rentSyncDue ? { ...step.state, rentSyncDue: false } : step.state
   const version = s.version + 1
   const encoded = yield* S.encodeEffect(State)(state).pipe(
     Effect.mapError(() => failure("INVALID_INPUT", "The resulting lifecycle state is invalid.")),
   )
-  yield* updateMaster(s, state, at)
   const values = {
     state: encoded,
     updatedAt: at,
     nextActionOn: nextAction(
-      topic === "tenancy.rolled_periodic" || topic === "tenancy.renewed"
-        ? { ...s, endDate: null }
-        : s,
+      step.termEnd === undefined ? s : { ...s, endDate: step.termEnd },
       state,
+      londonDate(at),
     ),
   }
   yield* db
@@ -217,9 +219,8 @@ export const handOff = Effect.fn("Tenancy.handoff")(function* (
   s: Source,
   state: State,
 ) {
-  const rentSyncDue = state.rentSyncDue && !(yield* accepted(syncRent(actor, s, state)))
   const maintenanceDue = state.maintenanceDue && !(yield* accepted(notifyRepairs(actor, s, state)))
-  return { ...state, rentSyncDue, maintenanceDue }
+  return { ...state, maintenanceDue }
 })
 
 export const executeLifecycle = Effect.fn("Tenancy.execute")(function* (
@@ -251,5 +252,5 @@ export const executeLifecycle = Effect.fn("Tenancy.execute")(function* (
   const next = yield* handOff(actor, s, step.state)
   if (next.maintenanceDue && !state.maintenanceDue)
     yield* prompt(s, "repair", "Send lost keys and repairs to maintenance", londonDate(at), true)
-  return yield* persist(s, { ...step, state: next }, event, at)
+  return yield* persist(s, { ...step, state: next }, event, at, actor)
 }, atomic)

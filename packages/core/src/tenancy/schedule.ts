@@ -3,9 +3,9 @@ import { addLondonDays as days } from "../appraisal/domain/dates"
 import { TENANCY_LIFECYCLE_CONFIG as C } from "./lifecycle-config"
 import { assured } from "./rules"
 
-export function deadlines(s: Source, state: State) {
+export function deadlines(s: Source, state: State, today: string) {
   const due = [] as string[]
-  if (state.rentSyncDue || state.maintenanceDue) due.push("1970-01-01")
+  if (state.rentSyncDue || state.maintenanceDue) due.push(today)
   if (state.voidDue) due.push(state.voidDue)
   if (state.stage === "terminated") return due
   if (state.stage === "active" || state.stage === "expiring" || state.stage === "renewing") {
@@ -39,4 +39,5 @@ export function deadlines(s: Source, state: State) {
   }
   return due
 }
-export const nextAction = (s: Source, state: State) => deadlines(s, state).toSorted()[0] ?? null
+export const nextAction = (s: Source, state: State, today: string) =>
+  deadlines(s, state, today).toSorted()[0] ?? null

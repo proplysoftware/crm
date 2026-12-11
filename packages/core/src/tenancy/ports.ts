@@ -1,8 +1,11 @@
+import { syncRentReviewLifecycle } from "../rent-increases"
+import { TenancyId, type RentReviewLifecycle } from "@proply/contracts/rent-increases"
+import { vacateDate } from "./store"
 import { Context, Effect, Layer, Schema as S } from "effect"
 import type { Charge, Release } from "@proply/contracts/accounting"
 import { getTenancyBalances, createCharge, outstandingRent, releaseDeposit } from "../accounting"
 import { intakeMaintenance, countPendingRecharges } from "../maintenance"
-import { PayoutLedger, getClosingStatus } from "../payouts"
+import { getClosingStatus } from "../payouts"
 import type { MaintenanceIntake } from "@proply/contracts/maintenance"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import type { LifecycleError, Source, State } from "@proply/contracts/tenancy"
@@ -15,12 +18,6 @@ type Call<I, A> = (actor: StaffActor, input: I) => Effect.Effect<A, LifecycleErr
 type Scope = Pick<Source, "branchId" | "tenancyId">
 type PropertyScope = Scope & Pick<Source, "propertyId">
 export type DepositPosting = typeof Release.Type
-interface RentStatus extends Scope {
-  organisationId: string
-  version: number
-  status: "active" | "notice_served" | "ending" | "holdover_possession" | "terminated"
-  vacateDate: string | null
-}
 const posted = S.Struct({ id: S.NonEmptyString })
 const balances = S.Struct({
   tenantPence: S.BigInt,
@@ -45,76 +42,57 @@ export interface LifecyclePorts {
   releaseDeposit: Call<DepositPosting, typeof posted.Type>
   outstandingRent: Call<Scope, typeof unpaid.Type>
   createCharge: Call<Charge, typeof posted.Type>
-  syncRentReviewLifecycle: Call<RentStatus, unknown>
+  syncRentReviewLifecycle: (
+    actor: StaffActor,
+    input: RentReviewLifecycle,
+  ) => Effect.Effect<
+    void,
+    LifecycleError,
+    Effect.Services<ReturnType<typeof syncRentReviewLifecycle>>
+  >
   intakeMaintenance: Call<MaintenanceIntake, typeof issue.Type>
 }
 
-type Workflow = "rent-increases"
-type Handler<I> = (actor: StaffActor, input: I) => Effect.Effect<unknown, unknown, Services>
-function bind<I, A>(area: Workflow, name: keyof LifecyclePorts, result: S.Decoder<A>): Call<I, A> {
-  const modulePath = "@proply/core/" + area
-  const unavailable = () =>
-    failure("UNAVAILABLE", area + " is unavailable. No action has been confirmed.")
-  const method = S.declare<Handler<I>>((f): f is Handler<I> => typeof f === "function")
-  return (actor, input) =>
-    Effect.gen(function* () {
-      const mod: unknown = yield* Effect.tryPromise({
-        try: () => import(modulePath),
-        catch: unavailable,
-      })
-      if (!mod || typeof mod !== "object") return yield* unavailable()
-      const run = yield* S.decodeUnknownEffect(method)(Reflect.get(mod, name)).pipe(
-        Effect.mapError(unavailable),
-      )
-      const value = yield* run(actor, input).pipe(
-        Effect.mapError(() =>
-          failure(
-            "ACCOUNTING_FAILED",
-            name + " was declined. Check permissions and the source records.",
-          ),
-        ),
-      )
-      return yield* S.decodeUnknownEffect(result)(value).pipe(Effect.mapError(unavailable))
-    })
-}
-
+const refused = (e: { message: string }) => failure("ACCOUNTING_FAILED", e.message)
 export class LifecycleDependencies extends Context.Service<LifecycleDependencies, LifecyclePorts>()(
   "@proply/core/tenancy/dependencies",
 ) {
-  static readonly live = Layer.effect(
+  static readonly live = Layer.succeed(
     LifecycleDependencies,
-    Effect.gen(function* () {
-      const ledger = yield* PayoutLedger
-      const refused = (e: { message: string }) => failure("ACCOUNTING_FAILED", e.message)
-      return LifecycleDependencies.of({
-        getTenancyBalances: (actor, scope) =>
-          getTenancyBalances(actor, scope).pipe(
-            Effect.mapError((e) => failure("ACCOUNTING_FAILED", e.message)),
+    LifecycleDependencies.of({
+      getTenancyBalances: (actor, scope) =>
+        getTenancyBalances(actor, scope).pipe(
+          Effect.mapError((e) => failure("ACCOUNTING_FAILED", e.message)),
+        ),
+      getClosingStatus: (actor, input) =>
+        getClosingStatus(actor, input).pipe(
+          Effect.mapError(() =>
+            failure("UNAVAILABLE", "Closing statement checks are unavailable."),
           ),
-        getClosingStatus: (actor, input) =>
-          getClosingStatus(actor, input).pipe(
-            Effect.provideService(PayoutLedger, ledger),
-            Effect.mapError(() =>
-              failure("UNAVAILABLE", "Closing statement checks are unavailable."),
+        ),
+      countPendingRecharges: (actor, input) =>
+        countPendingRecharges(actor, input).pipe(
+          Effect.mapError(() => failure("UNAVAILABLE", "Pending recharges cannot be verified.")),
+        ),
+      releaseDeposit: (actor, input) => releaseDeposit(actor, input).pipe(Effect.mapError(refused)),
+      outstandingRent: (actor, input) =>
+        outstandingRent(actor, input).pipe(Effect.mapError(refused)),
+      createCharge: (actor, input) => createCharge(actor, input).pipe(Effect.mapError(refused)),
+      syncRentReviewLifecycle: (actor, input) =>
+        syncRentReviewLifecycle(actor, input).pipe(
+          Effect.mapError(() =>
+            failure(
+              "INVALID_TRANSITION",
+              "Cannot confirm the linked rent review. Check its status and retry.",
             ),
           ),
-        countPendingRecharges: (actor, input) =>
-          countPendingRecharges(actor, input).pipe(
-            Effect.mapError(() => failure("UNAVAILABLE", "Pending recharges cannot be verified.")),
-          ),
-        releaseDeposit: (actor, input) =>
-          releaseDeposit(actor, input).pipe(Effect.mapError(refused)),
-        outstandingRent: (actor, input) =>
-          outstandingRent(actor, input).pipe(Effect.mapError(refused)),
-        createCharge: (actor, input) => createCharge(actor, input).pipe(Effect.mapError(refused)),
-        syncRentReviewLifecycle: bind("rent-increases", "syncRentReviewLifecycle", S.Unknown),
-        intakeMaintenance: (actor, input) =>
-          intakeMaintenance(actor, input).pipe(
-            Effect.mapError(() => failure("UNAVAILABLE", "Maintenance handoff is pending.")),
-          ),
-      })
+        ),
+      intakeMaintenance: (actor, input) =>
+        intakeMaintenance(actor, input).pipe(
+          Effect.mapError(() => failure("UNAVAILABLE", "Maintenance handoff is pending.")),
+        ),
     }),
-  ).pipe(Layer.provide(PayoutLedger.layer))
+  )
 }
 
 export const scopeOf = (s: Source): Scope => ({ branchId: s.branchId, tenancyId: s.tenancyId })
@@ -150,11 +128,12 @@ export const syncRent = Effect.fn("Tenancy.syncRent")(function* (
         ? stage
         : "active"
   yield* deps.syncRentReviewLifecycle(actor, {
-    ...scopeOf(s),
+    branchId: s.branchId,
+    tenancyId: TenancyId.make(s.tenancyId),
     organisationId: s.organisationId,
     version: s.version + 1,
     status,
-    vacateDate: state.checkout?.vacatedAt ?? state.moveOut?.on ?? state.notice?.expiresOn ?? null,
+    vacateDate: vacateDate(state),
   })
 })
 export const notifyRepairs = Effect.fn("Tenancy.notifyRepairs")(function* (

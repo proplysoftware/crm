@@ -107,12 +107,7 @@ export const sweepTenancy = Effect.fn("Tenancy.sweepOne")(function* (
   const at = yield* now
   const step = yield* timedChange(s, state, londonDate(at))
   const next = yield* handOff(actor, s, step?.state ?? state)
-  if (
-    !step &&
-    next.maintenanceDue === state.maintenanceDue &&
-    next.rentSyncDue === state.rentSyncDue
-  )
-    return false
+  if (!step && next.maintenanceDue === state.maintenanceDue && !next.rentSyncDue) return false
   if (state.maintenanceDue && !next.maintenanceDue) yield* cancelPrompts(s, ["repair"])
   const result = step ?? change(state, "tenancy.handoff_confirmed", {})
   const key = ["wf05", s.tenancyId, s.version, result.topic].join(":")
@@ -127,6 +122,7 @@ export const sweepTenancy = Effect.fn("Tenancy.sweepOne")(function* (
       command: { _tag: "sweep", date: londonDate(at) },
     },
     at,
+    actor,
   )
   return true
 }, atomic)

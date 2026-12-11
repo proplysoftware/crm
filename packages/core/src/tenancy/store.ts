@@ -120,6 +120,12 @@ export const load = Effect.fn("Tenancy.load")(function* (
   return { source, state }
 })
 
+export const vacateDate = (state: State) =>
+  state.checkout?.vacatedAt ??
+  (state.stage === "holdover_possession"
+    ? null
+    : (state.moveOut?.on ??
+      (state.notice?.kind === "section_8" ? null : (state.notice?.expiresOn ?? null))))
 export const updateMaster = Effect.fn("Tenancy.updateMaster")(function* (
   s: Source,
   state: State,
@@ -136,12 +142,7 @@ export const updateMaster = Effect.fn("Tenancy.updateMaster")(function* (
       version: s.version + 1,
       updatedAt: at,
       noticeServedDate: state.notice?.servedOn ?? null,
-      vacateDate:
-        state.checkout?.vacatedAt ??
-        (state.stage === "holdover_possession"
-          ? null
-          : (state.moveOut?.on ??
-            (state.notice?.kind === "section_8" ? null : (state.notice?.expiresOn ?? null)))),
+      vacateDate: vacateDate(state),
       ...(checkedOut || state.stage === "holdover_possession" ? { nextRentDueDate: null } : {}),
       ...(ended && s.status !== "terminated"
         ? {

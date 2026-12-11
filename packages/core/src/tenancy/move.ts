@@ -142,7 +142,7 @@ export const withdraw = Effect.fn("Tenancy.withdraw")(function* (
   actor: StaffActor,
   today: string,
 ) {
-  if (state.stage !== "notice_served" && state.stage !== "ending")
+  if (state.possession?.order || (state.stage !== "notice_served" && state.stage !== "ending"))
     return yield* invalid("Withdrawal is unavailable after possession or check-out.")
   if ((yield* replacement(s, true)).length)
     return yield* failure(

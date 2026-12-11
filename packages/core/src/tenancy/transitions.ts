@@ -27,6 +27,7 @@ import { appendTerm, cancelPrompts, prompt, replacement } from "./store"
 export interface Step {
   state: State
   topic: string
+  termEnd?: string | null
   extra: readonly string[]
 }
 export const change = (
@@ -61,18 +62,24 @@ export const rollover = Effect.fn("Tenancy.roll")(function* (
     )
   yield* appendTerm(s, null)
   yield* cancelPrompts(s, ["expiry", "renew"])
-  return change(state, "tenancy.rolled_periodic", {
-    stage: "active",
-    renewal: null,
-    expiryAlert: null,
-  })
+  return {
+    termEnd: null,
+    ...change(state, "tenancy.rolled_periodic", {
+      stage: "active",
+      renewal: null,
+      expiryAlert: null,
+    }),
+  }
 })
 export const applyRenewal = Effect.fn("Tenancy.renew")(function* (s: Source, state: State) {
   if (!state.renewal?.signed || !s.endDate || state.renewal.startDate !== days(s.endDate, 1))
     return yield* invalid("Check the current term against the signed renewal.")
   yield* appendTerm(s, state.renewal)
   yield* cancelPrompts(s, ["expiry", "renew"])
-  return change(state, "tenancy.renewed", { stage: "active", renewal: null, expiryAlert: null })
+  return {
+    termEnd: state.renewal.endDate,
+    ...change(state, "tenancy.renewed", { stage: "active", renewal: null, expiryAlert: null }),
+  }
 })
 export const transition = Effect.fn("Tenancy.transition")(function* (
   actor: StaffActor,
@@ -230,6 +237,7 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
       return change(state, "tenancy.notice_withdrawn", {
         stage: "active",
         notice: null,
+        possession: null,
         moveOut: null,
         legalFollowUp: false,
         expiryAlert: null,
