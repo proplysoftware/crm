@@ -142,6 +142,7 @@ export const managerActions = new Set<ActionName>([
   "authoriseEmergencyOverride",
   "recordMandate",
   "ratify",
+  "recordAgreement",
   "confirmPlacement",
   "confirmTransfer",
   "decideExtension",

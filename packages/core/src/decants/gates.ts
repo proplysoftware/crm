@@ -32,6 +32,7 @@ import {
   listTenancyInvoices,
   getTenancyBalances,
   postJournal,
+  processAccountingRequest,
 } from "../accounting"
 import { addLondonDays, londonDate, londonDayStart } from "../appraisal/domain/dates"
 import { getComplianceReadiness } from "../compliance"
@@ -259,6 +260,43 @@ const checkReadiness = Effect.fn("Decants.readiness")(function* (
   if (readiness.certificates.some((c) => ["remedial_required", "expired"].includes(c.state)))
     return yield* gate("Resolve outstanding compliance failures.")
 })
+const acknowledgeAgreement = Effect.fn("Decants.acknowledgeAgreement")(function* (
+  actor: StaffActor,
+  item: DecantCase,
+  envelopeId: string,
+) {
+  const db = yield* Database
+  const kind = "decant_agreement"
+  const { branchId } = item
+  const unavailable = () =>
+    fail("EVIDENCE_REQUIRED", "Check the pending signature request for this case.")
+  const request = yield* db.query.workflowRequests
+    .findFirst({
+      columns: { id: true },
+      where: {
+        organisationId: actor.organisationId,
+        branchId,
+        kind,
+        sourceId: envelopeId,
+        linkedEntityId: item.id,
+      },
+    })
+    .pipe(Effect.orDie)
+  if (!request) return yield* unavailable()
+  const linked = yield* processAccountingRequest(
+    actor,
+    { branchId, kind, id: request.id },
+    (work) =>
+      work.organisationId === actor.organisationId &&
+      work.branchId === branchId &&
+      work.kind === kind &&
+      work.linkedEntityId === item.id &&
+      work.sourceId === envelopeId
+        ? Effect.succeed({ id: item.id })
+        : Effect.fail(unavailable()),
+  ).pipe(Effect.mapError(unavailable))
+  if (linked.id !== item.id) return yield* unavailable()
+})
 const checkEnvelope = Effect.fn("Decants.envelope")(function* (
   actor: StaffActor,
   item: DecantCase,
@@ -325,6 +363,7 @@ const checkEnvelope = Effect.fn("Decants.envelope")(function* (
       "EVIDENCE_REQUIRED",
       "The landlord and all adult occupiers must be included.",
     )
+  if (completed && category === "decant_agreement") yield* acknowledgeAgreement(actor, item, id)
 })
 const clearKeys = Effect.fn("Decants.clearKeys")(function* (actor: StaffActor, item: DecantCase) {
   const db = yield* Database

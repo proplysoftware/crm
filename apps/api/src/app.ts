@@ -2,6 +2,7 @@ import { Layer } from "effect"
 import { HttpMiddleware } from "effect/http"
 import { RpcSerialization } from "effect/rpc"
 
+import { privatePath } from "./config"
 import { DecantRoutes } from "./decants"
 import { AccountingRpcLive, SigningRoutes } from "./accounting"
 import { ServicesLive } from "./layers"
@@ -13,10 +14,7 @@ import { PublicRpcLive } from "./rpc/public"
 import { SetupRpcLive } from "./rpc/setup"
 
 export const AppLive = Layer.mergeAll(
-  Layer.succeed(
-    HttpMiddleware.TracerDisabledWhen,
-    (req) => req.url.startsWith("/public/v1/sign/") || req.url.startsWith("/public/v1/doc/"),
-  ),
+  Layer.succeed(HttpMiddleware.TracerDisabledWhen, (req) => privatePath(req.url)),
   AccountingRpcLive,
   SigningRoutes,
   HealthRoute,

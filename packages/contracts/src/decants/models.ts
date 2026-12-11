@@ -269,12 +269,13 @@ export class DecantError extends S.TaggedError<DecantError>()("DecantError", {
 }) {}
 
 export const attachmentLimit = 8 * 1024 * 1024
+export const attachmentBase64Limit = 4 * Math.ceil(attachmentLimit / 3)
 export const Attachment = S.Struct({
   id: Ref,
   name: Ref,
   mediaType: S.Literals(["application/pdf", "image/png", "image/jpeg"]),
   base64: S.NonEmptyString.check(
-    S.isMaxLength(4 * Math.ceil(attachmentLimit / 3)),
+    S.isMaxLength(attachmentBase64Limit),
     S.isPattern(/^[A-Za-z0-9+/]+={0,2}$/),
   ),
 })
