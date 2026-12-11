@@ -12,8 +12,19 @@ import {
 } from "@proply/contracts/accounting"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import { Database, eq, lettingInvoices } from "@proply/db"
-import { adjustment, feeLines, invoice, issue, item, raiseCharge, setBalance } from "./invoices"
-import { cash, credit, debit, invert, nonzero, post } from "./ledger"
+import {
+  adjustment,
+  clearedFee,
+  creditFee,
+  type Invoice,
+  feeLines,
+  invoice,
+  issue,
+  item,
+  raiseCharge,
+  setBalance,
+} from "./invoices"
+import { cash, credit, debit, halfUp, invert, nonzero, post } from "./ledger"
 import {
   access,
   checkBranch,
@@ -469,6 +480,73 @@ export const disputeMaintenanceRecharge = Effect.fn(function* (
     }),
   )
 })
+const reduceFees = Effect.fn(function* (
+  ctx: Context,
+  bill: Invoice,
+  amount: bigint,
+  sourceId: string,
+) {
+  const db = yield* Database
+  const fees = yield* db.query.lettingInvoices
+    .findMany({
+      where: {
+        ...scope(ctx),
+        pairedDemandId: bill.id,
+        kind: "landlord_invoice",
+        status: { ne: "cancelled" },
+      },
+    })
+    .pipe(Effect.orDie)
+  if (!fees.length) return
+  const credits = yield* db.query.accountingAdjustments
+    .findMany({ where: { invoiceId: { in: fees.map((f) => f.id) }, kind: "fee_waiver" } })
+    .pipe(Effect.orDie)
+  const previous = yield* db.query.accountingAdjustments
+    .findMany({ where: { invoiceId: bill.id, kind: "rent_surplus" } })
+    .pipe(Effect.orDie)
+  const paid =
+    bill.totalPence - bill.balancePence - previous.reduce((n, a) => n + a.amountPence, 0n)
+  if (paid <= 0n) return
+  for (const fee of fees) {
+    const remaining =
+      fee.totalPence -
+      credits.filter((c) => c.invoiceId === fee.id).reduce((n, c) => n + c.amountPence, 0n)
+    const portion = amount >= paid ? remaining : halfUp(remaining * amount, paid)
+    if (portion > 0n)
+      yield* creditFee(ctx, {
+        invoiceId: fee.id,
+        amountPence: portion,
+        reason: "Rent credit for " + bill.invoiceNumber,
+        sourceId,
+      })
+  }
+})
+const surplus = Effect.fn(function* (
+  ctx: Context,
+  bill: Invoice,
+  amount: bigint,
+  entry: string,
+  sourceId: string,
+) {
+  const location = { propertyId: bill.propertyId, tenancyId: bill.tenancyId }
+  if (amount > 0n) yield* reduceFees(ctx, bill, amount, sourceId)
+  yield* adjustment(ctx, {
+    ...location,
+    invoiceId: bill.id,
+    kind: "rent_surplus",
+    sourceId,
+    amountPence: amount,
+    journalEntryId: entry,
+  })
+  yield* item(ctx, {
+    ...location,
+    id: entry,
+    invoiceId: bill.id,
+    kind: "adjustment",
+    amountPence: -amount,
+    vatPence: 0n,
+  })
+})
 const rentAdjustment = Effect.fn(function* (ctx: Context, change: RentChange) {
   if (!Schema.is(RentChange)(change) || ctx.organisationId !== change.organisationId)
     return yield* fail("Invalid rent change.")
@@ -511,20 +589,44 @@ const rentAdjustment = Effect.fn(function* (ctx: Context, change: RentChange) {
         const description = "Rent adjustment for " + bill.invoiceNumber
         let entry: string
         if (diff > 0n) {
-          const additional = yield* issue(
-            ctx,
-            {
-              ...location,
-              kind: "rent_demand",
-              linkedId: bill.id,
-              description,
-              dueDate: bill.dueDate,
-              totalPence: diff,
-              vatPence: 0n,
-            },
-            [debit("tenant_receivable", diff), credit("landlord_payable", diff)],
-          )
-          entry = (yield* invoice(ctx, additional)).journalEntryId
+          const credits = yield* db.query.accountingAdjustments
+            .findMany({ where: { invoiceId: bill.id, kind: "rent_surplus" } })
+            .pipe(Effect.orDie)
+          const available = credits.reduce((n, a) => n + a.amountPence, 0n)
+          const applied = available > diff ? diff : available
+          const open = diff - applied
+          entry = yield* post(ctx, {
+            ...location,
+            sourceId: change.revisionId,
+            sourceType: "rent_debit",
+            description,
+            entryDate: yield* today,
+            lines: nonzero([
+              debit("suspense", applied, "unallocated_receipt"),
+              debit("tenant_receivable", open),
+              credit("landlord_payable", diff),
+            ]),
+          })
+          if (applied) {
+            yield* surplus(ctx, bill, -applied, entry, change.revisionId)
+            yield* clearedFee(ctx, { ...bill, balancePence: available }, applied, entry)
+          }
+          if (open)
+            yield* issue(
+              ctx,
+              {
+                ...location,
+                kind: "rent_demand",
+                linkedId: bill.id,
+                description,
+                dueDate: bill.dueDate,
+                totalPence: open,
+                vatPence: 0n,
+                showInArrearsAfterDays: bill.showInArrearsAfterDays,
+              },
+              [],
+              entry,
+            )
         } else {
           const creditAmount = -diff
           const supplements = yield* db.query.lettingInvoices
@@ -558,15 +660,7 @@ const rentAdjustment = Effect.fn(function* (ctx: Context, change: RentChange) {
               credit("suspense", extra, "unallocated_receipt"),
             ]),
           })
-          if (extra)
-            yield* item(ctx, {
-              ...location,
-              id: entry,
-              invoiceId: bill.id,
-              kind: "adjustment",
-              amountPence: -extra,
-              vatPence: 0n,
-            })
+          if (extra) yield* surplus(ctx, bill, extra, entry, change.revisionId)
         }
         yield* adjustment(ctx, {
           ...location,
@@ -605,7 +699,7 @@ export const applyAbatement = (actor: StaffActor, input: typeof Abatement.Type) 
         return yield* fail("Abatement exceeds the rent charged.")
       const amount = input.amountPence
       const unpaid = amount < bill.balancePence ? amount : bill.balancePence
-      const surplus = amount - unpaid
+      const extra = amount - unpaid
       const location = { propertyId: bill.propertyId, tenancyId: bill.tenancyId }
       if (unpaid) yield* setBalance(bill, bill.balancePence - unpaid)
       const entry = yield* post(ctx, {
@@ -617,7 +711,7 @@ export const applyAbatement = (actor: StaffActor, input: typeof Abatement.Type) 
         lines: nonzero([
           debit("landlord_payable", amount),
           credit("tenant_receivable", unpaid),
-          credit("suspense", surplus, "unallocated_receipt"),
+          credit("suspense", extra, "unallocated_receipt"),
         ]),
       })
       yield* adjustment(ctx, {
@@ -628,15 +722,7 @@ export const applyAbatement = (actor: StaffActor, input: typeof Abatement.Type) 
         sourceId: bill.id,
         journalEntryId: entry,
       })
-      if (surplus)
-        yield* item(ctx, {
-          ...location,
-          kind: "adjustment",
-          id: entry,
-          invoiceId: bill.id,
-          amountPence: -surplus,
-          vatPence: 0n,
-        })
+      if (extra) yield* surplus(ctx, bill, extra, entry, bill.id)
       return entry
     }),
   )

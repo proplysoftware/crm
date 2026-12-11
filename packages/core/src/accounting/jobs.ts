@@ -9,6 +9,7 @@ import {
   billingAccounts,
   Database,
   asc,
+  sql,
 } from "@proply/db"
 import type { Charge } from "@proply/contracts/accounting"
 import { addLondonDays } from "../appraisal/domain/dates"
@@ -38,6 +39,7 @@ export const billDueRent = Effect.fn("Accounts.billDueRent")(function* () {
         inArray(tenancies.status, ["active", "ending"]),
         inArray(tenancies.serviceLevel, ["rent_collection", "fully_managed"]),
         isNotNull(tenancies.nextRentDueDate),
+        sql`not exists (select 1 from accounting_rent_abatements a where a.tenancy_id=${tenancies.id} and (a.end_date is null or a.permanent) and a.start_date<=${horizon}::date)`,
         lte(tenancies.nextRentDueDate, horizon),
       ),
     )
