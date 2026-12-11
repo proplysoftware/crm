@@ -212,6 +212,7 @@ export const TASK_KIND_LABELS: Record<TaskKind, string> = {
   review_owner_answers: "Review owner answers",
   approval_request: "Approval request",
   promise: "Promise to owner",
+  sales_follow_up: "Sales follow-up",
   verification_chase: "Chase owner check",
 }
 
@@ -223,6 +224,7 @@ export const VALUATION_TYPE_LABELS: Record<ValuationType, string> = {
 
 export const SUBJECT_ROLE_LABELS: Record<VerificationSubjectRole, string> = {
   owner: "Owner",
+  buyer: "Buyer",
   attorney: "Attorney",
   executor: "Executor",
   director: "Director",
@@ -236,6 +238,7 @@ export const PROVIDER_LABELS: Record<VerificationProviderName, string> = {
 }
 
 export const VERIFICATION_USE_LABELS: Record<VerificationUse, string> = {
+  buyer_aml: "Buyer AML",
   owner_aml: "Owner AML",
   right_to_rent: "Right to Rent",
 }

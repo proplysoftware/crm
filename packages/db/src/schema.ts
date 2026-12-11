@@ -22,3 +22,4 @@ export * from "./appraisal-schema"
 export * from "./tenancy-schema"
 
 export * from "./viewing-schema"
+export * from "./sales-schema"

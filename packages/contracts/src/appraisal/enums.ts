@@ -289,11 +289,12 @@ export type MarketCapability = typeof MarketCapability.Type
 export const VerificationProviderName = Schema.Literals(["manual", "didit", "trustid"])
 export type VerificationProviderName = typeof VerificationProviderName.Type
 
-export const VerificationUse = Schema.Literals(["owner_aml", "right_to_rent"])
+export const VerificationUse = Schema.Literals(["buyer_aml", "owner_aml", "right_to_rent"])
 export type VerificationUse = typeof VerificationUse.Type
 
 export const VerificationSubjectRole = Schema.Literals([
   "owner",
+  "buyer",
   "attorney",
   "executor",
   "director",
@@ -423,6 +424,7 @@ export const TaskKind = Schema.Literals([
   "review_owner_answers",
   "approval_request",
   "promise",
+  "sales_follow_up",
   "verification_chase",
 ])
 export type TaskKind = typeof TaskKind.Type

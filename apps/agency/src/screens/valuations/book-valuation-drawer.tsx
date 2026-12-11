@@ -924,7 +924,10 @@ function OwnerCard({
             onValueChange={(value) => {
               if (value) onChange({ role: value })
             }}
-            options={optionsOf(SUBJECT_ROLE_LABELS, VerificationSubjectRole.literals)}
+            options={optionsOf(
+              SUBJECT_ROLE_LABELS,
+              VerificationSubjectRole.literals.filter((role) => role !== "buyer"),
+            )}
             value={owner.role}
           />
         </Field>

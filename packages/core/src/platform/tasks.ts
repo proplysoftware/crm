@@ -51,6 +51,7 @@ export const QUEUE_KINDS = {
     "viewing_access",
     "key_security_incident",
     "marketing_review",
+    "sales_follow_up",
     "proposal_follow_up",
     "proposal_unopened",
     "proposal_hot",
