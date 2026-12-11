@@ -433,6 +433,8 @@ export const TaskKind = Schema.Literals([
   "promise",
   "verification_chase",
   "compliance",
+  "accounts_review",
+  "complaint_review",
 ])
 export type TaskKind = typeof TaskKind.Type
 

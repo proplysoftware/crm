@@ -25,3 +25,4 @@ export * from "./compliance-schema"
 
 export * from "./decant-schema"
 export * from "./viewing-schema"
+export * from "./accounting-schema"

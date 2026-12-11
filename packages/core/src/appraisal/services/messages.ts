@@ -45,6 +45,10 @@ export type MessageTemplate =
   | "verification_reminder"
   | "instruction_declined"
   | "decant_notice"
+  | "signing_invite"
+  | "signed_copy"
+  | "complaint_notice"
+  | "accounts_notice"
 
 export interface MessageRecipient {
   readonly email: string | null
