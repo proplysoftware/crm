@@ -432,6 +432,7 @@ export const TaskKind = Schema.Literals([
   "approval_request",
   "promise",
   "verification_chase",
+  "maintenance_review",
   "compliance",
   "accounts_review",
   "complaint_review",

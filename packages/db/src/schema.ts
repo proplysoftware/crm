@@ -21,8 +21,10 @@ export * from "./appraisal-schema"
 
 export * from "./tenancy-schema"
 
+export * from "./decant-schema"
+export * from "./maintenance-schema"
+
 export * from "./compliance-schema"
 
-export * from "./decant-schema"
 export * from "./viewing-schema"
 export * from "./accounting-schema"
