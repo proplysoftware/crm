@@ -329,6 +329,7 @@ export const MARKET_SOURCE_LABELS: Record<MarketSource, string> = {
 
 export const SUBJECT_ROLE_LABELS: Record<VerificationSubjectRole, string> = {
   owner: "Owner",
+  buyer: "Buyer",
   attorney: "Attorney",
   executor: "Executor",
   director: "Director",
