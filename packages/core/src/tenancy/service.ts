@@ -23,6 +23,7 @@ import { Audit, Ids, now, Outbox, Transaction } from "../platform"
 import { TENANCY_LIFECYCLE_CONFIG as C } from "./lifecycle-config"
 import { notifyRepairs, readBalances, syncRent } from "./ports"
 import { depositCap, failure } from "./rules"
+import { issuedKeys } from "./move"
 import { nextAction } from "./schedule"
 import { releasePlan } from "./settlement"
 import { digest, load, prompt, scope, updateMaster } from "./store"
@@ -32,7 +33,7 @@ export const atomic = <A, E, R>(work: Effect.Effect<A, E, R>) =>
   Effect.flatMap(Transaction, (tx) => tx.run(work))
 
 export const loadLifecycle = Effect.fn("Tenancy.get")(function* (actor: StaffActor, id: string) {
-  const { source, state } = yield* load(actor, id, false)
+  const { source, state } = yield* load(actor, id, true)
   const db = yield* Database
   const history = yield* db.query.tenancyLifecycleEvents
     .findMany({ where: scope(source), orderBy: { version: "desc" }, limit: C.historyLimit })
@@ -47,6 +48,7 @@ export const loadLifecycle = Effect.fn("Tenancy.get")(function* (actor: StaffAct
   return {
     source,
     state,
+    keys: yield* issuedKeys(actor, id),
     history: history.map((e) => ({
       version: e.version,
       actor: e.actor,
@@ -57,7 +59,7 @@ export const loadLifecycle = Effect.fn("Tenancy.get")(function* (actor: StaffAct
     today: londonDate(yield* now),
     depositCapPence: depositCap(source),
     canManage: manager(actor),
-    canPost: financial(actor),
+    canPost: manager(actor),
     canEdit: editable(actor),
     balances: balances && Result.isSuccess(balances) ? balances.success : null,
     balanceError: balances && Result.isFailure(balances) ? balances.failure.message : null,

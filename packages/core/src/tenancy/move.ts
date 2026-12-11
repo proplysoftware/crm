@@ -3,6 +3,7 @@ import type { StaffActor } from "@proply/contracts/appraisal"
 import type { Action, Source, State } from "@proply/contracts/tenancy"
 import { and, Database, eq, listings } from "@proply/db"
 import { evaluateGatesFor, writeListingState } from "../appraisal/services/instruction-state"
+import { listTenancyKeys, returnTenancyKeys } from "../viewing"
 import { TENANCY_LIFECYCLE_CONFIG as C } from "./lifecycle-config"
 import { evidence, failure, finalPeriod, invalid, restrictedRelet } from "./rules"
 import { cancelPrompts, prompt, replacement } from "./store"
@@ -57,20 +58,22 @@ const changeListing = Effect.fn("Tenancy.listing")(function* (
       !(yield* evaluateGatesFor(instruction, l, "public")).passed
     )
       return yield* invalid("The active letting instruction must pass publication checks.")
-  } else if (l.status !== "available" && l.status !== "suspended") return
+  } else if (l.status !== "let_marketing" && l.status !== "suspended") return
   const status =
     mode === "withdraw"
       ? "let"
       : mode === "pause"
         ? "suspended"
         : mode === "vacant"
-          ? l.status
-          : "available"
+          ? l.status === "let_marketing"
+            ? "available"
+            : l.status
+          : "let_marketing"
   yield* writeListingState(
     l,
     {
       status,
-      onMarket: status === "available",
+      onMarket: status === "available" || status === "let_marketing",
       marketFrom: mode === "market" ? today : l.marketFrom,
       marketTo: mode === "withdraw" ? today : null,
     },
@@ -179,4 +182,27 @@ export const afterCheckout = Effect.fn("Tenancy.afterCheckout")(function* (
   if (state.moveOut?.remarket) yield* changeListing(s, actor.userId, "vacant", today)
   yield* cancelPrompts(s, ["legal", "checkout", "viewings"])
   yield* prompt(s, "utility", "Send utility and council tax handover", today, true)
+})
+
+export const issuedKeys = (actor: StaffActor, id: string) =>
+  listTenancyKeys(actor, id).pipe(Effect.mapError(() => invalid("Cannot verify issued keys.")))
+export const reconcileKeys = Effect.fn("Tenancy.reconcileKeys")(function* (
+  actor: StaffActor,
+  s: Source,
+  c: Action<"checkout">,
+) {
+  const issued = yield* issuedKeys(actor, s.tenancyId)
+  if (c.keys.length !== issued.length)
+    return yield* evidence("The custody register changed. Check all key sets.")
+  for (const key of issued) {
+    const item = c.keys.find((k) => k.id === key.keySetId)
+    if (!item) return yield* evidence("A key set on the custody register is missing.")
+    yield* returnTenancyKeys(actor, {
+      ...key,
+      blockId: null,
+      tenancyId: s.tenancyId,
+      lost: item.status === "lost",
+      reason: c.proof,
+    }).pipe(Effect.mapError(() => invalid("Check the key holder and custody record.")))
+  }
 })

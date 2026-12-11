@@ -272,6 +272,7 @@ export const ResidentReview = S.Struct({
 })
 export const LifecycleView = S.Struct({
   source: Source,
+  keys: S.Array(S.Struct({ keySetId: Id, tag: S.String })),
   state: State,
   today: DateOnly,
   depositCapPence: opt(Pence),

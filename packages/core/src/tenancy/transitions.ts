@@ -5,7 +5,7 @@ import { Database, eq, tenancies, tenancyParties, and, isNull } from "@proply/db
 import { addLondonDays as days, londonDate } from "../appraisal/domain/dates"
 import { hasRole, requireRole } from "../platform"
 import { TENANCY_LIFECYCLE_CONFIG as C } from "./lifecycle-config"
-import { afterCheckout, holdover, scheduleMove, withdraw } from "./move"
+import { reconcileKeys, issuedKeys, afterCheckout, holdover, scheduleMove, withdraw } from "./move"
 import { completeSwap, fee, validateSwap } from "./parties"
 import { readBalances, unpaidRent } from "./ports"
 import {
@@ -86,7 +86,7 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
   const db = yield* Database
   const active = stage === "active" || stage === "expiring"
   if (stage === "terminated") return yield* invalid("This tenancy is closed.")
-  if (c._tag === "release") yield* requireRole(actor, ["accounts", "manager", "admin"])
+  if (c._tag === "release") yield* requireRole(actor, ["manager", "admin"])
   else if (
     c._tag === "moveOut" ||
     c._tag === "reviewLink" ||
@@ -97,6 +97,10 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
   else yield* requireRole(actor, ["admin", "manager"])
   switch (c._tag) {
     case "setup": {
+      const issued = yield* issuedKeys(actor, s.tenancyId)
+      if (issued.length !== c.keySets.length || issued.some((k) => !c.keySets.includes(k.keySetId)))
+        return yield* evidence("Use the current key register.")
+
       if (state.checkout || state.swap || state.renewal || (h && state.notice))
         return yield* invalid("The handover is locked during this change.")
       if (
@@ -281,6 +285,7 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
         return yield* invalid("Schedule move-out before check-out.")
       const problem = checkoutProblem(s, state, c, today, manager(actor))
       if (problem) return yield* evidence(problem)
+      yield* reconcileKeys(actor, s, c)
       yield* afterCheckout(actor, s, state, today)
       const moveOut = state.moveOut ? { ...state.moveOut, ...finalPeriod(s, c.vacatedAt) } : null
       const maintenanceDue =
