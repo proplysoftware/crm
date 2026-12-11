@@ -170,6 +170,8 @@ export const post = Effect.fn("Ledger.post")(function* (ctx: Context, input: Pos
   const db = yield* Database
   if (input.tenancyId) {
     const t = yield* tenancy(ctx, input.tenancyId)
+    if (["terminated", "cancelled"].includes(t.status))
+      return yield* locked("This tenancy is closed.")
     if (t.propertyId !== input.propertyId) return yield* missing("Tenancy at property")
   }
   const location = { propertyId: input.propertyId, tenancyId: input.tenancyId }
@@ -341,6 +343,7 @@ export const reverseJournal = (actor: StaffActor, input: typeof ReverseEntry.Typ
           "refund",
           "redress",
           "holding_applied",
+          "holding_deposit",
           "debt_settled",
         ].includes(entry.sourceType)
       )
