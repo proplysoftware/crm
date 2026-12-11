@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./events": "./src/events.ts",
     "./appraisal": "./src/appraisal/index.ts",
+    "./lettings": "./src/lettings/index.ts",
     "./rent-increases": "./src/rent-increases/index.ts"
   },
   "scripts": {
