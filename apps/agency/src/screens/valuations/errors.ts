@@ -25,6 +25,7 @@ const CONFLICT_TITLES: Record<ConflictCode, string> = {
   DUPLICATE_PARTY: "Possible duplicate owner",
   DUPLICATE_PROPERTY: "Possible duplicate property",
   WORKSPACE_EXISTS: "Workspace already exists",
+  COMPLIANCE_CONFLICT: "Compliance record changed",
 }
 
 export function isConflict(error: unknown): error is Conflict {
