@@ -1,0 +1,324 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "ba1cb26e-d953-4037-8f61-4de43fc66a16",
+  "prevIds": [
+    "6c1de97f-0b92-48ec-af25-4717b0cb3b79"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "accounting_rent_abatements"
+      ],
+      "writes": [
+        "s|tbl|public.accounting_rent_abatements",
+        "n|tbl|public.accounting_rent_abatements",
+        "e|tbl|public.accounting_rent_abatements",
+        "n|rel|public.accounting_rent_abatements",
+        "n|type|public.accounting_rent_abatements",
+        "n|rel|public.accounting_rent_abatements_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "accounting_rent_abatements",
+        "accounting_rent_abatements_tenancy_id_index"
+      ],
+      "writes": [
+        "s|idx|public.accounting_rent_abatements_tenancy_id_index",
+        "n|idx|public.accounting_rent_abatements_tenancy_id_index",
+        "e|idx|public.accounting_rent_abatements_tenancy_id_index",
+        "n|rel|public.accounting_rent_abatements_tenancy_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.accounting_rent_abatements",
+        "n|sch|public",
+        "n|col|public.accounting_rent_abatements.tenancy_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "accounting_rent_abatements"
+      ],
+      "writes": [
+        "s|fk|public.accounting_rent_abatements.accounting_rent_abatements_branch_id_branches_id_fkey",
+        "n|fk|public.accounting_rent_abatements.accounting_rent_abatements_branch_id_branches_id_fkey",
+        "e|fk|public.accounting_rent_abatements.accounting_rent_abatements_branch_id_branches_id_fkey",
+        "n|con|public.accounting_rent_abatements.accounting_rent_abatements_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.accounting_rent_abatements",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.accounting_rent_abatements.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "accounting_rent_abatements"
+      ],
+      "writes": [
+        "s|fk|public.accounting_rent_abatements.accounting_rent_abatements_tenancy_id_tenancies_id_fkey",
+        "n|fk|public.accounting_rent_abatements.accounting_rent_abatements_tenancy_id_tenancies_id_fkey",
+        "e|fk|public.accounting_rent_abatements.accounting_rent_abatements_tenancy_id_tenancies_id_fkey",
+        "n|con|public.accounting_rent_abatements.accounting_rent_abatements_tenancy_id_tenancies_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.accounting_rent_abatements",
+        "n|sch|public",
+        "n|tbl|public.tenancies",
+        "n|sch|public",
+        "n|col|public.accounting_rent_abatements.tenancy_id",
+        "n|col|public.tenancies.id",
+        "e|uniqueness|public.tenancies.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "accounting_rent_abatements",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_rent_abatements",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_rent_abatements",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_rent_abatements",
+        "name": "tenancy_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_rent_abatements",
+        "name": "decant_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_rent_abatements",
+        "name": "start_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_rent_abatements",
+        "name": "end_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_rent_abatements",
+        "name": "percent_bps",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_rent_abatements",
+        "name": "permanent",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_rent_abatements",
+        "name": "accounting_rent_abatements_tenancy_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "tenancy_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_rent_abatements",
+        "name": "accounting_rent_abatements_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_rent_abatements",
+        "name": "accounting_rent_abatements_tenancy_id_tenancies_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tenancy_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tenancies",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_rent_abatements",
+        "name": "accounting_rent_abatements_pkey",
+        "columns": [
+          "organisation_id",
+          "branch_id",
+          "decant_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_rent_abatements",
+        "name": "abatement_window",
+        "value": "\"percent_bps\" between 1 and 10000 and (\"end_date\" is null or \"end_date\" >= \"start_date\")",
+        "entityType": "checks"
+      }
+    }
+  ]
+}
