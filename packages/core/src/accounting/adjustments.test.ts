@@ -4,6 +4,9 @@ import { hasDatabase } from "../appraisal/services/test-fixtures"
 import { ScenarioServices } from "../appraisal/services/test-scenarios"
 import { withBooks } from "./fixtures"
 import {
+  postJournal,
+  reverseJournal,
+  listTenancyInvoices,
   applyRentChange,
   createCharge,
   recordReceipt,
@@ -107,6 +110,60 @@ describe.skipIf(!hasDatabase)("cross-workflow accounting", () =>
               creditPence: 12000n,
               reason: "Agency cost",
             })
+            const supplier = yield* postMaintenanceInvoice(actor, {
+              ...work,
+              tenancyId,
+              landlordPence: 8000n,
+              agencyPence: 4000n,
+              supplierInvoiceNumber: "mixed",
+              idempotencyKey: "mixed",
+            })
+            const pay = (n: bigint, key: string) =>
+              postJournal(actor, {
+                ...common,
+                tenancyId,
+                sourceId: supplier.id,
+                sourceType: "contractor_payout",
+                entryDate: dueDate,
+                description: "Landlord share",
+                idempotencyKey: key,
+                lines: [
+                  {
+                    account: "contractor_payable",
+                    partyId: "supplier",
+                    debitPence: n,
+                    creditPence: 0n,
+                  },
+                  {
+                    account: "client_bank",
+                    bank: "client_account",
+                    creditPence: n,
+                    debitPence: 0n,
+                  },
+                ],
+              })
+            assert.equal((yield* Effect.flip(pay(12000n, "too much"))).status, 409)
+            const paid = yield* pay(8000n, "pay")
+            assert.deepEqual(yield* pay(8000n, "pay"), paid)
+            assert.equal((yield* Effect.flip(pay(8000n, "repeat"))).status, 409)
+            const left = () =>
+              listTenancyInvoices(actor, { tenancyId, branchId }).pipe(
+                Effect.map((bills) => bills.find((b) => b.id === supplier.id)?.balancePence),
+              )
+            assert.equal(yield* left(), 4000n)
+            assert.isTrue(
+              (yield* listStatementItems(actor, common)).some(
+                (i) => i.id === supplier.id && i.paid,
+              ),
+            )
+            yield* reverseJournal(actor, {
+              branchId,
+              entryId: paid.id,
+              reason: "Return",
+              idempotencyKey: "reverse",
+            })
+            assert.equal(yield* left(), 12000n)
+            yield* pay(8000n, "retry")
             const sales = {
               ...common,
               organisationId,

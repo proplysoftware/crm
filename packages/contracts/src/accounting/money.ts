@@ -342,3 +342,15 @@ export const MaintenanceAdjustment = Schema.Struct({
   creditPence: Amount,
   reason: Notes,
 })
+
+export const RentAbatement = Schema.Struct({
+  organisationId: Name,
+  branchId: Name,
+  tenancyId: Name,
+  decantId: Name,
+  startDate: Day,
+  endDate: Schema.NullOr(Day),
+  percentBps: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10000 })),
+  permanent: Schema.Boolean,
+})
+export type RentAbatement = typeof RentAbatement.Type

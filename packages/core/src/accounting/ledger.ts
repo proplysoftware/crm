@@ -349,14 +349,31 @@ export const reverseJournal = (actor: StaffActor, input: typeof ReverseEntry.Typ
       )
         return yield* locked("Use the correction for the source record.")
       const result = yield* mirror(ctx, entry.id, input.reason)
-      if (["agency_fee_transfer", "contractor_payout"].includes(entry.sourceType))
-        yield* db
-          .update(lettingInvoices)
-          .set({ balancePence: sql`${lettingInvoices.totalPence}`, status: "unpaid" })
-          .where(
-            and(eq(lettingInvoices.id, entry.sourceId), eq(lettingInvoices.branchId, ctx.branchId)),
-          )
+      if (["agency_fee_transfer", "contractor_payout"].includes(entry.sourceType)) {
+        const movement = yield* db.query.journalLines
+          .findFirst({
+            where: { journalEntryId: entry.id, account: "client_bank", creditPence: { gt: 0n } },
+          })
           .pipe(Effect.orDie)
+        if (!movement) return yield* missing("Settlement")
+        const amount = movement.creditPence
+        const [restored] = yield* db
+          .update(lettingInvoices)
+          .set({
+            balancePence: sql`${lettingInvoices.balancePence} + ${amount}`,
+            status: sql`case when ${lettingInvoices.balancePence} + ${amount} = ${lettingInvoices.totalPence} then 'unpaid' else 'part_paid' end`,
+          })
+          .where(
+            and(
+              eq(lettingInvoices.id, entry.sourceId),
+              eq(lettingInvoices.branchId, ctx.branchId),
+              sql`${lettingInvoices.balancePence} + ${amount} <= ${lettingInvoices.totalPence}`,
+            ),
+          )
+          .returning({ id: lettingInvoices.id })
+          .pipe(Effect.orDie)
+        if (!restored) return yield* locked("Review the intervening invoice adjustments.")
+      }
       return result
     }),
   )
@@ -396,21 +413,34 @@ export const postJournal = (actor: StaffActor, input: Journal) =>
           bill.kind !== (fee ? "landlord_invoice" : "contractor_invoice")
         )
           return yield* missing("Payable")
+        const liability = fee
+          ? undefined
+          : yield* db.query.journalLines
+              .findFirst({
+                where: { journalEntryId: bill.journalEntryId, account: "landlord_payable" },
+              })
+              .pipe(Effect.orDie)
+        const amount = fee ? bill.balancePence : (liability?.debitPence ?? 0n)
         if (
-          bill.balancePence <= 0n ||
-          !input.lines.some(
-            (l) => l.bank === "client_account" && l.creditPence === bill.balancePence,
-          ) ||
+          bill.tenancyId !== input.tenancyId ||
+          amount <= 0n ||
+          amount > bill.balancePence ||
+          (!fee && bill.balancePence !== bill.totalPence) ||
+          input.lines.length !== 2 ||
+          !input.lines.some((l) => l.bank === "client_account" && l.creditPence === amount) ||
           !input.lines.some(
             (l) =>
-              (fee ? l.bank === "office_account" : l.account === "contractor_payable") &&
-              l.debitPence === bill.balancePence,
+              (fee
+                ? l.bank === "office_account"
+                : l.account === "contractor_payable" &&
+                  (!l.partyId || l.partyId === bill.contractorId)) && l.debitPence === amount,
           )
         )
-          return yield* locked("Payment must settle the outstanding amount.")
+          return yield* locked("Payment must settle exactly the outstanding landlord share.")
+        const remaining = bill.balancePence - amount
         yield* db
           .update(lettingInvoices)
-          .set({ balancePence: 0n, status: "paid" })
+          .set({ balancePence: remaining, status: remaining ? "part_paid" : "paid" })
           .where(eq(lettingInvoices.id, bill.id))
           .pipe(Effect.orDie)
       }
