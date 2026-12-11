@@ -151,7 +151,7 @@ export const dispatchQueuedMessages = Effect.fn("Messages.dispatch")(function* (
     yield* db
       .update(outboundMessages)
       .set(
-        message.relatedEntity === "esign_signer"
+        message.relatedEntity === "esign_signer" || message.relatedEntity === "rent_increase"
           ? { ...changes, body: "Private link removed" }
           : changes,
       )

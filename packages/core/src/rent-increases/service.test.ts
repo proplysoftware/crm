@@ -9,9 +9,10 @@ import {
   TenancyId,
   type ReviewAction,
 } from "@proply/contracts/rent-increases"
-import { Database, eq, instructions, tenancies, tenancyTerms } from "@proply/db"
-import { createCharge, getTenancyBalances } from "../accounting"
+import { Database, eq, instructions, tenancies, tenancyTerms, outboundMessages } from "@proply/db"
+import { createCharge, getTenancyBalances, recordReceipt } from "../accounting"
 import { withBooks } from "../accounting/fixtures"
+import { dispatchQueuedMessages } from "../appraisal/services/messages"
 import { hasDatabase } from "../appraisal/services/test-fixtures"
 import { ScenarioServices } from "../appraisal/services/test-scenarios"
 import { RentReviewBilling, RentReviewBillingLive } from "./billing"
@@ -36,7 +37,7 @@ const scenario = Layer.merge(ScenarioServices(), RentReviewBillingLive)
 
 describe.skipIf(!hasDatabase)("rent review transactions", () => {
   layer(scenario, { excludeTestServices: true })("workflow", (test) => {
-    for (const scenarioName of ["last day", "early departure", "full cycle"])
+    for (const scenarioName of ["last day", "early departure", "old standing order", "full cycle"])
       test.effect(
         scenarioName + " with a signed notice, isolated evidence, replay and linked billing",
         () =>
@@ -70,7 +71,10 @@ describe.skipIf(!hasDatabase)("rent review transactions", () => {
               })
               const setup = Schema.decodeUnknownSync(Schema.toType(RentReviewSetup))({
                 ...terms,
-                paymentMethod: lastDay ? "standing_order" : "direct_debit",
+                paymentMethod:
+                  lastDay || scenarioName === "old standing order"
+                    ? "standing_order"
+                    : "direct_debit",
                 tenancyId,
                 idempotencyKey: "setup",
                 periodAnchor: "2026-01-01",
@@ -198,6 +202,63 @@ describe.skipIf(!hasDatabase)("rent review transactions", () => {
                 )
                 const link = yield* reviewLink(actor, { caseId, partyId: b.owner, revoke: false })
                 if (!link) return yield* Effect.die("Expected owner link")
+                const msgId = "msg_" + caseId
+                yield* db
+                  .insert(outboundMessages)
+                  .values({
+                    id: msgId,
+                    organisationId: b.organisationId,
+                    channel: "email",
+                    toAddress: "example@example.test",
+                    template: "rent_review",
+                    relatedId: caseId,
+                    relatedEntity: "rent_increase",
+                    body: "Private invitation " + link.token,
+                  })
+                yield* dispatchQueuedMessages()
+                assert.equal(
+                  (yield* db.query.outboundMessages.findFirst({ where: { id: msgId } }))?.body,
+                  "Private link removed",
+                )
+                const failedId = msgId + "_failed"
+                yield* db
+                  .insert(outboundMessages)
+                  .values({
+                    id: failedId,
+                    organisationId: b.organisationId,
+                    channel: "email",
+                    toAddress: "example@example.test",
+                    template: "rent_review",
+                    relatedId: caseId,
+                    relatedEntity: "rent_increase",
+                    body: "Invitation failed",
+                    status: "failed",
+                  })
+                yield* processRequests()
+                yield* processRequests()
+                assert.equal(
+                  (yield* db.query.outboundMessages.findFirst({ where: { id: failedId } }))?.status,
+                  "manual_follow_up",
+                )
+                assert.equal(
+                  (yield* db.query.tasks.findMany({
+                    where: { organisationId: b.organisationId, kind: "rent_review" },
+                  })).filter((t) => t.title.startsWith("Rent review email failed")).length,
+                  1,
+                )
+                const cancelledId = msgId + "_queued"
+                yield* db
+                  .insert(outboundMessages)
+                  .values({
+                    id: cancelledId,
+                    organisationId: b.organisationId,
+                    channel: "email",
+                    toAddress: "example@example.test",
+                    template: "rent_review",
+                    relatedId: caseId,
+                    relatedEntity: "rent_increase",
+                    body: "Queued " + link.token,
+                  })
                 const decision = {
                   token: link.token,
                   idempotencyKey: "approve",
@@ -211,6 +272,11 @@ describe.skipIf(!hasDatabase)("rent review transactions", () => {
                   "LINK_INACTIVE",
                 )
                 result = yield* respondReview(decision)
+                const cancelled = yield* db.query.outboundMessages.findFirst({
+                  where: { id: cancelledId },
+                })
+                assert.equal(cancelled?.status, "cancelled")
+                assert.equal(cancelled?.body, "Private link removed")
                 assert.deepEqual(yield* respondReview(decision), result)
                 assert.equal(
                   (yield* Effect.flip(respondReview({ ...decision, idempotencyKey: "again" })))
@@ -236,7 +302,7 @@ describe.skipIf(!hasDatabase)("rent review transactions", () => {
                   "SERVICE_PROOF_REQUIRED",
                 )
                 result = yield* run(serve)
-                if (!lastDay) {
+                if (scenarioName === "full cycle") {
                   assert.equal(yield* send(), 0)
                   assert.equal(yield* send(), 0)
                   assert.equal(sent.length, 1)
@@ -339,6 +405,38 @@ describe.skipIf(!hasDatabase)("rent review transactions", () => {
                   assert.equal((yield* balances()).tenantPence, 3958n)
                   assert.equal(
                     (yield* getReview(actor, caseId)).revisions[0]?.billing?.transition.length,
+                    1,
+                  )
+                  return
+                }
+                if (scenarioName === "old standing order") {
+                  const bill = () =>
+                    db.query.lettingInvoices.findMany({
+                      where: { tenancyId, dueDate: effectiveDate, kind: "rent_demand" },
+                    })
+                  yield* recordReceipt(actor, {
+                    branchId: b.branchId,
+                    tenancyId,
+                    kind: "rent_receipt",
+                    amountPence: 100001n,
+                    reference: "Standing order",
+                    paymentDate: effectiveDate,
+                    idempotencyKey: "old-rent",
+                  })
+                  time += REVIEW.standingCheckMs
+                  yield* processRequests()
+                  time += REVIEW.standingCheckMs
+                  yield* processRequests()
+                  const bills = yield* bill()
+                  assert.equal(
+                    bills.reduce((n, row) => n + row.balancePence, 0n),
+                    11114n,
+                  )
+                  assert.isTrue(bills.every((row) => row.showInArrearsAfterDays === 5))
+                  assert.equal(
+                    (yield* getReview(actor, caseId)).history.filter(
+                      (h) => h.note === "STANDING_ORDER_OLD_AMOUNT_DETECTED",
+                    ).length,
                     1,
                   )
                   return

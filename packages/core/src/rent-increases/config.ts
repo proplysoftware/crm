@@ -19,6 +19,7 @@ export const REVIEW = {
   followUpDays: [30, 14],
   standingOrderDays: [14, 5],
   graceDays: 7,
+  standingCheckMs: 15 * MINUTE_MS,
   debitLead: 10,
   providerTimeoutMs: 8 * SECOND_MS,
   providerRetryMs: 5 * MINUTE_MS,

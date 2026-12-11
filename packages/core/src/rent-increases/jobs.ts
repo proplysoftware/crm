@@ -9,6 +9,7 @@ import {
   isNull,
   lte,
   or,
+  outboundMessages,
   rentIncreaseCases as cases,
   rentIncreaseRequests as requests,
   rentIncreaseSettings as settings,
@@ -21,6 +22,8 @@ import { MINUTE_MS } from "../units"
 import { processMandates } from "./collections"
 import { REVIEW } from "./config"
 import { runReminder } from "./reminders"
+import { reviewTask } from "./tasks"
+import { standingOrderCheck } from "./standing-orders"
 import { changeLocked, openReview } from "./service"
 import { atomic, lockTenancy, readCase } from "./store"
 
@@ -91,12 +94,64 @@ export const uncontestedExpirySweep = Effect.fn("RentIncrease.expiry")(function*
     .pipe(Effect.orDie)
   let count = 0
   for (const row of due) {
-    count += yield* attempt(
+    const done = yield* attempt(
       row.id,
       Effect.gen(function* () {
         const review = yield* readCase(row.id, null, true)
         if (review.state.status !== "NoticeServed") return 0
         yield* changeLocked(review, { type: "expire" }, null)
+        return 1
+      }),
+    )
+    count += done
+    if (!done)
+      yield* db
+        .update(cases)
+        .set({ updatedAt: yield* now })
+        .where(and(eq(cases.id, row.id), eq(cases.status, "NoticeServed")))
+        .pipe(Effect.orDie)
+  }
+  return count
+})
+
+const manualDeliveries = Effect.fn("RentIncrease.failedDeliveries")(function* () {
+  const db = yield* Database
+  const rows = yield* db
+    .select({ id: outboundMessages.id, caseId: cases.id })
+    .from(outboundMessages)
+    .innerJoin(
+      cases,
+      and(
+        eq(cases.id, outboundMessages.relatedId),
+        eq(cases.organisationId, outboundMessages.organisationId),
+      ),
+    )
+    .where(
+      and(
+        eq(outboundMessages.status, "failed"),
+        eq(outboundMessages.relatedEntity, "rent_increase"),
+      ),
+    )
+    .limit(REVIEW.batchSize)
+    .pipe(Effect.orDie)
+  let count = 0
+  for (const message of rows) {
+    count += yield* attempt(
+      message.id,
+      Effect.gen(function* () {
+        const review = yield* readCase(message.caseId, null, true)
+        const updated = yield* db
+          .update(outboundMessages)
+          .set({ status: "manual_follow_up", body: "Private link removed" })
+          .where(and(eq(outboundMessages.id, message.id), eq(outboundMessages.status, "failed")))
+          .returning({ id: outboundMessages.id })
+          .pipe(Effect.orDie)
+        if (!updated.length) return 0
+        yield* reviewTask(
+          { ...review, updatedAt: yield* now },
+          "Rent review email failed. Check contacts and arrange delivery",
+          true,
+        )
         return 1
       }),
     )
@@ -108,11 +163,11 @@ export const processRequests = Effect.fn("RentIncrease.requests")(function* () {
   const at = yield* now
   const today = londonDate(at)
   const due = yield* db
-    .select({ id: requests.id, caseId: requests.caseId })
+    .select({ id: requests.id, caseId: requests.caseId, kind: requests.kind })
     .from(requests)
     .where(
       and(
-        inArray(requests.kind, ["apply", "tenant", "owner", "payment"]),
+        inArray(requests.kind, ["apply", "tenant", "owner", "payment", "standing_order"]),
         lte(requests.due, today),
         isNull(requests.cancelledAt),
         isNull(requests.acknowledgedAt),
@@ -122,7 +177,7 @@ export const processRequests = Effect.fn("RentIncrease.requests")(function* () {
     .orderBy(asc(requests.attempts), asc(requests.due), asc(requests.createdAt))
     .limit(REVIEW.batchSize)
     .pipe(Effect.orDie)
-  let count = 0
+  let count = yield* manualDeliveries()
   for (const row of due) {
     const changed = yield* attempt(
       row.id,
@@ -146,7 +201,10 @@ export const processRequests = Effect.fn("RentIncrease.requests")(function* () {
             return 0
           yield* changeLocked(review, { type: "apply" }, null)
         } else {
-          yield* runReminder({ ...review, updatedAt: at }, request.kind)
+          const current = { ...review, updatedAt: at }
+          if (request.kind === "standing_order") {
+            if (!(yield* standingOrderCheck(current))) return 0
+          } else yield* runReminder(current, request.kind)
           yield* db
             .update(requests)
             .set({ acknowledgedAt: at })
@@ -161,7 +219,9 @@ export const processRequests = Effect.fn("RentIncrease.requests")(function* () {
         .update(requests)
         .set({
           attempts: sql`${requests.attempts} + 1`,
-          retryAt: new Date(at.getTime() + REVIEW.tickMs),
+          retryAt: new Date(
+            at.getTime() + (row.kind === "standing_order" ? REVIEW.standingCheckMs : REVIEW.tickMs),
+          ),
         })
         .where(
           and(

@@ -106,7 +106,7 @@ export const cancelRequests = Effect.fn("RentIncrease.cancelRequests")(function*
     .pipe(Effect.orDie)
   yield* db
     .update(outboundMessages)
-    .set({ status: "cancelled" })
+    .set({ status: "cancelled", body: "Private link removed" })
     .where(
       and(
         eq(outboundMessages.relatedEntity, "rent_increase"),
@@ -162,7 +162,16 @@ export const updateReminders = Effect.fn("RentIncrease.updateReminders")(functio
   )
     yield* revokeLinks(review.id, review.updatedAt)
   if (end || events.includes("tribunal_referred")) yield* enqueueMandate(review, "cancel")
-  if (events.includes("applied")) yield* enqueueMandate(review, "activate")
+  if (events.includes("applied")) {
+    yield* enqueueMandate(review, "activate")
+    if (
+      t.serviceLevel !== "let_only" &&
+      t.paymentMethod === "standing_order" &&
+      s.outcome &&
+      s.outcome.rentPence > t.rentPence
+    )
+      yield* enqueue(review, "standing_order", s.outcome.effectiveDate)
+  }
   if (events.includes("review_due")) {
     if (t.serviceLevel === "fully_managed") yield* reviewTask(review, "Review comparable rents")
     else
