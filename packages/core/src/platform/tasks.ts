@@ -4,7 +4,7 @@ import {
   type LegKind,
   NotFound,
   Task,
-  type TaskKind,
+  TaskKind,
   type TaskId,
 } from "@proply/contracts/appraisal"
 import { Database, tasks } from "@proply/db"
@@ -47,28 +47,7 @@ export const QUEUE_KINDS = {
   approvals: ["approval_request"],
   reapproach: ["reapproach"],
   rebook: ["rebook"],
-  all_open: [
-    "decant",
-    "maintenance_review",
-    "compliance",
-    "viewing_follow_up",
-    "viewing_no_show",
-    "viewing_access",
-    "key_security_incident",
-    "marketing_review",
-    "proposal_follow_up",
-    "proposal_unopened",
-    "proposal_hot",
-    "owner_response",
-    "stale_valuation",
-    "deferred_follow_up",
-    "reapproach",
-    "rebook",
-    "review_owner_answers",
-    "approval_request",
-    "promise",
-    "verification_chase",
-  ],
+  all_open: TaskKind.literals,
 } as const satisfies { readonly [Q in TaskQueue]: ReadonlyArray<TaskKind> }
 
 export interface NewTask {

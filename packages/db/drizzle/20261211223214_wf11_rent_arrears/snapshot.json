@@ -1,0 +1,2189 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "9da2e4e8-4673-4519-b839-746ff04f44a5",
+  "prevIds": [
+    "6c1de97f-0b92-48ec-af25-4717b0cb3b79"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "arrears_bank_checks"
+      ],
+      "writes": [
+        "s|tbl|public.arrears_bank_checks",
+        "n|tbl|public.arrears_bank_checks",
+        "e|tbl|public.arrears_bank_checks",
+        "n|rel|public.arrears_bank_checks",
+        "n|type|public.arrears_bank_checks",
+        "n|rel|public.arrears_bank_checks_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "arrears_base_rates"
+      ],
+      "writes": [
+        "s|tbl|public.arrears_base_rates",
+        "n|tbl|public.arrears_base_rates",
+        "e|tbl|public.arrears_base_rates",
+        "n|rel|public.arrears_base_rates",
+        "n|type|public.arrears_base_rates",
+        "n|rel|public.arrears_base_rates_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "arrears_cases"
+      ],
+      "writes": [
+        "s|tbl|public.arrears_cases",
+        "n|tbl|public.arrears_cases",
+        "e|tbl|public.arrears_cases",
+        "n|rel|public.arrears_cases",
+        "n|type|public.arrears_cases",
+        "n|rel|public.arrears_cases_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "arrears_commands"
+      ],
+      "writes": [
+        "s|tbl|public.arrears_commands",
+        "n|tbl|public.arrears_commands",
+        "e|tbl|public.arrears_commands",
+        "n|rel|public.arrears_commands",
+        "n|type|public.arrears_commands",
+        "n|rel|public.arrears_commands_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "arrears_cycles"
+      ],
+      "writes": [
+        "s|tbl|public.arrears_cycles",
+        "n|tbl|public.arrears_cycles",
+        "e|tbl|public.arrears_cycles",
+        "n|rel|public.arrears_cycles",
+        "n|type|public.arrears_cycles",
+        "n|rel|public.arrears_cycles_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "arrears_deliveries"
+      ],
+      "writes": [
+        "s|tbl|public.arrears_deliveries",
+        "n|tbl|public.arrears_deliveries",
+        "e|tbl|public.arrears_deliveries",
+        "n|rel|public.arrears_deliveries",
+        "n|type|public.arrears_deliveries",
+        "n|rel|public.arrears_deliveries_pkey",
+        "n|rel|public.arrears_deliveries_dedupe_key_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "arrears_postings"
+      ],
+      "writes": [
+        "s|tbl|public.arrears_postings",
+        "n|tbl|public.arrears_postings",
+        "e|tbl|public.arrears_postings",
+        "n|rel|public.arrears_postings",
+        "n|type|public.arrears_postings",
+        "n|rel|public.arrears_postings_pkey",
+        "n|rel|public.arrears_postings_dedupe_key_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "arrears_residents"
+      ],
+      "writes": [
+        "s|tbl|public.arrears_residents",
+        "n|tbl|public.arrears_residents",
+        "e|tbl|public.arrears_residents",
+        "n|rel|public.arrears_residents",
+        "n|type|public.arrears_residents",
+        "n|rel|public.arrears_residents_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "arrears_cases",
+        "arrears_cases_organisation_id_tenancy_id_index"
+      ],
+      "writes": [
+        "s|idx|public.arrears_cases_organisation_id_tenancy_id_index",
+        "n|idx|public.arrears_cases_organisation_id_tenancy_id_index",
+        "e|idx|public.arrears_cases_organisation_id_tenancy_id_index",
+        "n|rel|public.arrears_cases_organisation_id_tenancy_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.arrears_cases",
+        "n|sch|public",
+        "n|col|public.arrears_cases.organisation_id",
+        "n|col|public.arrears_cases.tenancy_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "arrears_cases",
+        "arrears_cases_organisation_id_branch_id_id_index"
+      ],
+      "writes": [
+        "s|idx|public.arrears_cases_organisation_id_branch_id_id_index",
+        "n|idx|public.arrears_cases_organisation_id_branch_id_id_index",
+        "e|idx|public.arrears_cases_organisation_id_branch_id_id_index",
+        "n|rel|public.arrears_cases_organisation_id_branch_id_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.arrears_cases",
+        "n|sch|public",
+        "n|col|public.arrears_cases.organisation_id",
+        "n|col|public.arrears_cases.branch_id",
+        "n|col|public.arrears_cases.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "arrears_cases",
+        "arrears_cases_reviewed_at_index"
+      ],
+      "writes": [
+        "s|idx|public.arrears_cases_reviewed_at_index",
+        "n|idx|public.arrears_cases_reviewed_at_index",
+        "e|idx|public.arrears_cases_reviewed_at_index",
+        "n|rel|public.arrears_cases_reviewed_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.arrears_cases",
+        "n|sch|public",
+        "n|col|public.arrears_cases.reviewed_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "arrears_cycles",
+        "arrears_cycles_case_id_index"
+      ],
+      "writes": [
+        "s|idx|public.arrears_cycles_case_id_index",
+        "n|idx|public.arrears_cycles_case_id_index",
+        "e|idx|public.arrears_cycles_case_id_index",
+        "n|rel|public.arrears_cycles_case_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.arrears_cycles",
+        "n|sch|public",
+        "n|col|public.arrears_cycles.case_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "arrears_deliveries",
+        "arrears_deliveries_case_id_status_index"
+      ],
+      "writes": [
+        "s|idx|public.arrears_deliveries_case_id_status_index",
+        "n|idx|public.arrears_deliveries_case_id_status_index",
+        "e|idx|public.arrears_deliveries_case_id_status_index",
+        "n|rel|public.arrears_deliveries_case_id_status_index"
+      ],
+      "reads": [
+        "n|tbl|public.arrears_deliveries",
+        "n|sch|public",
+        "n|col|public.arrears_deliveries.case_id",
+        "n|col|public.arrears_deliveries.status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "arrears_deliveries",
+        "arrears_deliveries_status_next_attempt_at_index"
+      ],
+      "writes": [
+        "s|idx|public.arrears_deliveries_status_next_attempt_at_index",
+        "n|idx|public.arrears_deliveries_status_next_attempt_at_index",
+        "e|idx|public.arrears_deliveries_status_next_attempt_at_index",
+        "n|rel|public.arrears_deliveries_status_next_attempt_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.arrears_deliveries",
+        "n|sch|public",
+        "n|col|public.arrears_deliveries.status",
+        "n|col|public.arrears_deliveries.next_attempt_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "arrears_postings",
+        "arrears_postings_case_id_cycle_id_index"
+      ],
+      "writes": [
+        "s|idx|public.arrears_postings_case_id_cycle_id_index",
+        "n|idx|public.arrears_postings_case_id_cycle_id_index",
+        "e|idx|public.arrears_postings_case_id_cycle_id_index",
+        "n|rel|public.arrears_postings_case_id_cycle_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.arrears_postings",
+        "n|sch|public",
+        "n|col|public.arrears_postings.case_id",
+        "n|col|public.arrears_postings.cycle_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "arrears_residents",
+        "arrears_residents_user_id_index"
+      ],
+      "writes": [
+        "s|idx|public.arrears_residents_user_id_index",
+        "n|idx|public.arrears_residents_user_id_index",
+        "e|idx|public.arrears_residents_user_id_index",
+        "n|rel|public.arrears_residents_user_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.arrears_residents",
+        "n|sch|public",
+        "n|col|public.arrears_residents.user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "arrears_bank_checks"
+      ],
+      "writes": [
+        "s|fk|public.arrears_bank_checks.arrears_bank_checks_branch_id_branches_id_fkey",
+        "n|fk|public.arrears_bank_checks.arrears_bank_checks_branch_id_branches_id_fkey",
+        "e|fk|public.arrears_bank_checks.arrears_bank_checks_branch_id_branches_id_fkey",
+        "n|con|public.arrears_bank_checks.arrears_bank_checks_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.arrears_bank_checks",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.arrears_bank_checks.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "arrears_base_rates"
+      ],
+      "writes": [
+        "s|fk|public.arrears_base_rates.arrears_base_rates_branch_id_branches_id_fkey",
+        "n|fk|public.arrears_base_rates.arrears_base_rates_branch_id_branches_id_fkey",
+        "e|fk|public.arrears_base_rates.arrears_base_rates_branch_id_branches_id_fkey",
+        "n|con|public.arrears_base_rates.arrears_base_rates_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.arrears_base_rates",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.arrears_base_rates.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "arrears_cases"
+      ],
+      "writes": [
+        "s|fk|public.arrears_cases.arrears_cases_branch_id_branches_id_fkey",
+        "n|fk|public.arrears_cases.arrears_cases_branch_id_branches_id_fkey",
+        "e|fk|public.arrears_cases.arrears_cases_branch_id_branches_id_fkey",
+        "n|con|public.arrears_cases.arrears_cases_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.arrears_cases",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.arrears_cases.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "arrears_cases"
+      ],
+      "writes": [
+        "s|fk|public.arrears_cases.arrears_cases_tenancy_id_tenancies_id_fkey",
+        "n|fk|public.arrears_cases.arrears_cases_tenancy_id_tenancies_id_fkey",
+        "e|fk|public.arrears_cases.arrears_cases_tenancy_id_tenancies_id_fkey",
+        "n|con|public.arrears_cases.arrears_cases_tenancy_id_tenancies_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.arrears_cases",
+        "n|sch|public",
+        "n|tbl|public.tenancies",
+        "n|sch|public",
+        "n|col|public.arrears_cases.tenancy_id",
+        "n|col|public.tenancies.id",
+        "e|uniqueness|public.tenancies.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "arrears_commands"
+      ],
+      "writes": [
+        "s|fk|public.arrears_commands.arrears_commands_branch_id_branches_id_fkey",
+        "n|fk|public.arrears_commands.arrears_commands_branch_id_branches_id_fkey",
+        "e|fk|public.arrears_commands.arrears_commands_branch_id_branches_id_fkey",
+        "n|con|public.arrears_commands.arrears_commands_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.arrears_commands",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.arrears_commands.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "arrears_cycles"
+      ],
+      "writes": [
+        "s|fk|public.arrears_cycles.arrears_cycles_case_id_arrears_cases_id_fkey",
+        "n|fk|public.arrears_cycles.arrears_cycles_case_id_arrears_cases_id_fkey",
+        "e|fk|public.arrears_cycles.arrears_cycles_case_id_arrears_cases_id_fkey",
+        "n|con|public.arrears_cycles.arrears_cycles_case_id_arrears_cases_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.arrears_cycles",
+        "n|sch|public",
+        "n|tbl|public.arrears_cases",
+        "n|sch|public",
+        "n|col|public.arrears_cycles.case_id",
+        "n|col|public.arrears_cases.id",
+        "e|uniqueness|public.arrears_cases.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "arrears_deliveries"
+      ],
+      "writes": [
+        "s|fk|public.arrears_deliveries.arrears_deliveries_case_id_arrears_cases_id_fkey",
+        "n|fk|public.arrears_deliveries.arrears_deliveries_case_id_arrears_cases_id_fkey",
+        "e|fk|public.arrears_deliveries.arrears_deliveries_case_id_arrears_cases_id_fkey",
+        "n|con|public.arrears_deliveries.arrears_deliveries_case_id_arrears_cases_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.arrears_deliveries",
+        "n|sch|public",
+        "n|tbl|public.arrears_cases",
+        "n|sch|public",
+        "n|col|public.arrears_deliveries.case_id",
+        "n|col|public.arrears_cases.id",
+        "e|uniqueness|public.arrears_cases.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "arrears_postings"
+      ],
+      "writes": [
+        "s|fk|public.arrears_postings.arrears_postings_case_id_arrears_cases_id_fkey",
+        "n|fk|public.arrears_postings.arrears_postings_case_id_arrears_cases_id_fkey",
+        "e|fk|public.arrears_postings.arrears_postings_case_id_arrears_cases_id_fkey",
+        "n|con|public.arrears_postings.arrears_postings_case_id_arrears_cases_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.arrears_postings",
+        "n|sch|public",
+        "n|tbl|public.arrears_cases",
+        "n|sch|public",
+        "n|col|public.arrears_postings.case_id",
+        "n|col|public.arrears_cases.id",
+        "e|uniqueness|public.arrears_cases.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "arrears_residents"
+      ],
+      "writes": [
+        "s|fk|public.arrears_residents.arrears_residents_case_id_arrears_cases_id_fkey",
+        "n|fk|public.arrears_residents.arrears_residents_case_id_arrears_cases_id_fkey",
+        "e|fk|public.arrears_residents.arrears_residents_case_id_arrears_cases_id_fkey",
+        "n|con|public.arrears_residents.arrears_residents_case_id_arrears_cases_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.arrears_residents",
+        "n|sch|public",
+        "n|tbl|public.arrears_cases",
+        "n|sch|public",
+        "n|col|public.arrears_residents.case_id",
+        "n|col|public.arrears_cases.id",
+        "e|uniqueness|public.arrears_cases.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "arrears_bank_checks",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "arrears_base_rates",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "arrears_cases",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "arrears_commands",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "arrears_cycles",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "arrears_deliveries",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "arrears_postings",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "arrears_residents",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_bank_checks",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_bank_checks",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_bank_checks",
+        "name": "bank_account_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_bank_checks",
+        "name": "day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_bank_checks",
+        "name": "confirmed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_bank_checks",
+        "name": "actor_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_bank_checks",
+        "name": "evidence",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_bank_checks",
+        "name": "aborted",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_base_rates",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_base_rates",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_base_rates",
+        "name": "effective_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_base_rates",
+        "name": "verified_through",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_base_rates",
+        "name": "base_rate_bps",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_base_rates",
+        "name": "actor_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_base_rates",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_cases",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_cases",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_cases",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_cases",
+        "name": "tenancy_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_cases",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_cases",
+        "name": "state",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_cases",
+        "name": "policy",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_cases",
+        "name": "reviewed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_cases",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_commands",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_commands",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_commands",
+        "name": "command_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_commands",
+        "name": "digest",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_commands",
+        "name": "actor_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_commands",
+        "name": "target_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_commands",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_cycles",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_cycles",
+        "name": "case_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_cycles",
+        "name": "snapshot",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_cycles",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_deliveries",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_deliveries",
+        "name": "case_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_deliveries",
+        "name": "dedupe_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_deliveries",
+        "name": "party_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_deliveries",
+        "name": "subject",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_deliveries",
+        "name": "body",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_deliveries",
+        "name": "channel",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_deliveries",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_deliveries",
+        "name": "purpose",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_deliveries",
+        "name": "destination",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_deliveries",
+        "name": "fingerprint",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_deliveries",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_deliveries",
+        "name": "day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_deliveries",
+        "name": "delivered_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_deliveries",
+        "name": "receipt",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_deliveries",
+        "name": "attempts",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_deliveries",
+        "name": "next_attempt_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_postings",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_postings",
+        "name": "case_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_postings",
+        "name": "cycle_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_postings",
+        "name": "posting",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_postings",
+        "name": "journal_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_postings",
+        "name": "dedupe_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_postings",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_residents",
+        "name": "case_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_residents",
+        "name": "party_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_residents",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_residents",
+        "name": "actor_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_residents",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_cases",
+        "name": "arrears_cases_organisation_id_tenancy_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "tenancy_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_cases",
+        "name": "arrears_cases_organisation_id_branch_id_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "branch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_cases",
+        "name": "arrears_cases_reviewed_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "reviewed_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_cycles",
+        "name": "arrears_cycles_case_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "case_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_deliveries",
+        "name": "arrears_deliveries_case_id_status_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "case_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_deliveries",
+        "name": "arrears_deliveries_status_next_attempt_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "next_attempt_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_postings",
+        "name": "arrears_postings_case_id_cycle_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "case_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "cycle_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_residents",
+        "name": "arrears_residents_user_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_bank_checks",
+        "name": "arrears_bank_checks_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_base_rates",
+        "name": "arrears_base_rates_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_cases",
+        "name": "arrears_cases_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_cases",
+        "name": "arrears_cases_tenancy_id_tenancies_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tenancy_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tenancies",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_commands",
+        "name": "arrears_commands_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_cycles",
+        "name": "arrears_cycles_case_id_arrears_cases_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "case_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "arrears_cases",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_deliveries",
+        "name": "arrears_deliveries_case_id_arrears_cases_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "case_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "arrears_cases",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_postings",
+        "name": "arrears_postings_case_id_arrears_cases_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "case_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "arrears_cases",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_residents",
+        "name": "arrears_residents_case_id_arrears_cases_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "case_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "arrears_cases",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_bank_checks",
+        "name": "arrears_bank_checks_pkey",
+        "columns": [
+          "organisation_id",
+          "branch_id",
+          "bank_account_id",
+          "day"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_base_rates",
+        "name": "arrears_base_rates_pkey",
+        "columns": [
+          "organisation_id",
+          "branch_id",
+          "effective_date"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_commands",
+        "name": "arrears_commands_pkey",
+        "columns": [
+          "organisation_id",
+          "command_key"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_residents",
+        "name": "arrears_residents_pkey",
+        "columns": [
+          "case_id",
+          "party_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_cases",
+        "name": "arrears_cases_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_cycles",
+        "name": "arrears_cycles_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_deliveries",
+        "name": "arrears_deliveries_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_postings",
+        "name": "arrears_postings_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_deliveries",
+        "name": "arrears_deliveries_dedupe_key_key",
+        "nameExplicit": false,
+        "columns": [
+          "dedupe_key"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "arrears_postings",
+        "name": "arrears_postings_dedupe_key_key",
+        "nameExplicit": false,
+        "columns": [
+          "dedupe_key"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

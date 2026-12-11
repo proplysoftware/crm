@@ -11,6 +11,7 @@
     "./compliance": "./src/compliance/index.ts",
     "./events": "./src/events.ts",
     "./lettings": "./src/lettings/index.ts",
+    "./arrears": "./src/arrears/index.ts",
     "./appraisal": "./src/appraisal/index.ts",
     "./decants": "./src/decants/index.ts"
   },

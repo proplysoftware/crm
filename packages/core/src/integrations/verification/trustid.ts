@@ -182,8 +182,24 @@ export const toTrustIdDecision = (container: TrustIdContainer): ProviderDecision
   summary: trustIdSummary(container),
 })
 
-export const callbackToken = (apiKey: string, verificationId: string): string =>
-  `Bearer ${hmacSha256Hex(apiKey, `trustid-callback:${verificationId}`)}`
+const ATTEMPT_SEPARATOR = "~"
+
+export const clientReference = (verificationId: string, attempt: number): string =>
+  `${verificationId}${ATTEMPT_SEPARATOR}${attempt}`
+
+const parseClientReference = (
+  reference: string,
+): { readonly verificationId: string; readonly attempt: number | null } => {
+  const at = reference.lastIndexOf(ATTEMPT_SEPARATOR)
+  if (at <= 0) return { verificationId: reference, attempt: null }
+  const attempt = Number(reference.slice(at + ATTEMPT_SEPARATOR.length))
+  return Number.isInteger(attempt) && attempt > 0
+    ? { verificationId: reference.slice(0, at), attempt }
+    : { verificationId: reference, attempt: null }
+}
+
+export const callbackToken = (apiKey: string, reference: string): string =>
+  `Bearer ${hmacSha256Hex(apiKey, `trustid-callback:${reference}`)}`
 
 const storageValue = (callback: TrustIdCallback, key: string): string | null =>
   (callback.Callback.WorkflowStorage ?? []).find((entry) => entry.Key === key)?.Value ?? null
@@ -200,20 +216,22 @@ export const verifyTrustIdCallback = (
   Option.match(decodeCallback(request.body), {
     onNone: () => reject("malformed_body"),
     onSome: (callback) => {
-      const verificationId = storageValue(callback, "ClientApplicationReference")
+      const reference = storageValue(callback, "ClientApplicationReference")
       const authorization = Headers.get(request.headers, "authorization")
-      if (verificationId === null || Option.isNone(authorization)) {
+      if (reference === null || Option.isNone(authorization)) {
         return reject("missing_signature")
       }
-      if (!constantTimeEqual(callbackToken(apiKey, verificationId), authorization.value.trim())) {
+      if (!constantTimeEqual(callbackToken(apiKey, reference), authorization.value.trim())) {
         return reject("invalid_signature")
       }
+      const { verificationId, attempt } = parseClientReference(reference)
       const containerId = callback.Response?.ContainerId ?? storageValue(callback, "ContainerId")
       if (containerId === null || containerId === "") return reject("malformed_body")
       return Effect.succeed({
         provider: "trustid",
         providerReference: containerId,
         verificationId,
+        attempt,
         final: callback.Callback.WorkflowState?.toLowerCase() === "stop",
       })
     },
@@ -337,7 +355,7 @@ export const makeTrustIdProvider = (
             Email: email,
             Name: subject.fullName,
             SendEmail: false,
-            ClientApplicationReference: subject.verificationId,
+            ClientApplicationReference: clientReference(subject.verificationId, subject.attempt),
             ...(config.branchId === null ? {} : { BranchId: config.branchId }),
             ...(subject.callbackUrl === null
               ? {}
@@ -346,7 +364,10 @@ export const makeTrustIdProvider = (
                   ContainerEventCallbackHeaders: [
                     {
                       Header: "Authorization",
-                      Value: callbackToken(Redacted.value(config.apiKey), subject.verificationId),
+                      Value: callbackToken(
+                        Redacted.value(config.apiKey),
+                        clientReference(subject.verificationId, subject.attempt),
+                      ),
                     },
                   ],
                 }),
