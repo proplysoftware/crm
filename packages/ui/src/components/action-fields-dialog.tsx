@@ -20,6 +20,7 @@ export interface ActionField {
   readonly name: string
   readonly label: string
   readonly type:
+    | "file"
     | "date"
     | "text"
     | "money"
@@ -38,12 +39,14 @@ export interface ActionField {
 export interface ActionFieldsProps extends Omit<ActionDialogProps, "children"> {
   readonly fields: readonly ActionField[]
   readonly values: ReadonlyMap<string, string>
+  readonly onFile?: (name: string, file: File | null) => void
   readonly onChange: (name: string, value: string) => void
 }
 export function ActionFieldsDialog({
   fields,
   values,
   onChange,
+  onFile,
   ...dialog
 }: ActionFieldsProps): React.ReactElement {
   return (
@@ -88,7 +91,15 @@ export function ActionFieldsDialog({
                       <span className="font-normal text-muted-foreground">Optional</span>
                     )}
                   </FieldLabel>
-                  {type === "select" ? (
+                  {type === "file" ? (
+                    <Input
+                      accept="application/pdf"
+                      disabled={locked}
+                      id={id}
+                      onChange={(e) => onFile?.(name, e.target.files?.item(0) ?? null)}
+                      type="file"
+                    />
+                  ) : type === "select" ? (
                     <AppraisalOptionSelect
                       clearLabel={optional ? "Clear" : undefined}
                       disabled={locked}

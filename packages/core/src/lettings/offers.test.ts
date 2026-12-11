@@ -2,7 +2,7 @@ import { assert, describe, layer } from "@effect/vitest"
 import { Effect } from "effect"
 import { Database, eq, lettingsOffers, listings } from "@proply/db"
 import { hasDatabase } from "../appraisal/services/test-fixtures"
-import { ScenarioServices } from "../appraisal/services/test-scenarios"
+import { ScenarioServices, setEpc, epcValidFor } from "../appraisal/services/test-scenarios"
 import { Transaction } from "../platform"
 import { withViewings } from "../viewing/fixtures"
 import { createLettingsOfferFromViewing, type ViewedLetting } from "./offers"
@@ -18,9 +18,10 @@ describe.skipIf(!hasDatabase)("Letting offers", () => {
             const db = yield* Database
             const tx = yield* Transaction
             const { organisationId, branchId, propertyId, actor, applicantPartyId } = f
+            yield* setEpc(propertyId, { band: "C", currentRating: 74, expiresOn: epcValidFor(3) })
             yield* db
               .update(listings)
-              .set({ pricePence: 120000 })
+              .set({ status: "available", onMarket: true, pricePence: 120000 })
               .where(eq(listings.id, f.letting.id))
             const input: ViewedLetting = {
               organisationId,
@@ -46,6 +47,12 @@ describe.skipIf(!hasDatabase)("Letting offers", () => {
               yield* Effect.flip(createLettingsOfferFromViewing({ ...actor, branchIds: [] }, input))
               yield* Effect.flip(
                 createLettingsOfferFromViewing({ ...actor, role: "property_manager" }, input),
+              )
+              yield* Effect.flip(
+                createLettingsOfferFromViewing(
+                  { ...actor, role: "negotiator", permissions: ["read:viewings"] },
+                  input,
+                ),
               )
               const [first, second] = yield* Effect.all([send({}), send({})], { concurrency: 2 })
               assert.deepEqual(first, second)

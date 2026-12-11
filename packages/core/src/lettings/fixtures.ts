@@ -13,16 +13,17 @@ import {
   complianceDeliveries,
 } from "@proply/db"
 import { Storage } from "@proply/storage"
-import { decideSigning, envelopeCommand, openSigning } from "../accounting"
+import { decideSigning, openSigning } from "../accounting"
 import { reportPdf } from "../accounting/pdf"
 import { processEnvelope } from "../accounting/signing-jobs"
 import { addLondonMonths } from "../appraisal/domain/dates"
-import { ScenarioServices } from "../appraisal/services/test-scenarios"
+import { ScenarioServices, setEpc, epcValidFor } from "../appraisal/services/test-scenarios"
 import { templates } from "../compliance/config"
 import { OutboundMessaging } from "../integrations"
 import { now, Transaction } from "../platform"
 import { withViewings, type Fixture } from "../viewing/fixtures"
 import { lettingsAct } from "./commands"
+import { getTenancy } from "./tenancy"
 import { today } from "./shared"
 
 const vault = Layer.sync(Storage, () => {
@@ -44,7 +45,11 @@ export const services = Layer.mergeAll(
 )
 export const prepare = Effect.fn(function* (f: Fixture) {
   const db = yield* Database
-  yield* db.update(listings).set({ pricePence: 200000 }).where(eq(listings.id, f.letting.id))
+  yield* setEpc(f.propertyId, { band: "C", currentRating: 74, expiresOn: epcValidFor(3) })
+  yield* db
+    .update(listings)
+    .set({ status: "available", onMarket: true, pricePence: 200000 })
+    .where(eq(listings.id, f.letting.id))
   yield* db
     .update(instructions)
     .set({
@@ -249,39 +254,30 @@ export const certificates = Effect.fn(function* (f: Scenario, tenancyId: string)
   }
 })
 export const executeAgreement = Effect.fn(function* (f: Scenario, tenancyId: string) {
-  const { actor, branchId, organisationId, partyId } = f
+  const { actor, branchId, organisationId } = f
   const db = yield* Database
   const pdf = yield* reportPdf("Tenancy agreement", [
     tenancyId,
     "Rent GBP 1000.01 every four weeks",
   ])
-  const { id } = yield* envelopeCommand(actor, {
-    branchId,
-    action: "create",
-    idempotencyKey: "new:" + tenancyId,
-    draft: {
-      title: "Tenancy agreement",
-      category: "tenancy_agreement_ast",
-      routingMode: "parallel",
-      linkedEntityId: tenancyId,
-      pdf: Buffer.from(pdf).toString("base64"),
-      signers: [
-        {
-          name: "Olive Owner",
-          email: "olive." + organisationId + "@example.test",
-          role: "landlord",
-          signOrder: 1,
-        },
-        { name: "Tenant", email: partyId + "@example.test", role: "tenant", signOrder: 1 },
-      ],
-    },
-  })
-  yield* envelopeCommand(actor, {
-    branchId,
-    action: "send",
-    envelopeId: id,
-    idempotencyKey: "send:" + id,
-  })
+  const t = yield* getTenancy(actor, tenancyId)
+  const action = {
+    _tag: "inviteSignatures",
+    id: tenancyId,
+    version: t.version,
+    pdf: Buffer.from(pdf).toString("base64"),
+    category: "tenancy_agreement_ast",
+    representativeId: null,
+    writtenTermsProof: "delivered",
+  } as const
+  const key = crypto.randomUUID()
+  yield* Effect.flip(f.act({ ...action, writtenTermsProof: null }))
+  yield* f.act(action, key)
+  yield* f.act(action, key)
+  const doc = yield* db.query.documents.findFirst({ where: { linkedEntityId: tenancyId } })
+  const env = yield* db.query.esignEnvelopes.findFirst({ where: { documentId: doc?.id ?? "" } })
+  if (!env) return yield* Effect.die("Missing envelope")
+  const { id } = env
   const invites = yield* db.query.outboundMessages.findMany({
     where: { organisationId, template: "signing_invite" },
   })

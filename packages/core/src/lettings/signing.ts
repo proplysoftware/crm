@@ -1,10 +1,21 @@
 import { Effect } from "effect"
+import type { Recipient } from "@proply/contracts/accounting"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import type { Action, TenancySnapshot } from "@proply/contracts/lettings"
-import { and, Database, documents, eq, esignEnvelopes } from "@proply/db"
+import { and, Database, documents, eq, esignEnvelopes, lettingMoveIns, tenancies } from "@proply/db"
 import { envelopeCommand, envelopeFile, isEnvelopeCompleted } from "../accounting"
-import { liable } from "./people"
-import { blocked, corporate, people, type PropertyScope } from "./shared"
+import { londonDate } from "../appraisal/domain/dates"
+import { adult, liable } from "./people"
+import {
+  blocked,
+  corporate,
+  people,
+  type PropertyScope,
+  record,
+  link,
+  stringValue,
+  invalid,
+} from "./shared"
 
 export const agreements = Effect.fn("Lettings.agreements")(function* (
   t: TenancySnapshot,
@@ -128,14 +139,126 @@ export const verifySignatures = Effect.fn("Lettings.signatures")(function* (
       return yield* blocked(
         "Check all required signatures and party email addresses on the executed documents.",
       )
+    return londonDate(env.completedAt)
   })
   const tenants = t.parties.filter(liable).map((p) => p.partyId)
   const guarantors = t.parties.filter((p) => p.role === "guarantor").map((p) => p.partyId)
   const signers = corporate(t) && action.representativeId ? [action.representativeId] : tenants
-  yield* verify("tenancy_agreement_ast", action.agreementId, [
+  const signedOn = yield* verify("tenancy_agreement_ast", action.agreementId, [
     ...source.instruction.ownerPartyIds,
     ...signers,
   ])
   if (guarantors.length) yield* verify("guarantor_deed", action.deedId, guarantors)
   else if (action.deedId) return yield* blocked("Only attach a deed for a named guarantor.")
+  return signedOn
+})
+
+export const invite = Effect.fn("Lettings.invite")(function* (
+  actor: StaffActor,
+  t: TenancySnapshot,
+  source: PropertyScope,
+  action: Action<"inviteSignatures" | "voidInvitation">,
+  requestId: string,
+) {
+  const db = yield* Database
+  const rows = yield* agreements(t, true)
+  const branchId = t.branchId
+  const target = link("tenancy", t.id)
+  const update = db
+    .update(tenancies)
+    .set({ version: t.version + 1 })
+    .where(eq(tenancies.id, t.id))
+  if (action["_tag"] === "voidInvitation") {
+    const { envelopeId, reason } = action
+    if (!rows.some((r) => r.envelope.id === envelopeId))
+      return yield* invalid("Choose a signing invitation for this tenancy.")
+    yield* envelopeCommand(actor, {
+      action: "void",
+      branchId,
+      envelopeId,
+      reason,
+      idempotencyKey: "void:" + requestId,
+    })
+    yield* update.pipe(Effect.orDie)
+    return yield* record(actor, branchId, target, "tenancy.invitation.voided", envelopeId)
+  }
+  const { category, pdf, representativeId, writtenTermsProof } = action
+  if (
+    rows.some(
+      (r) =>
+        r.document.category === category &&
+        ["created", "in_progress", "completed"].includes(r.envelope.status),
+    )
+  )
+    return yield* blocked("This tenancy already has a live or completed document of that kind.")
+  const deed = category === "guarantor_deed"
+  if (!deed && !corporate(t) && !writtenTermsProof)
+    return yield* blocked("Confirm written information was provided before inviting signatures.")
+  const signers: Recipient[] = []
+  const add = Effect.fn(function* (ids: readonly string[], role: Recipient["role"]) {
+    if (!ids.length) return yield* invalid("Add all required signing parties first.")
+    for (const p of yield* people(actor, ids)) {
+      if (!p.email) return yield* blocked("Add a contact email for " + p.displayName + ".")
+      if (!signers.some((s) => s.role === role && s.email.toLowerCase() === p.email?.toLowerCase()))
+        signers.push({ name: p.displayName, email: p.email, role, signOrder: 1 })
+    }
+  })
+  if (deed) {
+    yield* add(
+      t.parties.filter((p) => p.role === "guarantor").map((p) => p.partyId),
+      "guarantor",
+    )
+  } else {
+    yield* add(
+      t.parties.filter(liable).map((p) => p.partyId),
+      "tenant",
+    )
+    if (corporate(t)) {
+      if (
+        !representativeId ||
+        !t.parties.some(
+          (p) =>
+            p.partyId === representativeId &&
+            p.role === "permitted_occupier" &&
+            adult(p, t.startDate),
+        )
+      )
+        return yield* invalid("Select the authorised company representative.")
+      yield* add([representativeId], "tenant")
+    }
+    yield* add(source.instruction.ownerPartyIds, "landlord")
+  }
+  const { id } = yield* envelopeCommand(actor, {
+    action: "create",
+    branchId,
+    idempotencyKey: "create:" + requestId,
+    draft: {
+      category,
+      linkedEntityId: t.id,
+      pdf,
+      signers,
+      routingMode: "parallel",
+      title: (deed ? "Guarantor deed " : "Tenancy agreement ") + t.reference,
+    },
+  })
+  yield* envelopeCommand(actor, {
+    action: "send",
+    branchId,
+    envelopeId: id,
+    idempotencyKey: "send:" + requestId,
+  })
+  if (!deed)
+    yield* db
+      .update(lettingMoveIns)
+      .set({ writtenTermsProof, representativeId })
+      .where(eq(lettingMoveIns.tenancyId, t.id))
+      .pipe(Effect.orDie)
+  yield* update.pipe(Effect.orDie)
+  return yield* record(
+    actor,
+    branchId,
+    target,
+    "tenancy.signing.requested",
+    stringValue({ category, envelopeId: id, signers: signers.length }),
+  )
 })
