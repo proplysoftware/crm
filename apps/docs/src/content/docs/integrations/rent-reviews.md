@@ -11,6 +11,8 @@ Save a proposal and request approval. Each owner gets a separate decision link. 
 
 Check the draft against the [current government form](https://www.gov.uk/government/collections/assured-tenancy-forms). Sign, download the signed copy and deliver it to each tenant by the approved method. **Record service** saves the actual dispatch time, individual receipts and evidence. A portal invitation does not serve the notice. A manager can record evidence of written responses or use the private links. Store the agreement, condition reports and other supporting material with the tribunal referral PDF for the staff evidence pack.
 
+A replacement notice always needs a new signature, service date and proof. For a fully managed tenancy, the desk can carry forward unanimous approval of the same proposed rent before the original effective date. It requests fresh approval if the tenancy or instruction changes, the review carries a separate fee, the defect concerns a party or address, or the rent has been challenged or renegotiated.
+
 The release includes an England and Wales holiday calendar through 2029. Review the published form and holiday dates before continuing beyond the covered period. Treat dates shown during drafting as a preview. The service check uses actual dispatch.
 
 ## Staff API

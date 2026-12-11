@@ -50,9 +50,16 @@ export const noOtherReview = Effect.fn("RentIncrease.noOtherReview")(function* (
   if (rows.length) return yield* duplicate()
 })
 
+export const occupiedOn = (
+  party: Pick<typeof tenancyParties.$inferSelect, "movedInDate" | "movedOutDate">,
+  date: string,
+) =>
+  (!party.movedInDate || party.movedInDate <= date) &&
+  (!party.movedOutDate || party.movedOutDate >= date)
+
 export const sourceFor = Effect.fn("RentIncrease.sourceFor")(function* (
   t: typeof tenancies.$inferSelect,
-  setup?: RentReviewSetup,
+  { setup, occupiedAt }: { setup?: RentReviewSetup; occupiedAt?: string | undefined } = {},
 ) {
   const db = yield* Database
   const today = londonDate(yield* now)
@@ -150,10 +157,7 @@ export const sourceFor = Effect.fn("RentIncrease.sourceFor")(function* (
     )
     .pipe(Effect.orDie)
   const tenantIds = links
-    .filter(
-      (l) =>
-        (!l.movedInDate || l.movedInDate <= today) && (!l.movedOutDate || l.movedOutDate > today),
-    )
+    .filter((l) => occupiedOn(l, occupiedAt && occupiedAt < today ? occupiedAt : today))
     .map((l) => l.partyId)
     .toSorted()
   const ids = [...tenantIds, ...instruction.ownerPartyIds]
@@ -222,7 +226,7 @@ export const configureReview = (actor: StaffActor, input: RentReviewSetup) =>
       if (!isManager(actor)) return yield* forbidden()
       const t = yield* lockTenancy(actor.organisationId, actor.branchIds, input.tenancyId)
       yield* noOtherReview(t.id)
-      const source = yield* sourceFor(t, input)
+      const source = yield* sourceFor(t, { setup: input })
       const db = yield* Database
       const nextReview = addLondonDays(anniversary(source), -REVIEW.triggerDays)
       const values = {

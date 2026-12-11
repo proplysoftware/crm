@@ -14,6 +14,7 @@ import {
 import {
   and,
   gt,
+  gte,
   or,
   lte,
   Database,
@@ -197,7 +198,7 @@ export const listReviews = Effect.fn("RentIncrease.list")(function* (
         ),
         inArray(tenancyParties.role, ["lead_tenant", "tenant"]),
         or(isNull(tenancyParties.movedInDate), lte(tenancyParties.movedInDate, today)),
-        or(isNull(tenancyParties.movedOutDate), gt(tenancyParties.movedOutDate, today)),
+        or(isNull(tenancyParties.movedOutDate), gte(tenancyParties.movedOutDate, today)),
       ),
     )
     .pipe(Effect.orDie)

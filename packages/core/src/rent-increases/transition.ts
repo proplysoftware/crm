@@ -153,6 +153,7 @@ export interface Transition {
   state: ReviewState
   at: Date
   action: InternalAction
+  unchangedInstruction?: boolean
   partyId?: string
   evidenceId?: string
 }
@@ -486,6 +487,30 @@ export const transition = Effect.fn("RentIncrease.transition")(function* (input:
       }
       const error = proposalError(source, proposal, at)
       if (error) return yield* error
+      if (
+        input.unchangedInstruction &&
+        source.ownersVerified &&
+        source.serviceLevel === "fully_managed" &&
+        source.reviewFeePence === 0n &&
+        state.approvedAt &&
+        source.owners.length === state.approvedBy.length &&
+        source.owners.every((owner) => state.approvedBy.includes(owner.id)) &&
+        state.defect !== "DEFECTIVE_PARTY_OR_ADDRESS" &&
+        !state.referral &&
+        state.outcome?.basis !== "negotiated_lower" &&
+        p.effectiveDate > today
+      )
+        return step(
+          {
+            ...initial,
+            proposal,
+            approvedAt: state.approvedAt,
+            approvedBy: state.approvedBy,
+            status: "NoticeReady",
+          },
+          "proposed",
+          "notice_ready",
+        )
       return step({ ...initial, proposal, status: "DraftProposed" }, "review_due", "proposed")
     }
   }

@@ -245,7 +245,13 @@ export const changeLocked = Effect.fn("RentIncrease.changeLocked")(function* (
   if (applied || clone) yield* noOtherReview(t.id)
   const exit =
     action.type === "cancel-tenancy" || action.type === "invalidate" || action.type === "withdraw"
-  const source = exit || applied ? original : yield* sourceFor(t)
+  const occupiedAt =
+    action.type === "apply"
+      ? old.state.outcome?.effectiveDate
+      : action.type === "expire"
+        ? old.state.proposal?.effectiveDate
+        : undefined
+  const source = exit || applied ? original : yield* sourceFor(t, { occupiedAt })
   if (!clone && !isDeepStrictEqual(matchingFacts(source), matchingFacts(original)))
     return yield* stale()
   if (clone) {
@@ -259,6 +265,7 @@ export const changeLocked = Effect.fn("RentIncrease.changeLocked")(function* (
   const { state, events } = yield* transition({
     source,
     state: old.state,
+    unchangedInstruction: clone && isDeepStrictEqual(source, original),
     action,
     at,
     partyId,
@@ -350,7 +357,6 @@ export const syncRentReviewLifecycle = (actor: StaffActor, input: RentReviewLife
       )
         return yield* forbidden()
       const t = yield* lockTenancy(input.organisationId, [input.branchId], input.tenancyId)
-      if (t.version < input.version) return yield* stale()
       const db = yield* Database
       const row = yield* db.query.rentIncreaseSettings
         .findFirst({ where: { tenancyId: t.id, organisationId: t.organisationId } })
@@ -363,6 +369,7 @@ export const syncRentReviewLifecycle = (actor: StaffActor, input: RentReviewLife
         })
         .pipe(Effect.orDie)
       if (!latest) return
+      if (input.version !== t.version || input.vacateDate !== t.vacateDate) return yield* stale()
       const review = yield* readCase(latest.id, actor, true)
       const s = review.state
       const at = yield* now

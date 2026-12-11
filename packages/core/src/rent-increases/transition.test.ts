@@ -177,7 +177,38 @@ it("keeps the tribunal cap and hardship window separate from a written lower agr
   ).toBe("2026-12-01")
 })
 
-it("retires the signature and approval when replacing an invalid notice", () => {
+it("requires fresh approval when the instruction, fee or parties change", () => {
+  const served = ok({ ...ready, approvedAt: dispatch, approvedBy: ["landlord"] }, serve)
+  const state = ok(served, {
+    type: "invalidate",
+    reason: "Delivery failed",
+    defect: "EMAIL_BOUNCE_DEFECT_RISK",
+  })
+  const replace = (source: typeof terms, unchangedInstruction: boolean) =>
+    Effect.runSync(
+      transition({
+        source,
+        state,
+        at: review.updatedAt,
+        action: { type: "clone-reserve", plannedDispatchAt: dispatch, method: "first_class_post" },
+        unchangedInstruction,
+      }),
+    ).state
+  for (const draft of [
+    replace(terms, false),
+    replace({ ...terms, reviewFeePence: 1n }, true),
+    replace(
+      { ...terms, owners: terms.owners.map((owner) => ({ ...owner, id: "replacement-owner" })) },
+      true,
+    ),
+  ]) {
+    expect(draft.status).toBe("DraftProposed")
+    expect(draft.approvedAt).toBeNull()
+    expect(draft.approvedBy).toEqual([])
+  }
+})
+
+it("retires the signature and approval after an address defect", () => {
   const invalid = ok(ok(ready, serve), {
     type: "invalidate",
     reason: "Wrong address",

@@ -9,7 +9,16 @@ import {
   TenancyId,
   type ReviewAction,
 } from "@proply/contracts/rent-increases"
-import { Database, eq, instructions, tenancies, tenancyTerms, outboundMessages } from "@proply/db"
+import {
+  Database,
+  eq,
+  instructions,
+  tenancies,
+  tenancyParties,
+  tenancyTerms,
+  outboundMessages,
+} from "@proply/db"
+import { DAY_MS } from "../units"
 import { createCharge, getTenancyBalances, recordReceipt } from "../accounting"
 import { withBooks } from "../accounting/fixtures"
 import { dispatchQueuedMessages } from "../appraisal/services/messages"
@@ -37,13 +46,20 @@ const scenario = Layer.merge(ScenarioServices(), RentReviewBillingLive)
 
 describe.skipIf(!hasDatabase)("rent review transactions", () => {
   layer(scenario, { excludeTestServices: true })("workflow", (test) => {
-    for (const scenarioName of ["last day", "early departure", "old standing order", "full cycle"])
+    for (const scenarioName of [
+      "last day",
+      "retried last day",
+      "early departure",
+      "old standing order",
+      "replacement",
+      "full cycle",
+    ])
       test.effect(
         scenarioName + " with a signed notice, isolated evidence, replay and linked billing",
         () =>
           withBooks((b) =>
             Effect.gen(function* () {
-              const lastDay = scenarioName === "last day"
+              const lastDay = scenarioName === "last day" || scenarioName === "retried last day"
               const db = yield* Database
               const actor = b.actor
               const tenancyId = TenancyId.make(b.tenancyId)
@@ -147,7 +163,17 @@ describe.skipIf(!hasDatabase)("rent review transactions", () => {
                     status: "ending",
                     vacateDate,
                   } as const
+                  for (const stale of [
+                    { ...input, version: 1 },
+                    { ...input, vacateDate: "2026-12-29" },
+                  ]) {
+                    const failure = yield* Effect.flip(syncRentReviewLifecycle(actor, stale))
+                    assert.equal(failure.code, "STALE_REVIEW")
+                  }
+                  assert.equal((yield* getReview(actor, first.caseId)).status, "DraftProposed")
                   yield* syncRentReviewLifecycle(actor, input)
+                  yield* syncRentReviewLifecycle(actor, input)
+                  yield* db.update(tenancies).set({ version: 3 }).where(eq(tenancies.id, tenancyId))
                   yield* syncRentReviewLifecycle(actor, input)
                   const withdrawn = yield* getReview(actor, first.caseId)
                   assert.equal(withdrawn.status, "WithdrawnByLandlord")
@@ -203,37 +229,33 @@ describe.skipIf(!hasDatabase)("rent review transactions", () => {
                 const link = yield* reviewLink(actor, { caseId, partyId: b.owner, revoke: false })
                 if (!link) return yield* Effect.die("Expected owner link")
                 const msgId = "msg_" + caseId
-                yield* db
-                  .insert(outboundMessages)
-                  .values({
-                    id: msgId,
-                    organisationId: b.organisationId,
-                    channel: "email",
-                    toAddress: "example@example.test",
-                    template: "rent_review",
-                    relatedId: caseId,
-                    relatedEntity: "rent_increase",
-                    body: "Private invitation " + link.token,
-                  })
+                yield* db.insert(outboundMessages).values({
+                  id: msgId,
+                  organisationId: b.organisationId,
+                  channel: "email",
+                  toAddress: "example@example.test",
+                  template: "rent_review",
+                  relatedId: caseId,
+                  relatedEntity: "rent_increase",
+                  body: "Private invitation " + link.token,
+                })
                 yield* dispatchQueuedMessages()
                 assert.equal(
                   (yield* db.query.outboundMessages.findFirst({ where: { id: msgId } }))?.body,
                   "Private link removed",
                 )
                 const failedId = msgId + "_failed"
-                yield* db
-                  .insert(outboundMessages)
-                  .values({
-                    id: failedId,
-                    organisationId: b.organisationId,
-                    channel: "email",
-                    toAddress: "example@example.test",
-                    template: "rent_review",
-                    relatedId: caseId,
-                    relatedEntity: "rent_increase",
-                    body: "Invitation failed",
-                    status: "failed",
-                  })
+                yield* db.insert(outboundMessages).values({
+                  id: failedId,
+                  organisationId: b.organisationId,
+                  channel: "email",
+                  toAddress: "example@example.test",
+                  template: "rent_review",
+                  relatedId: caseId,
+                  relatedEntity: "rent_increase",
+                  body: "Invitation failed",
+                  status: "failed",
+                })
                 yield* processRequests()
                 yield* processRequests()
                 assert.equal(
@@ -247,18 +269,16 @@ describe.skipIf(!hasDatabase)("rent review transactions", () => {
                   1,
                 )
                 const cancelledId = msgId + "_queued"
-                yield* db
-                  .insert(outboundMessages)
-                  .values({
-                    id: cancelledId,
-                    organisationId: b.organisationId,
-                    channel: "email",
-                    toAddress: "example@example.test",
-                    template: "rent_review",
-                    relatedId: caseId,
-                    relatedEntity: "rent_increase",
-                    body: "Queued " + link.token,
-                  })
+                yield* db.insert(outboundMessages).values({
+                  id: cancelledId,
+                  organisationId: b.organisationId,
+                  channel: "email",
+                  toAddress: "example@example.test",
+                  template: "rent_review",
+                  relatedId: caseId,
+                  relatedEntity: "rent_increase",
+                  body: "Queued " + link.token,
+                })
                 const decision = {
                   token: link.token,
                   idempotencyKey: "approve",
@@ -313,8 +333,46 @@ describe.skipIf(!hasDatabase)("rent review transactions", () => {
                 }
                 const served = yield* getReview(actor, caseId)
                 assert.equal(served.documents.filter((d) => d.kind === "evidence").length, 1)
+                if (scenarioName === "replacement") {
+                  result = yield* run({
+                    type: "invalidate",
+                    defect: "SHORT_NOTICE_PERIOD",
+                    reason: "First delivery missed",
+                  })
+                  const clone = cmd({
+                    type: "clone-reserve",
+                    method: "hand_delivery",
+                    plannedDispatchAt: "2027-01-25T10:00:00Z",
+                  })
+                  const fresh = yield* changeReview(actor, clone)
+                  assert.deepEqual(yield* changeReview(actor, clone), fresh)
+                  assert.notEqual(fresh.caseId, caseId)
+                  const replaced = yield* getReview(actor, fresh.caseId)
+                  assert.equal(replaced.status, "NoticeReady")
+                  assert.deepEqual(replaced.state.approvedBy, [b.owner])
+                  assert.equal(replaced.state.approvedAt, served.state.approvedAt)
+                  assert.isAbove(
+                    replaced.state.proposal?.effectiveDate?.localeCompare(effectiveDate) ?? 0,
+                    0,
+                  )
+                  assert.isNull(replaced.state.formHash)
+                  assert.isNull(replaced.state.service)
+                  assert.isTrue(replaced.documents.some((d) => d.kind === "form_4a"))
+                  assert.isFalse(replaced.documents.some((d) => d.kind === "signed_form_4a"))
+                  assert.isTrue(
+                    (yield* getReview(actor, caseId)).documents.some(
+                      (d) => d.id === signed.id && d.voided,
+                    ),
+                  )
+                  return
+                }
                 const tenant = yield* reviewLink(actor, { caseId, partyId: b.lead, revoke: false })
                 if (!tenant) return yield* Effect.die("Expected tenant link")
+                if (lastDay)
+                  yield* db
+                    .update(tenancyParties)
+                    .set({ movedOutDate: effectiveDate })
+                    .where(eq(tenancyParties.tenancyId, tenancyId))
                 const view = yield* portalReview(tenant.token)
                 assert.isNull(view.projection)
                 assert.equal(view.comparables.length, 0)
@@ -332,6 +390,20 @@ describe.skipIf(!hasDatabase)("rent review transactions", () => {
                 yield* reviewLink(actor, { caseId, partyId: b.lead, revoke: true })
                 assert.equal((yield* Effect.flip(portalReview(tenant.token))).status, 410)
                 time = Date.parse(effectiveDate + "T10:00:00Z")
+                if (lastDay) {
+                  const candidate = (yield* listReviews(actor, { tenancyId })).candidates[0]
+                  assert.equal(candidate?.tenants[0]?.id, b.lead)
+                  const invite = yield* reviewLink(actor, {
+                    caseId,
+                    partyId: b.lead,
+                    revoke: false,
+                  })
+                  if (!invite) return yield* Effect.die("Expected final day link")
+                  assert.equal((yield* portalReview(invite.token)).status, "NoticeServed")
+                  time += DAY_MS
+                  assert.equal((yield* Effect.flip(portalReview(invite.token))).status, 410)
+                  time -= DAY_MS
+                }
                 yield* uncontestedExpirySweep()
                 const scheduled = yield* getReview(actor, caseId)
                 assert.equal(scheduled.state.status, "ScheduledForEffectiveDate")
@@ -395,6 +467,7 @@ describe.skipIf(!hasDatabase)("rent review transactions", () => {
                 assert.equal(failed.code, "BILLING_UNAVAILABLE")
                 assert.equal((yield* getReview(actor, caseId)).revisions.length, 0)
                 assert.equal((yield* balances()).tenantPence, 100001n)
+                if (scenarioName === "retried last day") time += DAY_MS
                 result = yield* changeReview(actor, apply)
                 assert.deepEqual(yield* changeReview(actor, apply), result)
                 yield* processRequests()
