@@ -4,9 +4,11 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./accounting": "./src/accounting/index.ts",
     ".": "./src/index.ts",
     "./events": "./src/events.ts",
     "./sales": "./src/sales/index.ts",
+    "./lettings": "./src/lettings/index.ts",
     "./appraisal": "./src/appraisal/index.ts"
   },
   "scripts": {

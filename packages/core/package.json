@@ -4,10 +4,12 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./accounting": "./src/accounting/index.ts",
     ".": "./src/index.ts",
     "./policies": "./src/policies.ts",
     "./realtime": "./src/realtime.ts",
     "./sales": "./src/sales/index.ts",
+    "./lettings": "./src/lettings/index.ts",
     "./appraisal": "./src/appraisal/index.ts",
     "./appraisal/services/*": "./src/appraisal/services/*.ts",
     "./platform": "./src/platform/index.ts",
@@ -21,13 +23,16 @@
   "dependencies": {
     "@proply/contracts": "workspace:*",
     "@proply/db": "workspace:*",
+    "@proply/storage": "workspace:*",
     "effect": "^4.1.4",
+    "nodemailer": "^10.6.6",
     "pdf-lib": "1.17.1"
   },
   "devDependencies": {
     "@effect/vitest": "4.1.4",
     "@proply/typescript-config": "workspace:*",
     "@types/node": "^22",
+    "@types/nodemailer": "^8.0.2",
     "typescript": "^5",
     "vitest": "^4.1.12"
   }

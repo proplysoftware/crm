@@ -204,6 +204,8 @@ export const TASK_KIND_LABELS: Record<TaskKind, string> = {
   approval_request: "Approval request",
   promise: "Promise to owner",
   sales_follow_up: "Sales follow-up",
+  accounts_review: "Review accounts",
+  complaint_review: "Review complaint",
   verification_chase: "Chase owner check",
 }
 

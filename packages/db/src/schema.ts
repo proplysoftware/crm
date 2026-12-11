@@ -20,3 +20,5 @@ export * from "./auth-schema"
 export * from "./appraisal-schema"
 
 export * from "./sales-schema"
+export * from "./tenancy-schema"
+export * from "./accounting-schema"
