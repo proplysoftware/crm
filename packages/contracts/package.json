@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./events": "./src/events.ts",
+    "./lettings": "./src/lettings/index.ts",
     "./appraisal": "./src/appraisal/index.ts"
   },
   "scripts": {
