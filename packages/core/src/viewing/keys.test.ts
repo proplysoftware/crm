@@ -32,15 +32,13 @@ describe.skipIf(!hasDatabase)("shared key custody", () => {
           const maintenance = { ...scope, workOrderId: "w", contractorId: "c" }
           const decant = { ...scope, decantId: "d", holderPartyId: property.ownerPartyId }
           const actor = org.actor
-          yield* db
-            .insert(keySets)
-            .values({
-              id: scope.keySetId,
-              organisationId: org.organisationId,
-              branchId: scope.branchId,
-              propertyId: scope.propertyId,
-              tag: "K1",
-            })
+          yield* db.insert(keySets).values({
+            id: scope.keySetId,
+            organisationId: org.organisationId,
+            branchId: scope.branchId,
+            propertyId: scope.propertyId,
+            tag: "K1",
+          })
           yield* Effect.gen(function* () {
             assert.isTrue(yield* keySetAvailable(actor, scope))
             assert.equal(
