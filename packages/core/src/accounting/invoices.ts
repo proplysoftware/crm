@@ -160,12 +160,12 @@ export const feeLines = (net: bigint, vat: bigint, landlord: string | undefined)
     credit("agency_commission", net),
     credit("vat_control", vat),
   ])
+const days = (a: string, b: string) => BigInt((Date.parse(b) - Date.parse(a)) / DAY_MS)
 const prorate = (from: string, through: string, annual: ReturnType<typeof annualRent>) => {
   let numerator = 0n
   let denominator = annual.denominator
   let start = from
   const end = addLondonDays(through, 1)
-  const days = (a: string, b: string) => BigInt((Date.parse(b) - Date.parse(a)) / DAY_MS)
   while (start < end) {
     const year = Number(start.slice(0, 4))
     const next = String(year + 1) + "-01-01"

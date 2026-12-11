@@ -213,7 +213,11 @@ export const listStatementItems = (actor: StaffActor, input: PropertyInput) =>
           amountPence: move.amountPence,
           vatPence: move.vatPence,
           date: move.date,
-          paid: bill?.status === "paid",
+          paid:
+            bill?.status === "paid" ||
+            (move.kind === "contractor" &&
+              bill?.status === "part_paid" &&
+              bill.totalPence - bill.balancePence === move.amountPence),
           contractorId: bill?.contractorId ?? null,
           pairedDemandId: demand?.id ?? null,
           pairedDemandTotalPence: demand?.totalPence ?? null,
