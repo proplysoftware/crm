@@ -110,6 +110,16 @@ export const Receipt = Schema.Struct({
   allocations: opt(Splits),
 })
 export type Receipt = typeof Receipt.Type
+export const PropertyReceipt = Schema.Struct({
+  ...Request,
+  propertyId: Name,
+  tenancyId: Schema.Null,
+  kind: Schema.Literal("landlord_receipt"),
+  reference: Name.check(Schema.isPattern(/^TOP-.+/)),
+  amountPence: Positive,
+  paymentDate: Day,
+})
+export const PostedReceipt = Schema.Union([Receipt, PropertyReceipt])
 export const Allocate = Schema.Struct({
   ...Request,
   paymentId: Name,
