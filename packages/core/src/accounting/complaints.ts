@@ -30,6 +30,7 @@ import {
   id,
   locked,
   missing,
+  propertyLock,
   once,
   scope,
   today,
@@ -308,7 +309,8 @@ const change = Effect.fn(function* (
       break
     case "remedial_work":
       if (row.status === "ombudsman_referred" || !row.linkedEntityId)
-        return yield* fail("A property or case link is required for remedial work.")
+        return yield* fail("Link the complaint to a property before requesting remedial work.")
+      yield* propertyLock(ctx, row.linkedEntityId)
       detail = cmd.detail
       break
   }

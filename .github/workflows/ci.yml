@@ -54,6 +54,7 @@ jobs:
         run: |
           pnpm db:migrate
           pnpm --filter @proply/core test --no-file-parallelism
+          pnpm --filter @proply/api exec tsx --test src/accounting.test.ts
 
       - name: Build
         run: pnpm build

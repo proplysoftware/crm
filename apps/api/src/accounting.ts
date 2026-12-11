@@ -1,5 +1,5 @@
 import { Effect, Layer, Schema } from "effect"
-import { HttpRouter, HttpServerResponse } from "effect/http"
+import { HttpMiddleware, HttpRouter, HttpServerResponse } from "effect/http"
 import type { HttpServerRequest } from "effect/http"
 import { RpcServer } from "effect/rpc"
 import {
@@ -101,6 +101,7 @@ const requestFor = (
             ),
       ),
     ),
+    HttpMiddleware.withLoggerDisabled,
   )
 export const SigningRoutes = HttpRouter.use((router) =>
   Effect.gen(function* () {

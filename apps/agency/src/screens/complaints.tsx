@@ -141,6 +141,7 @@ export function ComplaintsScreen({
           required={false}
           defaultValue={record?.linkedEntityId ?? ""}
         />
+        <p className="text-xs text-muted-foreground">For remedial work, link the property ID.</p>
         <NoteField label="Summary" name="summary" />
       </ActionForm>
     </ActionPanel>
@@ -465,7 +466,11 @@ export function ComplaintsScreen({
                           success="Request logged"
                           onSubmit={post("remedial_work")}
                         >
-                          <NoteField name="detail" label="Work requested" />
+                          <p className="text-xs text-muted-foreground">
+                            Use a property ID. The agency pays for this work. Maintenance reviews
+                            the request before dispatch.
+                          </p>
+                          <NoteField name="detail" label="Internal repair scope" />
                         </ActionForm>
                       </ActionPanel>
                     )}

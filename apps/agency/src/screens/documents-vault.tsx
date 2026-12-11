@@ -38,6 +38,7 @@ export function DocumentsVaultScreen({ branchId: initial }: { branchId?: string 
   const { view, branchId, branches, select, status, save } = useDesk("document", initial, (id) =>
     accounts((c) => c.EnvelopeList({ branchId: id })),
   )
+  const [category, setCategory] = useState<typeof DocumentCategory.Type>("general")
   const [count, setCount] = useState(1)
   const [query, setQuery] = useState("")
   const send = (value: unknown) => {
@@ -119,12 +120,20 @@ export function DocumentsVaultScreen({ branchId: initial }: { branchId?: string 
                   options={options(DocumentCategory.literals)}
                   name="category"
                   label="Document type"
+                  selected={category}
+                  onSelect={setCategory}
                 />
                 <TextField
                   name="link"
                   label="Linked record ID"
                   placeholder="Tenancy, instruction or case ID"
                 />
+                {category === "landlord_works_authority" && (
+                  <p className="col-span-full text-xs text-muted-foreground">
+                    Link the maintenance issue or pending quote ID. Use the landlord email on file.
+                    A manager must review the signed amount before authorising work.
+                  </p>
+                )}
                 <ChoiceField options={options(Routing.literals)} name="mode" label="Routing" />
                 <p className="text-xs text-muted-foreground">
                   Parallel sends to everyone together. Sequential sends in order, with the same
