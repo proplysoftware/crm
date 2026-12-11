@@ -36,43 +36,39 @@ const scenario = Effect.fn("Viewings.fixture")(function* (org: TestOrganisation)
   const applicantPartyId = "app_" + organisationId,
     tenant = "tenant_" + organisationId,
     keySetId = "ks_" + organisationId
-  yield* db
-    .insert(parties)
-    .values(
-      [applicantPartyId, tenant].map((id) => ({
-        id,
-        kind: "person",
-        displayName: id,
-        email: id + "@example.test",
-        organisationId,
-      })),
-    )
+  yield* db.insert(parties).values(
+    [applicantPartyId, tenant].map((id) => ({
+      id,
+      kind: "person",
+      displayName: id,
+      email: id + "@example.test",
+      organisationId,
+    })),
+  )
   const scope = { organisationId, branchId, propertyId: priced.propertyId }
   yield* db.insert(keySets).values({ ...scope, id: keySetId, tag: "K100" })
   const tenancyId = "ten_" + organisationId
   const occupy = Effect.gen(function* () {
-    yield* db
-      .insert(tenancies)
-      .values({
-        ...scope,
-        id: tenancyId,
-        reference: tenancyId,
-        instructionId: letting.instructionId,
-        listingId: letting.id,
-        landlordPartyId: priced.ownerPartyId,
-        leadTenantId: tenant,
-        tenancyType: "assured_periodic",
-        status: "active",
-        startDate: "2025-01-01",
-        firstRentDueDate: "2025-01-01",
-        originalTermStartDate: "2025-01-01",
-        rentPence: 100001n,
-        rentFrequencyUnit: "weekly",
-        rentFrequencyCount: 4,
-        depositPence: 0n,
-        depositHeldBy: "agent",
-        serviceLevel: "fully_managed",
-      })
+    yield* db.insert(tenancies).values({
+      ...scope,
+      id: tenancyId,
+      reference: tenancyId,
+      instructionId: letting.instructionId,
+      listingId: letting.id,
+      landlordPartyId: priced.ownerPartyId,
+      leadTenantId: tenant,
+      tenancyType: "assured_periodic",
+      status: "active",
+      startDate: "2025-01-01",
+      firstRentDueDate: "2025-01-01",
+      originalTermStartDate: "2025-01-01",
+      rentPence: 100001n,
+      rentFrequencyUnit: "weekly",
+      rentFrequencyCount: 4,
+      depositPence: 0n,
+      depositHeldBy: "agent",
+      serviceLevel: "fully_managed",
+    })
     yield* db
       .insert(tenancyParties)
       .values({ tenancyId, partyId: tenant, role: "lead_tenant", dateOfBirth: "1990-01-01" })

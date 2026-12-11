@@ -386,39 +386,33 @@ describe.skipIf(!hasDatabase)("repair journeys", () => {
               endAt: new Date(at + 2 * HOUR_MS),
               status: "confirmed",
             }
-            yield* db
-              .insert(diaryEvents)
-              .values({
-                ...slot,
-                id: source.diaryEventId,
-                assignedUserId: actor.userId,
-                keySetId,
-                kind: "viewing",
-                busy: true,
-              })
-            yield* db
-              .insert(viewingSiteVisits)
-              .values({
-                id: source.diaryEventId,
-                listingId: listing.id,
-                viewingMode: "accompanied",
-                access: {},
-              })
-            yield* db
-              .insert(viewings)
-              .values({
-                ...slot,
-                id: source.viewingId,
-                diaryEventId: source.diaryEventId,
-                listingId: listing.id,
-                listingKind: "sales",
-                applicantPartyId: ownerPartyId,
-                source: "manual",
-                listingStatusAtBooking: "available",
-                provisional: false,
-                notifyApplicant: false,
-                notifyPropertyOwner: false,
-              })
+            yield* db.insert(diaryEvents).values({
+              ...slot,
+              id: source.diaryEventId,
+              assignedUserId: actor.userId,
+              keySetId,
+              kind: "viewing",
+              busy: true,
+            })
+            yield* db.insert(viewingSiteVisits).values({
+              id: source.diaryEventId,
+              listingId: listing.id,
+              viewingMode: "accompanied",
+              access: {},
+            })
+            yield* db.insert(viewings).values({
+              ...slot,
+              id: source.viewingId,
+              diaryEventId: source.diaryEventId,
+              listingId: listing.id,
+              listingKind: "sales",
+              applicantPartyId: ownerPartyId,
+              source: "manual",
+              listingStatusAtBooking: "available",
+              provisional: false,
+              notifyApplicant: false,
+              notifyPropertyOwner: false,
+            })
             const book = () =>
               change(id, 2, {
                 _tag: "book",
