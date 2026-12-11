@@ -34,6 +34,8 @@ export const RentCandidate = Schema.Struct({
   address: Schema.String,
   tenants: Schema.Array(Schema.Struct({ id: Identifier, name: Text })),
   configured: Schema.Boolean,
+  anchor: CalendarDate,
+  lastIncrease: Schema.NullOr(CalendarDate),
   nextReview: Schema.NullOr(CalendarDate),
 })
 export const ReviewList = Schema.Struct({

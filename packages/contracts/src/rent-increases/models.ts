@@ -2,33 +2,24 @@ import { Schema } from "effect"
 
 import { LettingsServiceLevel, LongText, Postcode, RentFrequency } from "../appraisal"
 
+import { Amount as IntervalPence, Day, Id } from "../lettings"
+
 export const RENT_LIMITS = {
   parties: 12,
   comparables: 20,
-  idLength: 128,
   textLength: 200,
   evidenceBytes: 4 * 1024 * 1024,
-  maxPence: 1_000_000_000n,
   maxBps: 10_000,
 } as const
 
-export const CalendarDate = Schema.String.check(
-  Schema.isPattern(/^[12]\d{3}-\d{2}-\d{2}$/),
-  Schema.makeFilter((date) => {
-    const parsed = new Date(date)
-    return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date
-  }),
-)
+export const CalendarDate = Day
 export const Instant = Schema.String.check(
   Schema.isPattern(/^[12]\d{3}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{3})?Z$/),
   Schema.makeFilter(
     (value) => Schema.is(CalendarDate)(value.slice(0, 10)) && Number.isFinite(Date.parse(value)),
   ),
 )
-export const Identifier = Schema.NonEmptyString.check(
-  Schema.isMaxLength(RENT_LIMITS.idLength),
-  Schema.isPattern(/^[a-zA-Z0-9_-]+$/),
-)
+export const Identifier = Id
 export const TenancyId = Identifier.pipe(Schema.brand("RentReviewTenancyId"))
 export type TenancyId = typeof TenancyId.Type
 export const Text = Schema.NonEmptyString.check(
@@ -36,9 +27,7 @@ export const Text = Schema.NonEmptyString.check(
   Schema.isMaxLength(RENT_LIMITS.textLength),
   Schema.isPattern(/^[^\p{Cc}]+$/u),
 )
-export const Amount = Schema.BigIntFromString.check(
-  Schema.isBetweenBigInt({ minimum: 0n, maximum: RENT_LIMITS.maxPence }),
-)
+export const Amount = IntervalPence
 export const Rent = Amount.check(Schema.isGreaterThanBigInt(0n))
 const bps = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: RENT_LIMITS.maxBps }))
 export const Version = Schema.Int.check(Schema.isGreaterThan(0))
@@ -145,6 +134,7 @@ export const RentReviewSource = Schema.Struct({
   ]),
   paymentReference: Text,
   feeBps: bps,
+  vatInclusive: Schema.Boolean,
   fixedFeePence: Schema.NullOr(Amount),
   vatBps: bps,
   nrlWithholding: Schema.Boolean,
