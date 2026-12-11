@@ -24,3 +24,4 @@ export * from "./tenancy-schema"
 export * from "./compliance-schema"
 
 export * from "./decant-schema"
+export * from "./viewing-schema"

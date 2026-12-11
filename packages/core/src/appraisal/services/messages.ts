@@ -38,6 +38,7 @@ export const verificationWebhookUrl = (links: PublicLinks, provider: string) =>
   `${links.apiUrl}${PUBLIC_LINKS.verificationWebhookPath}/${provider}`
 
 export type MessageTemplate =
+  | "viewing_update"
   | "proposal_published"
   | "pack_reminder"
   | "verification_link"
