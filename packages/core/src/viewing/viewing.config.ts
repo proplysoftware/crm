@@ -22,4 +22,5 @@ export const VIEWING_CONFIG = {
   },
   bps: 10000,
   batch: 100,
+  tenancyKeyReviewMs: 365 * DAY_MS,
 } as const
