@@ -3,6 +3,7 @@ import { DAY_MS, HOUR_MS, MINUTE_MS } from "../units"
 
 export const VIEWING_CONFIG = {
   ...VIEWING_LIMITS,
+  lockbox: { keyBytes: 32, nonceBytes: 12, tagBytes: 16 },
   publicTokenTtlMs: 14 * DAY_MS,
   correctionGraceMs: 30 * MINUTE_MS,
   noShowTaskMs: DAY_MS,

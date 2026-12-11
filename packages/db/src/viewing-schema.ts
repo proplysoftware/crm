@@ -56,6 +56,16 @@ export const keySets = pgTable(
   ],
 )
 
+export const viewingLockboxes = pgTable("viewing_lockboxes", {
+  listingId: text("listing_id")
+    .primaryKey()
+    .references(() => listings.id, { onDelete: "cascade" }),
+  organisationId: org(),
+  branchId: branch(),
+  propertyId: property(),
+  sealedCode: text("sealed_code").notNull(),
+})
+
 export const viewingDefaults = pgTable("viewing_defaults", {
   listingId: listing().primaryKey(),
   access: jsonb("access").notNull(),

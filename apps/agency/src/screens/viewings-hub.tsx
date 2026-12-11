@@ -413,6 +413,9 @@ export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: 
                   <Button size="sm" variant="outline" onClick={() => open("defaults")}>
                     Set access defaults
                   </Button>
+                  <Button size="sm" variant="outline" onClick={() => open("lockbox")}>
+                    {titles.lockbox}
+                  </Button>
                   <Button size="sm" variant="outline" onClick={() => open("register")}>
                     <KeyRoundIcon />
                     Register keys
@@ -685,6 +688,7 @@ export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: 
                 )}
                 {v.status === "confirmed" && (
                   <>
+                    {v.access.accessMethod === "lockbox" && action("reveal")}
                     {action("attend", true)}
                     {action("missed")}
                   </>

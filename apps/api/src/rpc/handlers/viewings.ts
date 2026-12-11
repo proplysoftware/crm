@@ -25,6 +25,8 @@ export const viewingHandlers = {
   ViewingShareFeedbackWithOwner: (i) => withActor((a) => V.shareFeedback(a, i)),
   ViewingConvertToOffer: (i) => withActor((a) => V.convertToOffer(a, i)),
   ViewingSetDefaults: (i) => withActor((a) => V.setDefaults(a, i)),
+  ViewingSetLockbox: (i) => withActor((a) => V.setLockbox(a, i)),
+  ViewingRevealLockbox: (i) => withActor((a) => V.revealLockbox(a, i)),
   ViewingRegisterKey: (i) => withActor((a) => V.registerKey(a, i)),
   ViewingCheckout: (i) => withActor((a) => V.custody(a, i, "checkout")),
   ViewingCheckin: (i) => withActor((a) => V.custody(a, i, "checkin")),

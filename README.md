@@ -20,6 +20,8 @@ pnpm db:migrate
 pnpm dev
 ```
 
+For optional viewing lockbox storage, set `VIEWING_LOCKBOX_KEY` in the root `.env` to a separate value from `openssl rand -base64 32`. Keep this key with your deployment secrets. Losing it makes stored codes unreadable.
+
 ## License
 
 Licensed under the **Elastic License 2.0 (ELv2)** — see [LICENSE](./LICENSE).
