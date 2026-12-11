@@ -1,3 +1,4 @@
+import { ARREARS_JOBS } from "@proply/core/arrears"
 import { Cause, Effect, Exit, Fiber, Layer, Option, Schedule, Schema } from "effect"
 
 import { JOBS, WORKER } from "@proply/core/appraisal"
@@ -42,12 +43,15 @@ const withAdvisoryLock = <A, E, R>(name: string, effect: Effect.Effect<A, E, R>)
 const lastRunAt = new Map<string, number>()
 
 const tick = Effect.gen(function* () {
-  for (const job of APPRAISAL_JOBS) {
+  for (const job of [...APPRAISAL_JOBS, ...ARREARS_JOBS]) {
     const at = (yield* now).getTime()
     const last = lastRunAt.get(job.name)
     if (last !== undefined && at - last < job.intervalMs) continue
     lastRunAt.set(job.name, at)
-    yield* withAdvisoryLock(job.name, job.run).pipe(
+    yield* withAdvisoryLock<number, unknown, Effect.Services<typeof job.run>>(
+      job.name,
+      job.run,
+    ).pipe(
       Effect.tap((result) =>
         Option.isSome(result) && result.value > 0
           ? Effect.logInfo(`${job.name} processed ${result.value}`)

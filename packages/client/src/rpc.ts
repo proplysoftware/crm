@@ -9,10 +9,18 @@ import {
   WorkspaceSetupRpcs,
 } from "@proply/contracts/appraisal"
 
+import { ArrearsRpcs, ResidentRentRpcs } from "@proply/contracts/arrears"
+
 export type AgencyClient = RpcClient.FromGroup<typeof AgencyAppraisalRpcs, RpcClientError>
 export type SetupClient = RpcClient.FromGroup<typeof WorkspaceSetupRpcs, RpcClientError>
 export type PublicClient = RpcClient.FromGroup<typeof PublicAppraisalRpcs, RpcClientError>
 
+export type ArrearsClient = RpcClient.FromGroup<typeof ArrearsRpcs, RpcClientError>
+class Arrears extends Context.Service<Arrears, ArrearsClient>()("@proply/client/Arrears") {}
+export type ResidentRentClient = RpcClient.FromGroup<typeof ResidentRentRpcs, RpcClientError>
+class ResidentRent extends Context.Service<ResidentRent, ResidentRentClient>()(
+  "@proply/client/ResidentRent",
+) {}
 class Agency extends Context.Service<Agency, AgencyClient>()("@proply/client/Agency") {}
 class Setup extends Context.Service<Setup, SetupClient>()("@proply/client/Setup") {}
 class Public extends Context.Service<Public, PublicClient>()("@proply/client/Public") {}
@@ -25,12 +33,26 @@ const protocol = (url: string) =>
   )
 
 export interface RpcRunners {
+  readonly arrears: <A, E>(run: (client: ArrearsClient) => Effect.Effect<A, E>) => Promise<A>
+  readonly residentRent: <A, E>(
+    run: (client: ResidentRentClient) => Effect.Effect<A, E>,
+  ) => Promise<A>
   readonly agency: <A, E>(run: (client: AgencyClient) => Effect.Effect<A, E>) => Promise<A>
   readonly setup: <A, E>(run: (client: SetupClient) => Effect.Effect<A, E>) => Promise<A>
   readonly publicApi: <A, E>(run: (client: PublicClient) => Effect.Effect<A, E>) => Promise<A>
 }
 
 export const makeRpcRunners = (apiOrigin: string): RpcRunners => {
+  const arrearsRuntime = ManagedRuntime.make(
+    Layer.effect(Arrears, RpcClient.make(ArrearsRpcs)).pipe(
+      Layer.provide(protocol(apiOrigin + "/rpc/arrears")),
+    ),
+  )
+  const residentRentRuntime = ManagedRuntime.make(
+    Layer.effect(ResidentRent, RpcClient.make(ResidentRentRpcs)).pipe(
+      Layer.provide(protocol(apiOrigin + "/rpc/resident-rent")),
+    ),
+  )
   const agencyRuntime = ManagedRuntime.make(
     Layer.effect(Agency, RpcClient.make(AgencyAppraisalRpcs)).pipe(
       Layer.provide(protocol(`${apiOrigin}/rpc/agency`)),
@@ -47,6 +69,8 @@ export const makeRpcRunners = (apiOrigin: string): RpcRunners => {
     ),
   )
   return {
+    arrears: (run) => arrearsRuntime.runPromise(Effect.flatMap(Arrears, run)),
+    residentRent: (run) => residentRentRuntime.runPromise(Effect.flatMap(ResidentRent, run)),
     agency: (run) => agencyRuntime.runPromise(Effect.flatMap(Agency, run)),
     setup: (run) => setupRuntime.runPromise(Effect.flatMap(Setup, run)),
     publicApi: (run) => publicRuntime.runPromise(Effect.flatMap(Public, run)),
