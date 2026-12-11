@@ -1,6 +1,6 @@
 import { assert, describe, it, layer } from "@effect/vitest"
 import { Effect, Schema } from "effect"
-import { Forbidden, NotFound, OrganisationId } from "@proply/contracts/appraisal"
+import { BranchId, Forbidden, NotFound, OrganisationId } from "@proply/contracts/appraisal"
 import { Day, RentInterval, TenancySnapshot } from "@proply/contracts/lettings"
 import { Database, eq, parties, tenancies, tenancyParties } from "@proply/db"
 import { hasDatabase } from "../appraisal/services/test-fixtures"
@@ -105,6 +105,51 @@ describe.skipIf(!hasDatabase)("tenancy master", () => {
             assert.deepEqual(yield* listActiveOccupiers(org.actor, scope), [
               { tenancyId: id, partyIds: [lead] },
             ])
+            assert.deepEqual(
+              yield* listActiveOccupiers(org.actor, { ...scope, visitDate: "2026-01-30" }),
+              [],
+            )
+            yield* db
+              .update(tenancyParties)
+              .set({ movedInDate: "2030-04-10", movedOutDate: "2030-09-01" })
+              .where(eq(tenancyParties.partyId, lead))
+            const visit = { ...scope, visitDate: "2030-04-10" }
+            assert.deepEqual(yield* listActiveOccupiers(org.actor, visit), [
+              { tenancyId: id, partyIds: [lead] },
+            ])
+            assert.deepEqual(
+              yield* listActiveOccupiers(org.actor, { ...visit, visitDate: "2030-04-09" }),
+              [{ tenancyId: id, partyIds: [] }],
+            )
+            yield* db
+              .update(tenancies)
+              .set({ vacateDate: "2030-04-11" })
+              .where(eq(tenancies.id, id))
+            assert.deepEqual(
+              yield* listActiveOccupiers(org.actor, { ...visit, visitDate: "2030-04-12" }),
+              [],
+            )
+            const sale = BranchId.make("br_booking")
+            assert.instanceOf(
+              yield* Effect.flip(
+                listActiveOccupiers(
+                  { ...org.actor, branchIds: [sale] },
+                  { ...visit, branchId: sale },
+                ),
+              ),
+              Forbidden,
+            )
+            assert.deepEqual(
+              yield* listActiveOccupiers(
+                { ...org.actor, branchIds: [sale, ...org.actor.branchIds] },
+                { ...visit, branchId: sale },
+              ),
+              [{ tenancyId: id, partyIds: [lead] }],
+            )
+            assert.instanceOf(
+              yield* Effect.flip(listActiveOccupiers({ ...org.actor, role: "accounts" }, visit)),
+              Forbidden,
+            )
             assert.instanceOf(
               yield* Effect.flip(getTenancy({ ...org.actor, branchIds: [] }, id)),
               Forbidden,

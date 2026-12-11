@@ -4,8 +4,11 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./maintenance": "./src/maintenance/index.ts",
+    "./viewing": "./src/viewing/index.ts",
     "./accounting": "./src/accounting/index.ts",
     ".": "./src/index.ts",
+    "./compliance": "./src/compliance/index.ts",
     "./policies": "./src/policies.ts",
     "./realtime": "./src/realtime.ts",
     "./lettings": "./src/lettings/index.ts",

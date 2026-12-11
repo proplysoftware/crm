@@ -21,6 +21,7 @@ export const ConflictCode = Schema.Literals([
   "DUPLICATE_PARTY",
   "DUPLICATE_PROPERTY",
   "WORKSPACE_EXISTS",
+  "COMPLIANCE_CONFLICT",
 ])
 export type ConflictCode = typeof ConflictCode.Type
 

@@ -27,6 +27,11 @@ export type TaskQueue = typeof TaskQueue.Type
 
 export const QUEUE_KINDS = {
   follow_ups: [
+    "viewing_follow_up",
+    "viewing_no_show",
+    "viewing_access",
+    "key_security_incident",
+    "marketing_review",
     "proposal_follow_up",
     "proposal_unopened",
     "proposal_hot",
@@ -43,6 +48,13 @@ export const QUEUE_KINDS = {
   reapproach: ["reapproach"],
   rebook: ["rebook"],
   all_open: [
+    "maintenance_review",
+    "compliance",
+    "viewing_follow_up",
+    "viewing_no_show",
+    "viewing_access",
+    "key_security_incident",
+    "marketing_review",
     "proposal_follow_up",
     "proposal_unopened",
     "proposal_hot",

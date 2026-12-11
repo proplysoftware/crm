@@ -1,9 +1,25 @@
 import { Schema } from "effect"
 
-export const StaffRole = Schema.Literals(["admin", "manager", "negotiator", "valuer", "accounts"])
+export const StaffRole = Schema.Literals([
+  "admin",
+  "manager",
+  "negotiator",
+  "valuer",
+  "accounts",
+  "property_manager",
+])
 export type StaffRole = typeof StaffRole.Type
 
-export const StaffPermission = Schema.Literals(["nominated_officer", "approve_proposals"])
+export const StaffPermission = Schema.Literals([
+  "nominated_officer",
+  "approve_proposals",
+  "read:viewings",
+  "write:viewings",
+  "read:diary",
+  "write:keys",
+  "write:sales_offers",
+  "write:lettings_offers",
+])
 export type StaffPermission = typeof StaffPermission.Type
 
 export const ValuationType = Schema.Literals(["sales", "lettings", "sales_and_lettings"])
@@ -359,9 +375,16 @@ export const ListingKind = Schema.Literals(["sale", "letting"])
 export type ListingKind = typeof ListingKind.Type
 
 export const ListingStatus = Schema.Literals([
+  "appraisal",
+  "valuation_completed",
+  "not_instructed",
+  "let_marketing",
   "instructed",
   "available",
   "under_offer",
+  "reserved",
+  "exchanged",
+  "under_offer_marketing",
   "sold_stc",
   "let_agreed",
   "completed",
@@ -391,6 +414,11 @@ export const LaunchGateCode = Schema.Literals([
 export type LaunchGateCode = typeof LaunchGateCode.Type
 
 export const TaskKind = Schema.Literals([
+  "viewing_follow_up",
+  "viewing_no_show",
+  "viewing_access",
+  "key_security_incident",
+  "marketing_review",
   "proposal_follow_up",
   "proposal_unopened",
   "proposal_hot",
@@ -403,6 +431,8 @@ export const TaskKind = Schema.Literals([
   "approval_request",
   "promise",
   "verification_chase",
+  "maintenance_review",
+  "compliance",
   "accounts_review",
   "complaint_review",
 ])
