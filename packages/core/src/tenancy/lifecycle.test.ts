@@ -615,16 +615,14 @@ describe.skipIf(!hasDatabase)("WF05 lifecycle", () => {
             .update(tenancies)
             .set({ tenancyType: "assured_shorthold", termMonths: 12, endDate })
             .where(eq(tenancies.id, tenancyId))
-          yield* db
-            .insert(tenancyTerms)
-            .values({
-              id: "initial_" + tenancyId,
-              tenancyId,
-              startDate: "2026-01-01",
-              endDate,
-              rentPence: 100001n,
-              termMonths: 12,
-            })
+          yield* db.insert(tenancyTerms).values({
+            id: "initial_" + tenancyId,
+            tenancyId,
+            startDate: "2026-01-01",
+            endDate,
+            rentPence: 100001n,
+            termMonths: 12,
+          })
           for (const [elapsed, alert] of [
             [0, 90],
             [30, 60],
