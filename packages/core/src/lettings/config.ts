@@ -1,0 +1,27 @@
+import { MINUTE_MS } from "../units"
+
+export const LETTINGS = {
+  monthsPerYear: 12,
+  weeksPerYear: 52,
+  daysPerWeek: 7,
+  depositWeeks: 5n,
+  highDepositWeeks: 6n,
+  highRentThreshold: 5_000_000n,
+  holdingDays: 15,
+  dispositionDays: 7,
+  holdingAlerts: [10, 14, 15],
+  protectionDays: 30,
+  protectionAlerts: [7, 14, 21, 25, 28, 30],
+  checkWindowDays: 28,
+  followUpAlerts: [60, 30, 14],
+  tenantMultiple: 30n,
+  guarantorMultiple: 36n,
+  maxAssuredWeeks: 4,
+  periodicFrom: "2026-05-01",
+  inspectionMonths: 6,
+  sweepMs: 5 * MINUTE_MS,
+  batchSize: 100,
+  pageSize: 50,
+  basis: 10_000n,
+  bpsPerPercent: 100,
+} as const
