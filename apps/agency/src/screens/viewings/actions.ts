@@ -157,6 +157,7 @@ export const initialFlags = ({ viewing: v, action }: Command) => ({
   backdated: false,
   keep: false,
   revoke: false,
+  marketing: false,
   qualify: false,
   pets: v?.qualification?.kind === "renting" && v.qualification.pets === true,
   smokers: v?.qualification?.kind === "renting" && v.qualification.smokers === true,
@@ -365,7 +366,11 @@ export async function perform(
     case "share":
       await rpc.agency((c) =>
         c.ViewingShareFeedbackWithOwner(
-          checked(V.ShareFeedback, { ...target, vendorSafeSummary: f.summary.trim() }),
+          checked(V.ShareFeedback, {
+            ...target,
+            vendorSafeSummary: f.summary.trim(),
+            includeMarketing: b.marketing,
+          }),
         ),
       )
       break

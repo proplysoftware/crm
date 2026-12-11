@@ -87,6 +87,17 @@ export const publicViewingGet = (token: string) =>
       return yield* stored(PublicViewing, {
         role,
         report,
+        calendar:
+          v.status === "confirmed" &&
+          !m.hold &&
+          !d.accessBlockedReason &&
+          !s.rescheduleRequest &&
+          !v.rescheduleRequest
+            ? {
+                uid: digest([role, partyId, slot.id].join(":")),
+                stampAt: m.at.toISOString(),
+              }
+            : null,
         address: m.address,
         startAt: slot.startAt.toISOString(),
         endAt: slot.endAt.toISOString(),

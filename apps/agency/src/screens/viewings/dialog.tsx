@@ -462,6 +462,11 @@ export function ViewingActionDialog({ command, keys, onClose }: Props) {
               ].flatMap((x) => (x ? [label(x)] : []))}
             />
           )}
+          {action === "share" &&
+            check(
+              "marketing",
+              "Include listing totals, price ratings, common concerns and previously shared summaries",
+            )}
           {(action === "share" || (action === "feedback" && !v?.sharedWithOwnerAt)) &&
             input("summary", "Summary for the owner", "textarea")}
           {action === "link" && v && (

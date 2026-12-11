@@ -262,7 +262,22 @@ export const StaffViewingFeedback = S.Struct({
   vendorSafeSummary: opt(text),
 })
 export type StaffViewingFeedback = typeof StaffViewingFeedback.Type
+export const MarketingReport = S.Struct({
+  portalEnquiries: S.Int,
+  matchesSent: S.Int,
+  uniqueAttendedApplicants: S.Int,
+  offersCount: S.Int,
+  pricePerceptionBreakdown: S.Struct({
+    underpriced: S.Int,
+    fair: S.Int,
+    overpriced: S.Int,
+    unrated: S.Int,
+  }),
+  topObjections: S.Array(S.Struct({ tag: S.Literals(feedbackTags), count: S.Int })),
+  sharedSummaries: S.Array(text),
+})
 export const OwnerViewingFeedbackReport = S.Struct({
+  marketing: opt(MarketingReport),
   ...ratings,
   vendorSafeSummary: reason,
   sharedWithOwnerAt: instant,
@@ -273,7 +288,11 @@ export const RecordFeedback = S.Struct({
   outcome: ViewingOutcome,
   feedback: StaffViewingFeedback,
 })
-export const ShareFeedback = S.Struct({ ...target, vendorSafeSummary: reason })
+export const ShareFeedback = S.Struct({
+  ...target,
+  vendorSafeSummary: reason,
+  includeMarketing: opt(S.Boolean),
+})
 export const FundingType = Funding
 export const OfferTerms = S.Union([
   S.Struct({
@@ -353,6 +372,7 @@ export const PublicViewing = S.Struct({
   noticeHours: nullable(S.Int),
   shortNotice: S.Boolean,
   report: nullable(OwnerViewingFeedbackReport),
+  calendar: nullable(S.Struct({ uid: id, stampAt: instant })),
 })
 export type PublicViewing = typeof PublicViewing.Type
 
