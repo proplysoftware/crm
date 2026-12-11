@@ -84,6 +84,15 @@ describe("eventVisibleTo", () => {
     )
   })
 
+  it("keeps ledger and complaint notifications within the assigned roles", () => {
+    assert.isFalse(eventVisibleTo(negotiator, changed({ entity: "complaint" })))
+    assert.isFalse(eventVisibleTo(negotiator, changed({ entity: "ledger" })))
+    assert.isTrue(eventVisibleTo(officer, changed({ entity: "complaint" })))
+    assert.isFalse(eventVisibleTo(officer, changed({ entity: "complaint", branchId: "other" })))
+    assert.isTrue(
+      eventVisibleTo({ ...negotiator, role: "accounts" }, changed({ entity: "ledger" })),
+    )
+  })
   it("always sends heartbeats", () => {
     assert.isTrue(eventVisibleTo(negotiator, { kind: "heartbeat", at: "2026-12-11T10:00:00.000Z" }))
   })

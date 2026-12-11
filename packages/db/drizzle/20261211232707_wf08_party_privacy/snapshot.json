@@ -1,0 +1,361 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "e0b26c26-1ee9-4b84-a528-6368e6f5e1b6",
+  "prevIds": [
+    "8d2059e1-0eb2-44a6-8fbb-58ece60585ec"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "accounting_privacy_actions"
+      ],
+      "writes": [
+        "s|tbl|public.accounting_privacy_actions",
+        "n|tbl|public.accounting_privacy_actions",
+        "e|tbl|public.accounting_privacy_actions",
+        "n|rel|public.accounting_privacy_actions",
+        "n|type|public.accounting_privacy_actions",
+        "n|rel|public.accounting_privacy_actions_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "accounting_privacy_actions",
+        "accounting_privacy_actions_organisation_id_party_id_index"
+      ],
+      "writes": [
+        "s|idx|public.accounting_privacy_actions_organisation_id_party_id_index",
+        "n|idx|public.accounting_privacy_actions_organisation_id_party_id_index",
+        "e|idx|public.accounting_privacy_actions_organisation_id_party_id_index",
+        "n|rel|public.accounting_privacy_actions_organisation_id_party_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.accounting_privacy_actions",
+        "n|sch|public",
+        "n|col|public.accounting_privacy_actions.organisation_id",
+        "n|col|public.accounting_privacy_actions.party_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "accounting_privacy_actions",
+        "accounting_privacy_actions_completed_at_attempted_at_index"
+      ],
+      "writes": [
+        "s|idx|public.accounting_privacy_actions_completed_at_attempted_at_index",
+        "n|idx|public.accounting_privacy_actions_completed_at_attempted_at_index",
+        "e|idx|public.accounting_privacy_actions_completed_at_attempted_at_index",
+        "n|rel|public.accounting_privacy_actions_completed_at_attempted_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.accounting_privacy_actions",
+        "n|sch|public",
+        "n|col|public.accounting_privacy_actions.completed_at",
+        "n|col|public.accounting_privacy_actions.attempted_at"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "accounting_privacy_actions"
+      ],
+      "writes": [
+        "s|fk|public.accounting_privacy_actions.accounting_privacy_actions_branch_id_branches_id_fkey",
+        "n|fk|public.accounting_privacy_actions.accounting_privacy_actions_branch_id_branches_id_fkey",
+        "e|fk|public.accounting_privacy_actions.accounting_privacy_actions_branch_id_branches_id_fkey",
+        "n|con|public.accounting_privacy_actions.accounting_privacy_actions_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.accounting_privacy_actions",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.accounting_privacy_actions.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "accounting_privacy_actions",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_privacy_actions",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_privacy_actions",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_privacy_actions",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_privacy_actions",
+        "name": "party_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_privacy_actions",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_privacy_actions",
+        "name": "basis",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_privacy_actions",
+        "name": "keys",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_privacy_actions",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_privacy_actions",
+        "name": "attempted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_privacy_actions",
+        "name": "completed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_privacy_actions",
+        "name": "accounting_privacy_actions_organisation_id_party_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "party_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_privacy_actions",
+        "name": "accounting_privacy_actions_completed_at_attempted_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "completed_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "attempted_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_privacy_actions",
+        "name": "accounting_privacy_actions_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_privacy_actions",
+        "name": "accounting_privacy_actions_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

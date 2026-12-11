@@ -43,6 +43,11 @@ export type MessageTemplate =
   | "verification_link"
   | "verification_reminder"
   | "instruction_declined"
+  | "signing_invite"
+  | "signed_copy"
+  | "invoice_link"
+  | "complaint_notice"
+  | "accounts_notice"
 
 export interface MessageRecipient {
   readonly email: string | null
@@ -145,7 +150,11 @@ export const dispatchQueuedMessages = Effect.fn("Messages.dispatch")(function* (
       : { status: "failed", lastError: describeFailure(result.failure) }
     yield* db
       .update(outboundMessages)
-      .set(changes)
+      .set(
+        message.relatedEntity === "esign_signer" || message.template === "invoice_link"
+          ? { ...changes, body: "Private link removed" }
+          : changes,
+      )
       .where(eq(outboundMessages.id, message.id))
       .pipe(Effect.orDie)
     if (Result.isSuccess(result)) sent += 1
