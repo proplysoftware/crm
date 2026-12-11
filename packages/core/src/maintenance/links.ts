@@ -8,6 +8,8 @@ import { REPAIRS as C } from "./config"
 import { active, fail, forbidden, missing } from "./domain"
 import { audit, hash, task, type Principal } from "./store"
 
+export const contractorOrigin = () =>
+  process.env.CONTRACTOR_APP_URL?.trim() || "http://localhost:3001"
 export const onceOnly = (kind: string) =>
   kind === "quote" || kind === "approve" || kind === "confirm-limits"
 export function eligible(target: Target, l: LinkRequest, i: Issue | null) {
@@ -87,9 +89,7 @@ export const grantLink = Effect.fn("Repair.grantLink")(function* (
   yield* audit(p, id, "maintenance.link_created", l.kind + " " + l.partyId)
   const path = "/" + l.kind + "/" + token
   const origin =
-    l.kind === "jobs" || l.kind === "quote"
-      ? process.env.CONTRACTOR_APP_URL?.trim() || "http://localhost:3001"
-      : (yield* publicLinks).residentUrl
+    l.kind === "jobs" || l.kind === "quote" ? contractorOrigin() : (yield* publicLinks).residentUrl
   yield* queueMessages([who], ["email"], {
     organisationId: p.organisationId,
     template: "maintenance_update",

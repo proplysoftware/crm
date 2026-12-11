@@ -299,6 +299,9 @@ export const WorkOrder = S.Struct({
   signedAt: n(instant),
   rating: n(S.Int),
   invoice: n(Invoice),
+  reversed: S.optionalKey(
+    S.Array(S.Struct({ invoice: Invoice, at: instant, reason: text, receiptId: id })),
+  ),
 })
 export type WorkOrder = typeof WorkOrder.Type
 export const Message = S.Struct({

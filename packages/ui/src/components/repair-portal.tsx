@@ -1,7 +1,7 @@
 import { useState } from "react"
 import {
   Fault,
-  type AccessLink,
+  type SavedRepair,
   type PortalCommand,
   type PortalView,
   type Receipt,
@@ -36,7 +36,7 @@ import {
 import { ResidentActions, VisitTime, WorkActions } from "./repair-work"
 
 type Send = (command: PortalCommand, key: string) => Promise<Receipt>
-type Link = typeof AccessLink.Type
+type Link = typeof SavedRepair.Type
 type Resource<T> = {
   data?: T | undefined
   isPending: boolean
@@ -262,6 +262,7 @@ function RepairView({
             </p>
           )}
           {o.invoiceNumber && <p>Invoice {o.invoiceNumber}</p>}
+          {o.estimatedCompletion && <p>Estimated finish {when(o.estimatedCompletion)} (London)</p>}
           <VisitTime start={o.startsAt} end={o.endsAt} />
           {o.access && <p>Access by {human(o.access).toLowerCase()}</p>}
           {o.accessNotes && <p>{o.accessNotes}</p>}
@@ -378,14 +379,14 @@ export function RepairAccess({
           {!access.links.isError &&
             !access.links.isPending &&
             (links.length ? (
-              links.map((l, n) => (
+              links.map((l) => (
                 <div
                   className="flex flex-wrap items-center justify-between gap-2 border-b pb-3"
                   key={l.id}
                 >
                   <div className="grid gap-1">
                     <strong>
-                      {linkNames[l.kind]} {n + 1}
+                      {linkNames[l.kind]} {l.reference}
                     </strong>
                     <span className="text-muted-foreground text-xs">
                       Expires {when(l.expiresAt)} (London)

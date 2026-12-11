@@ -4,6 +4,10 @@ import { AuthenticatedUser } from "@proply/contracts/appraisal"
 import { MaintenanceRpcs, RepairAccountRpcs, RepairLinkRpcs } from "@proply/contracts/maintenance"
 import {
   getDesk,
+  renewalLink,
+  openRenewal,
+  submitRenewal,
+  renewalDocument,
   maintenanceCommand,
   myRepairLinks,
   portalCommand,
@@ -17,6 +21,8 @@ import { SignedInSessionLive, StaffSessionLive } from "@proply/core/platform"
 import { withActor } from "./shared"
 
 const staff = MaintenanceRpcs.toLayer({
+  RenewalLink: (input) => withActor((actor) => renewalLink(actor, input)),
+  RenewalDocument: ({ branchId, id }) => withActor((actor) => renewalDocument(actor, branchId, id)),
   RepairDesk: (q) => withActor((actor) => getDesk(actor, q)),
   RepairCommand: (input) => withActor((actor) => maintenanceCommand(actor, input)),
   RepairLink: (input) => withActor((actor) => repairLink(actor, input)),
@@ -24,6 +30,8 @@ const staff = MaintenanceRpcs.toLayer({
     withActor((actor) => staffDocument(actor, input.issueId, input.documentId)),
 })
 const link = RepairLinkRpcs.toLayer({
+  OpenRenewal: ({ token }) => openRenewal(token),
+  SubmitRenewal: ({ token, submission }) => submitRenewal(token, submission),
   OpenRepair: ({ token }) => portalView({ token }),
   UpdateRepair: ({ token, ...input }) => portalCommand({ token }, input),
   LinkDocument: ({ token, documentId }) => portalDocument({ token }, documentId),

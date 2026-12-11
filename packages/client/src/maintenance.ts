@@ -7,6 +7,8 @@ import {
   MaintenanceRpcs,
   RepairAccountRpcs,
   RepairLinkRpcs,
+  RenewalSubmission,
+  type RenewalRequest,
   PortalRequest,
   StaffRequest,
   type DeskQuery,
@@ -98,6 +100,17 @@ export function makeMaintenanceClient(origin: string) {
       command: (command: StaffCommand, key: string) =>
         write.mutateAsync({ branchId: query.data?.branchId ?? "", key, command }),
       link: share.mutateAsync,
+      renewal: async (request: RenewalRequest) => {
+        const result = await staff.runPromise(Effect.flatMap(Staff, (c) => c.RenewalLink(request)))
+        await refresh()
+        return result
+      },
+      renewalDocument: (id: string) =>
+        staff.runPromise(
+          Effect.flatMap(Staff, (c) =>
+            c.RenewalDocument({ id, branchId: query.data?.branchId ?? "" }),
+          ),
+        ),
       document: (documentId: string) =>
         staff.runPromise(
           Effect.flatMap(Staff, (c) =>
@@ -200,5 +213,30 @@ export function makeMaintenanceClient(origin: string) {
     return { selected, onSelect, access, portal }
   }
 
-  return { desk, send, useDesk, useRepairAccess }
+  function useRenewal(token: string) {
+    const [key] = useState(() => crypto.randomUUID())
+    const [done, setDone] = useState(false)
+    const query = useQuery({
+      queryKey: [...repairKey, "renewal", key],
+      queryFn: () => shared.runPromise(Effect.flatMap(Shared, (c) => c.OpenRenewal({ token }))),
+      gcTime: 0,
+      enabled: !done,
+      retry: false,
+    })
+    const upload = useMutation({
+      mutationFn: (submission: RenewalSubmission) =>
+        shared.runPromise(
+          Effect.flatMap(Shared, (c) =>
+            c.SubmitRenewal({
+              token,
+              submission: check(RenewalSubmission, submission),
+            }),
+          ),
+        ),
+      gcTime: 0,
+      onSuccess: () => setDone(true),
+    })
+    return { query, done, submit: upload.mutateAsync }
+  }
+  return { desk, send, useDesk, useRepairAccess, useRenewal }
 }

@@ -1,12 +1,14 @@
 import { Schema as S } from "effect"
 import { Rpc, RpcGroup } from "effect/rpc"
-import { MaintenanceInvoice, MaintenanceAdjustment } from "../accounting"
+import { MaintenanceInvoice, MaintenanceAdjustment, MaintenanceReversal } from "../accounting"
 import { StaffSession, SignedInSession } from "../appraisal"
 import {
   Access,
   Allocation,
   Audience,
   Contact,
+  Credential,
+  date,
   Details,
   DocumentRef,
   Draft,
@@ -92,6 +94,7 @@ export const RepairAction = S.Union([
   cmd("review", { ...order, decision: S.Literals(["verify", "recall"]), reason: text }),
   cmd("invoice", { ...order, number: label, lines: Lines, ...evidence }),
   cmd("approveInvoice", order),
+  cmd("reverseInvoice", { ...order, reason: text }),
   cmd("returnInvoice", { ...order, reason: text }),
   cmd("dispute", { ...order, reason: text, evidence: S.optionalKey(Upload) }),
   cmd("resolve", {
@@ -110,7 +113,23 @@ export const RepairAction = S.Union([
   cmd("refreshAuthority", {}),
 ])
 export type RepairAction = typeof RepairAction.Type
+export const RenewalRequest = S.Struct({ branchId: id, contractorId: id, kind: Credential })
+export type RenewalRequest = typeof RenewalRequest.Type
+export const RenewalInfo = S.Struct({ name: label, kind: Credential })
+const evidenceFields = { reference: label, expiryDate: date, coverPence: money }
+export const RenewalSubmission = S.Struct({ ...evidenceFields, file: Upload })
+export type RenewalSubmission = typeof RenewalSubmission.Type
+export const RenewalDetails = S.Struct({ ...evidenceFields, name: label, sha256: id })
+export const Renewal = S.Struct({
+  id,
+  contractorId: id,
+  kind: Credential,
+  expiresAt: instant,
+  submittedAt: n(instant),
+  details: n(RenewalDetails),
+})
 export const StaffCommand = S.Union([
+  cmd("reviewRenewal", { id, decision: S.Literals(["verify", "reject", "revoke"]), reason: text }),
   cmd("target", {
     propertyId: n(id),
     blockId: n(id),
@@ -158,6 +177,7 @@ export const AccessLink = S.Struct({
   targetId: id,
   expiresAt: instant,
 })
+export const SavedRepair = S.Struct({ id, kind: GrantKind, expiresAt: instant, reference: label })
 export const Summary = S.Struct({
   id,
   reference: id,
@@ -180,6 +200,7 @@ export const Desk = S.Struct({
   staff: S.Array(Contact),
   targets: S.Array(Target),
   suppliers: S.Array(Supplier),
+  renewals: S.Array(Renewal),
   links: S.Array(AccessLink),
   issues: S.Array(Summary),
   next: n(id),
@@ -194,6 +215,7 @@ export const PortalOrder = S.Struct({
   reference: id,
   trade: Trade,
   status: WorkOrder.fields.status,
+  estimatedCompletion: n(instant),
   startsAt: n(instant),
   endsAt: n(instant),
   visitId: n(id),
@@ -245,7 +267,7 @@ export const StaffRequest = S.Struct({
 export type StaffRequest = typeof StaffRequest.Type
 export const PortalRequest = S.Struct({ key: S.String.check(S.isUUID()), command: PortalCommand })
 export type PortalRequest = typeof PortalRequest.Type
-export const Posting = S.Union([MaintenanceInvoice, MaintenanceAdjustment])
+export const Posting = S.Union([MaintenanceInvoice, MaintenanceAdjustment, MaintenanceReversal])
 export type Posting = typeof Posting.Type
 const call = <const T extends string, F extends S.Struct.Fields, A extends S.Top>(
   tag: T,
@@ -255,18 +277,22 @@ const call = <const T extends string, F extends S.Struct.Fields, A extends S.Top
 export const DeskQuery = S.Struct({ branchId: n(id), issueId: n(id), cursor: n(id) })
 export const MaintenanceRpcs = RpcGroup.make(
   call("RepairDesk", DeskQuery.fields, Desk),
+  call("RenewalLink", RenewalRequest.fields, S.Struct({ token: id, path: label })),
+  call("RenewalDocument", { branchId: id, id }, Upload),
   call("RepairCommand", StaffRequest.fields, Receipt),
   call("RepairLink", LinkRequest.fields, S.Struct({ token: id, path: label })),
   call("RepairDocument", { issueId: id, documentId: id }, Upload),
 ).middleware(StaffSession)
 export const RepairLinkRpcs = RpcGroup.make(
+  call("OpenRenewal", { token: id }, RenewalInfo),
+  call("SubmitRenewal", { token: id, submission: RenewalSubmission }, Receipt),
   call("OpenRepair", { token: id }, PortalView),
   call("UpdateRepair", { token: id, ...PortalRequest.fields }, Receipt),
   call("LinkDocument", { token: id, documentId: id }, Upload),
 )
 export const RepairAccountRpcs = RpcGroup.make(
-  call("SaveRepairLink", { token: id }, AccessLink),
-  call("MyRepairLinks", {}, S.Array(AccessLink)),
+  call("SaveRepairLink", { token: id }, SavedRepair),
+  call("MyRepairLinks", {}, S.Array(SavedRepair)),
   call("MyRepair", { grantId: id }, PortalView),
   call("UpdateMyRepair", { grantId: id, ...PortalRequest.fields }, Receipt),
   call("MyRepairDocument", { grantId: id, documentId: id }, Upload),

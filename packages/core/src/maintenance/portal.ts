@@ -1,7 +1,7 @@
-import { Effect } from "effect"
+import { Effect, Result } from "effect"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import {
-  AccessLink,
+  SavedRepair,
   Draft,
   GrantKind,
   LinkRequest,
@@ -103,12 +103,23 @@ const open = Effect.fn("Repair.open")(function* (row: Grant) {
   yield* verifyCurrent(row, target)
   return { kind, issue, target }
 })
+const saved = Effect.fn("Repair.saved")(function* (g: Grant) {
+  const { kind, issue, target } = yield* open(g)
+  const reference =
+    issue?.orders.find((o) => o.id === g.subjectId)?.reference ?? issue?.reference ?? target.label
+  return yield* decode(SavedRepair, {
+    id: g.id,
+    kind,
+    reference,
+    expiresAt: g.expiresAt.toISOString(),
+  })
+})
 export const saveRepairLink = (userId: string, token: string) =>
   atomic(
     Effect.gen(function* () {
       const g = yield* findGrant({ token }, true)
       if (g.userId && g.userId !== userId) return yield* forbidden()
-      yield* open(g)
+      const summary = yield* saved(g)
       const db = yield* Database
       yield* db
         .update(maintenanceGrants)
@@ -116,7 +127,7 @@ export const saveRepairLink = (userId: string, token: string) =>
         .where(eq(maintenanceGrants.id, g.id))
         .pipe(Effect.orDie)
       yield* audit({ ...grantActor(g), userId }, g.id, "maintenance.link_saved")
-      return yield* decode(AccessLink, { ...g, expiresAt: g.expiresAt.toISOString() })
+      return summary
     }),
   )
 export const myRepairLinks = Effect.fn("Repair.links")(function* (userId: string) {
@@ -132,9 +143,12 @@ export const myRepairLinks = Effect.fn("Repair.links")(function* (userId: string
       orderBy: { createdAt: "desc" },
     })
     .pipe(Effect.orDie)
-  return yield* Effect.forEach(rows, (g) =>
-    decode(AccessLink, { ...g, expiresAt: g.expiresAt.toISOString() }),
-  )
+  const links: (typeof SavedRepair.Type)[] = []
+  for (const row of rows) {
+    const summary = yield* Effect.result(saved(row))
+    if (Result.isSuccess(summary)) links.push(summary.success)
+  }
+  return links
 })
 
 export const portalView = Effect.fn("Repair.view")(function* (credential: Credential) {
@@ -196,6 +210,7 @@ export const portalView = Effect.fn("Repair.view")(function* (credential: Creden
         reference: o.reference,
         trade: o.trade,
         status: o.status,
+        estimatedCompletion: o.estimatedCompletion,
         startsAt: v?.startsAt ?? null,
         endsAt: v?.endsAt ?? null,
         visitId: v?.id ?? null,
@@ -414,7 +429,8 @@ export const portalCommand = (credential: Credential, input: PortalRequest) =>
   atomic(
     Effect.gen(function* () {
       const request = yield* decode(PortalRequest, input)
-      const g = yield* findGrant(credential, true)
+      const row = yield* findGrant(credential, true)
+      const g = "token" in credential ? { ...row, userId: null } : row
       return yield* once(grantActor(g), request.key, request.command, execute(g, request))
     }),
   )

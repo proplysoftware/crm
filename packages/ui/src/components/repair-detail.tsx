@@ -287,7 +287,14 @@ function Order(props: Context & { order: WorkOrder }) {
             />
           </>
         )}
-      <StaffInvoice order={o} role={desk.role} change={change} />
+      {o.reversed?.map((r) => (
+        <Expand key={r.receiptId} title={"Reversed invoice " + r.invoice.number}>
+          <p>{when(r.at)}</p>
+          <p>{r.reason}</p>
+          <Documents files={[r.invoice.document]} download={download} />
+        </Expand>
+      ))}
+      <StaffInvoice closed={!!i.closedReason} order={o} role={desk.role} change={change} />
     </Section>
   )
 }

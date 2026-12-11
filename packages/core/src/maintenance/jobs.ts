@@ -3,7 +3,9 @@ import { Supplier } from "@proply/contracts/maintenance"
 import { Database, lt, maintenanceDrafts } from "@proply/db"
 import { now } from "../platform"
 import { addLondonDays, londonDate } from "../appraisal/domain/dates"
-import { queueMessages } from "../appraisal/services/messages"
+import { OutboundMessaging } from "../integrations/messaging"
+import { getSupplier } from "./registry"
+import { inviteRenewal } from "./renewals"
 import { REPAIRS as C } from "./config"
 import { note, outstanding, setOrder, type Repair } from "./domain"
 import { escalate } from "./dispatch"
@@ -108,7 +110,8 @@ export const purgeDrafts = Effect.fn("Repair.purge")(function* () {
 })
 export const credentialReminders = Effect.fn("Repair.credentials")(function* () {
   const db = yield* Database
-  const today = londonDate(yield* now)
+  const at = yield* now
+  const today = londonDate(at)
   let total = 0
   let last = ""
   for (;;) {
@@ -130,16 +133,12 @@ export const credentialReminders = Effect.fn("Repair.credentials")(function* () 
             yield* lock(key)
             if (yield* db.query.tasks.findFirst({ where: { dedupeKey: key } }).pipe(Effect.orDie))
               return 0
+            const current = yield* getSupplier(r, s.id)
+            if (current.version !== s.version || !current.active) return 0
             const title = s.name + " " + c.kind.replaceAll("_", " ") + " expires " + c.expiryDate
             yield* task(r, s.id, [c.kind, c.expiryDate, days].join(":"), title, days === 0)
-            yield* queueMessages([{ email: s.email, phone: null }], ["email"], {
-              organisationId: r.organisationId,
-              subject: "Supplier credential reminder",
-              body: title + ". Send your renewed evidence to your agency.",
-              template: "maintenance_update",
-              relatedEntity: "maintenance",
-              relatedId: s.id,
-            })
+            if (s.email?.trim() && (yield* OutboundMessaging).isEmailEnabled)
+              yield* inviteRenewal(system(r), s, c.kind, at)
             return 1
           }),
         )
