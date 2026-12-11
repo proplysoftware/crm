@@ -32,7 +32,6 @@ export const RESIDENT_CONFIG = {
   monthlyRentGbp: 2450,
   depositProtectedGbp: 2826.92,
   depositWeeksCap: 5,
-  section13DaysRemaining: 47,
   checkInHoursRemaining: 92,
   walThresholdGbp: 250,
   nrlWithholdingPercent: 20,
@@ -138,9 +137,6 @@ export const TENANCY_SUMMARY = {
   tdpReference: "CUST-8841290",
   prescribedInfoServed: "04 Oct 2026",
   nextRentDueDate: "01 Nov 2026",
-  section13CurrentRentGbp: 2450,
-  section13ProposedRentGbp: 2545,
-  section13EffectiveDate: "08 Dec 2026",
 } as const
 
 export const REPAIR_TRACKER_STEPS: TrackerStep[] = [
@@ -291,7 +287,7 @@ export const TENANT_MONEY_BILLS: MoneyBill[] = [
   },
   {
     id: "tb-2",
-    name: "December Rent (Post Section 13 Review)",
+    name: "December Rent",
     amount: 2545,
     due: "2026-12-08",
     category: "home",
@@ -390,7 +386,7 @@ export const TENANT_DRIVE_FOLDERS: FileFolder[] = [
   },
   {
     id: "tenancy-notices",
-    name: "Agreement & Form 4A Notice",
+    name: "Tenancy agreement",
     files: 4,
     sizeMb: 9,
     tone: "rose",
@@ -437,7 +433,7 @@ export const LANDLORD_PROPERTIES: LandlordPropertySummary[] = [
     tenancyStatus: "Occupied",
     walLimitGbp: 250,
     complianceStatus: "All Valid",
-    openAction: "Section 13 Form 4A served",
+    openAction: "View tenancy",
   },
   {
     id: "prop-2",
