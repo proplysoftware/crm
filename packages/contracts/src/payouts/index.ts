@@ -98,7 +98,7 @@ const itemKind = Schema.Literals([
 const validTenancy = Schema.makeFilter<{
   readonly kind: string
   readonly tenancyId: string | null
-}>((item) => item.tenancyId !== null || item.kind === "contractor")
+}>((item) => item.tenancyId !== null || item.kind === "contractor" || item.kind === "fee")
 export const SourceSnapshot = Schema.Struct({
   id,
   kind: itemKind,

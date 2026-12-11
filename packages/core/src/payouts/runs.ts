@@ -89,6 +89,20 @@ const guard = Effect.fn("Payout.guard")(function* (
   yield* freshBank(ctx)
   for (const propertyId of new Set(rows.map((row) => row.propertyId))) {
     yield* requireCash(ctx, propertyId)
+    const costs = yield* unpaidCosts(ctx, propertyId)
+    if (
+      items.some(
+        (item) =>
+          item.propertyId === propertyId &&
+          item.kind !== "landlord" &&
+          !costs.some(
+            (cost) => cost.item.id === item.sourceId && cost.item.amountPence === item.amount,
+          ),
+      )
+    )
+      return yield* conflict(
+        "A supplier bill or fee changed in Accounts. Review the run before continuing.",
+      )
     const plan = yield* getPlan(ctx, propertyId)
     for (const row of rows.filter((s) => s.propertyId === propertyId)) {
       if (yield* ownerGate(ctx, plan, row.ownerId)) return yield* blocked()

@@ -37,3 +37,8 @@ it("refuses to detach a rent receipt from its tenancy", () => {
   expect(Schema.is(StatementItems)([{ ...rent, tenancyId: null }])).toBe(false)
   expect(Schema.is(SourceSnapshot)({ ...rent, amount: 100001n, tenancyId: null })).toBe(false)
 })
+it("preserves a fee charged on a void-property maintenance job", () => {
+  const fee = { ...cost, kind: "fee", contractorId: null }
+  expect(Schema.is(StatementItems)([fee])).toBe(true)
+  expect(Schema.is(SourceSnapshot)({ ...fee, amount: -11000n })).toBe(true)
+})

@@ -1,7 +1,6 @@
 import { Effect, Schema } from "effect"
 import { HolidayFeed } from "@proply/contracts/payouts"
 import { Database, and, eq, isNotNull, isNull, payoutSchedules, payoutStatements } from "@proply/db"
-import { Storage } from "@proply/storage"
 import { Transaction, toStaffActor, now } from "../platform"
 import { addLondonDays, londonDate } from "../appraisal/domain/dates"
 import { PAYOUTS as C } from "./config"
@@ -166,6 +165,6 @@ export const PAYOUT_JOBS = [
   {
     name: "wf10-archive-sealed-files",
     intervalMs: C.schedulerInterval,
-    run: archiveFiles.pipe(Effect.provide(Storage.layer)),
+    run: archiveFiles,
   },
 ] as const

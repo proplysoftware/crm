@@ -83,19 +83,33 @@ const liveItems = Effect.fn("Payout.liveItems")(function* (
     : []
   if (permitted.length !== tenancyIds.length)
     return yield* invalid("An allocation belongs to another tenancy or agreement.")
+  const feeIds = sources
+    .filter((item) => item.kind === "fee" && item.amountPence > 0n && item.pairedDemandId)
+    .map((item) => item.id)
+  const cancelled = feeIds.length
+    ? yield* ctx.db.query.lettingInvoices
+        .findMany({
+          where: { ...ctx.scope, propertyId, id: { in: feeIds }, status: "cancelled" },
+          columns: { id: true },
+        })
+        .pipe(Effect.orDie)
+    : []
   for (const source of sources) {
+    const { kind, amountPence, vatPence } = source
     if (
       source.propertyId !== propertyId ||
-      (source.tenancyId === null && source.kind !== "contractor") ||
-      (source.amountPence < 0n && source.kind !== "adjustment") ||
-      source.vatPence < 0n ||
-      (source.kind === "fee" && source.vatPence > source.amountPence)
+      (source.tenancyId === null && kind !== "contractor" && kind !== "fee") ||
+      (amountPence >= 0n
+        ? vatPence < 0n || vatPence > amountPence
+        : vatPence > 0n || vatPence < amountPence)
     )
       return yield* invalidStored()
     if (
-      source.kind === "fee" &&
+      kind === "fee" &&
+      amountPence > 0n &&
       source.pairedDemandId &&
-      (!source.pairedDemandClearedPence || !source.pairedDemandTotalPence)
+      (!source.pairedDemandClearedPence || !source.pairedDemandTotalPence) &&
+      !cancelled.some((i) => i.id === source.id)
     )
       return yield* conflict(
         "A fee includes unpaid rent. Split the invoice against cleared receipts in Accounts.",
