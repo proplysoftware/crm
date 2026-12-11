@@ -3,6 +3,10 @@ import { Context, Effect, Layer, Ref } from "effect"
 import { IDS } from "./config"
 
 export const IdPrefix = {
+  repair: "mnt",
+  workOrder: "wo",
+  quote: "quo",
+  block: "blk",
   organisation: "org",
   branch: "br",
   brand: "brd",
