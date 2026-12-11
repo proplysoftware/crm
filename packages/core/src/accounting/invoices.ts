@@ -14,6 +14,7 @@ import {
   tenancies,
 } from "@proply/db"
 import { addLondonDays } from "../appraisal/domain/dates"
+import { prohibitedRentFee } from "../arrears/rules"
 import { days, periodCredit } from "./abatements"
 import { annualRent, depositCaps, getTenancy, nextRentDate } from "../lettings/tenancy"
 import { LIMITS } from "@proply/contracts/lettings"
@@ -250,6 +251,11 @@ export const raiseCharge = Effect.fn("Accounts.charge")(function* (
       t.rentFrequencyUnit === "weekly" ? ("weekly" as const) : ("monthly" as const),
   }
   const { kind, dueDate } = input
+  if (prohibitedRentFee(t.tenancyType, kind, input.description))
+    return yield* fail(
+      "Fixed rent collection fees are prohibited. Use the verified late interest calculation.",
+      "TFA_PROHIBITED_LATE_FEE",
+    )
   const location = { tenancyId: t.id, propertyId: t.propertyId }
   const rent = kind === "rent_demand"
   const deposit = kind === "deposit_invoice"

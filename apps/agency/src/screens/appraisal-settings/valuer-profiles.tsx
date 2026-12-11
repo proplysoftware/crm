@@ -33,6 +33,7 @@ const ROLE_LABELS: Record<StaffMember["role"], string> = {
   negotiator: "Negotiator",
   valuer: "Valuer",
   accounts: "Accounts",
+  property_manager: "Property manager",
 }
 
 function blankProfile(member: StaffMember): ValuerProfile {

@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./query": "./src/query.ts",
     "./realtime": "./src/realtime.ts",
+    "./arrears": "./src/arrears.ts",
     "./accounting": "./src/accounting.ts",
     "./rpc": "./src/rpc.ts"
   },

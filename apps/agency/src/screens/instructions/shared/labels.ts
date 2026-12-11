@@ -203,6 +203,7 @@ export const TASK_KIND_LABELS: Record<TaskKind, string> = {
   accounts_review: "Review accounts",
   complaint_review: "Review complaint",
   verification_chase: "Chase owner check",
+  arrears_review: "Rent account review",
 }
 
 export const VALUATION_TYPE_LABELS: Record<ValuationType, string> = {

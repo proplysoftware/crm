@@ -2,7 +2,6 @@ import {
   Building2Icon,
   CalendarCheck2Icon,
   CheckCircle2Icon,
-  Clock3Icon,
   FileCheck2Icon,
   HomeIcon,
   KeyRoundIcon,
@@ -35,7 +34,12 @@ import { FlipClock, useCountdown } from "@proply/ui/components/flip-clock"
 import { FolderView } from "@proply/ui/components/folder-view"
 import { GoNoGo, type GoNoGoDecision } from "@proply/ui/components/go-no-go"
 import { InkStamp, StampSurface } from "@proply/ui/components/ink-stamp"
-import { Money } from "@proply/ui/components/money"
+import { Field, FieldLabel } from "@proply/ui/components/field"
+import { Input } from "@proply/ui/components/input"
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query"
+import { rentAmount, residentRentClient } from "@proply/client/arrears"
+import { ErrorAlert } from "@proply/ui/components/instruction-error-alert"
+import { residentAuth, apiOrigin } from "../lib/rpc"
 import { OrderTracker, type CarrierEvent } from "@proply/ui/components/order-tracker"
 import { PageHeader } from "@proply/ui/components/page-header"
 import { SegmentedControl, SegmentedControlItem } from "@proply/ui/components/segmented-control"
@@ -73,15 +77,12 @@ import {
   TENANCY_SUMMARY,
   TENANT_DRIVE_FOLDERS,
   TENANT_DRIVE_TEMPLATES,
-  TENANT_MONEY_ACCOUNTS,
-  TENANT_MONEY_BILLS,
-  TENANT_MONEY_BUDGETS,
-  TENANT_MONEY_TRANSACTIONS,
   TENANT_NAV_GROUPS,
   TENANT_REPAIR_UPLOAD_SEEDS,
   TENANT_USER,
 } from "../data/resident-portal"
 
+const loadRent = residentRentClient(apiOrigin)
 function isResidentNavId(value: string): value is ResidentNavId {
   return (
     value === "tenant-home" ||
@@ -102,6 +103,146 @@ export function ResidentPortalScreen() {
   const [persona, setPersona] = useState<PortalPersona>("tenant")
   const [activeNavId, setActiveNavId] = useState<ResidentNavId>("tenant-home")
 
+  const queryClient = useQueryClient()
+  const session = residentAuth.useSession()
+  const authentication = useMutation({
+    mutationFn: async (data: FormData | null) => {
+      const result = data
+        ? await residentAuth.signIn.email({
+            email: String(data.get("email")),
+            password: String(data.get("password")),
+          })
+        : await residentAuth.signOut()
+      if (result.error) throw new Error("Unable to sign in or out.")
+      queryClient.removeQueries({ queryKey: ["ledger", "resident-rent"] })
+      await session.refetch()
+    },
+    retry: false,
+  })
+  const showRent = activeNavId === "tenant-rent" || activeNavId === "landlord-overview"
+  const identity = session.data?.user.id
+  const accounts = useQuery({
+    queryKey: ["ledger", "resident-rent", identity],
+    enabled: showRent && !!identity,
+    queryFn: loadRent,
+    gcTime: 0,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    retry: false,
+  })
+  const linked = accounts.data?.filter((x) => x.role === persona) ?? []
+  const rentPanel = (
+    <>
+      {identity && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span>{session.data?.user.email}</span>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={authentication.isPending}
+            onClick={() => authentication.mutate(null)}
+          >
+            Sign out
+          </Button>
+        </div>
+      )}
+      {authentication.isError && (
+        <ErrorAlert
+          title="Could not change your sign-in"
+          message="Check your details and try again."
+        />
+      )}
+      {session.isPending || (identity && accounts.isPending) ? (
+        <p role="status">Loading rent accounts…</p>
+      ) : session.error || accounts.error ? (
+        <ErrorAlert
+          title="Rent accounts are unavailable"
+          message="Check your sign-in and try again."
+          onRetry={() => {
+            void session.refetch()
+            void accounts.refetch()
+          }}
+        />
+      ) : !identity ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Sign in to view your rent account</CardTitle>
+          </CardHeader>
+          <CardPanel>
+            <form
+              className="grid max-w-sm gap-3"
+              onSubmit={(e) => {
+                e.preventDefault()
+                authentication.mutate(new FormData(e.currentTarget))
+              }}
+            >
+              <Field>
+                <FieldLabel>Email</FieldLabel>
+                <Input type="email" name="email" required autoComplete="email" />
+              </Field>
+              <Field>
+                <FieldLabel>Password</FieldLabel>
+                <Input type="password" name="password" required autoComplete="current-password" />
+              </Field>
+              <Button type="submit" disabled={authentication.isPending}>
+                Sign in
+              </Button>
+            </form>
+          </CardPanel>
+        </Card>
+      ) : !linked.length ? (
+        <p>
+          No rent account is linked to this profile. Give your branch your user ID{" "}
+          <strong>{identity}</strong> to request access.
+        </p>
+      ) : (
+        linked.map((account, index) => (
+          <Card key={account.reference + index}>
+            <CardHeader>
+              <CardDescription>{account.reference}</CardDescription>
+              <CardTitle>{rentAmount(account.principalPence)} overdue rent</CardTitle>
+              {account.landlordAlert && <Badge variant="warning">Arrears escalated</Badge>}
+            </CardHeader>
+            <CardPanel className="grid gap-3 text-sm">
+              <p>Outstanding interest {rentAmount(account.interestPence)}</p>
+              <div className="grid grid-cols-3 gap-2 font-medium">
+                <span>Due date</span>
+                <span>Rent</span>
+                <span>Unpaid</span>
+              </div>
+              {account.demands.map((d, i) => (
+                <div
+                  key={d.dueDate + i}
+                  className="grid grid-cols-3 gap-2 border-t pt-2 tabular-nums"
+                >
+                  <span>{d.dueDate}</span>
+                  <span>{rentAmount(d.totalPence)}</span>
+                  <span>{rentAmount(d.balancePence)}</span>
+                </div>
+              ))}
+              {account.instalments && (
+                <>
+                  <h3 className="font-medium">Agreed repayment plan</h3>
+                  {account.instalments.map((item, i) => (
+                    <div className="flex flex-wrap justify-between gap-2" key={item.dueDate}>
+                      <span>{item.dueDate}</span>
+                      <span>
+                        {rentAmount(item.ongoingRentPence)} rent + {rentAmount(item.arrearsPence)}{" "}
+                        repayment
+                      </span>
+                      <Badge variant={i < account.paidCount ? "success" : "outline"}>
+                        {i < account.paidCount ? "Paid" : "Scheduled"}
+                      </Badge>
+                    </div>
+                  ))}
+                </>
+              )}
+            </CardPanel>
+          </Card>
+        ))
+      )}
+    </>
+  )
   const [repairStep, setRepairStep] = useState(3)
   const [slotConfirmed, setSlotConfirmed] = useState(true)
   const [repairEvents, setRepairEvents] = useState<CarrierEvent[]>(INITIAL_REPAIR_EVENTS)
@@ -120,17 +261,10 @@ export function ResidentPortalScreen() {
   >("confirmed_resolved")
   const [signOffSubmitted, setSignOffSubmitted] = useState(false)
 
-  const [countdownMode, setCountdownMode] = useState<"section13" | "checkin">("section13")
-  const [section13Target] = useState(
-    () => Date.now() + RESIDENT_CONFIG.section13DaysRemaining * 86_400_000 + 14 * 3_600_000,
-  )
   const [checkInTarget] = useState(
     () => Date.now() + RESIDENT_CONFIG.checkInHoursRemaining * 3_600_000 + 22 * 60_000,
   )
-  const activeCountdown = useCountdown(
-    countdownMode === "section13" ? section13Target : checkInTarget,
-  )
-
+  const activeCountdown = useCountdown(checkInTarget)
   const [inventoryComment, setInventoryComment] = useState("")
   const [signedStampKey, setSignedStampKey] = useState<string | null>(null)
   const [signedDateLabel, setSignedDateLabel] = useState<string | null>(null)
@@ -287,20 +421,12 @@ export function ResidentPortalScreen() {
     })
   }
 
-  const flipUnits =
-    countdownMode === "section13"
-      ? [
-          { label: "Days", value: activeCountdown.days },
-          { label: "Hours", value: activeCountdown.hours },
-          { label: "Min", value: activeCountdown.minutes },
-          { label: "Sec", value: activeCountdown.seconds },
-        ]
-      : [
-          { label: "Days", value: activeCountdown.days },
-          { label: "Hours", value: activeCountdown.hours },
-          { label: "Min", value: activeCountdown.minutes },
-          { label: "Sec", value: activeCountdown.seconds },
-        ]
+  const flipUnits = [
+    { label: "Days", value: activeCountdown.days },
+    { label: "Hours", value: activeCountdown.hours },
+    { label: "Min", value: activeCountdown.minutes },
+    { label: "Sec", value: activeCountdown.seconds },
+  ]
 
   return (
     <AppShell
@@ -626,135 +752,25 @@ export function ResidentPortalScreen() {
         {persona === "tenant" && activeNavId === "tenant-rent" && (
           <>
             <PageHeader
-              actions={<Badge variant="outline">TDP Ref {TENANCY_SUMMARY.tdpReference}</Badge>}
-              badge={<Badge variant="success">Deposit Protected (5-Week Cap)</Badge>}
-              description="Track your monthly rent standing order, custodial deposit protection, and statutory Renters' Rights Act notice countdowns."
-              title="Rent Ledger, Deposit & Statutory Notices"
+              title="Rent and repayment plans"
+              description="Check your rent charges, outstanding balances and agreed instalments."
             />
-
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {rentPanel}
+            {!identity && (
               <Card>
-                <CardHeader className="pb-2">
-                  <CardDescription>Current Monthly Rent</CardDescription>
-                  <CardTitle className="font-mono text-2xl">
-                    {formatGbp(RESIDENT_CONFIG.monthlyRentGbp)}
-                  </CardTitle>
+                <CardHeader>
+                  <CardTitle>Check-in inventory preview</CardTitle>
+                  <CardDescription>Example time remaining to sign the inventory</CardDescription>
                 </CardHeader>
-                <CardPanel className="pt-0 text-xs text-muted-foreground">
-                  Next due {TENANCY_SUMMARY.nextRentDueDate}
+                <CardPanel>
+                  <FlipClock
+                    className="text-[32px] sm:text-[40px]"
+                    label="Check-in inventory preview"
+                    units={flipUnits}
+                  />
                 </CardPanel>
               </Card>
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardDescription>Custodial TDP Deposit</CardDescription>
-                  <CardTitle className="font-mono text-2xl">
-                    {formatGbp(RESIDENT_CONFIG.depositProtectedGbp)}
-                  </CardTitle>
-                </CardHeader>
-                <CardPanel className="pt-0 text-xs text-muted-foreground">
-                  Protected {TENANCY_SUMMARY.prescribedInfoServed} (
-                  {RESIDENT_CONFIG.depositWeeksCap} wks)
-                </CardPanel>
-              </Card>
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardDescription>Rent Account Balance</CardDescription>
-                  <CardTitle className="font-mono text-2xl text-success-foreground">
-                    £0.00
-                  </CardTitle>
-                </CardHeader>
-                <CardPanel className="pt-0 text-xs text-muted-foreground">
-                  Up to date via Virtual IBAN
-                </CardPanel>
-              </Card>
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardDescription>Section 13 Proposed Rent</CardDescription>
-                  <CardTitle className="font-mono text-2xl">
-                    {formatGbp(TENANCY_SUMMARY.section13ProposedRentGbp)}
-                  </CardTitle>
-                </CardHeader>
-                <CardPanel className="pt-0 text-xs text-muted-foreground">
-                  Effective {TENANCY_SUMMARY.section13EffectiveDate} (Form 4A)
-                </CardPanel>
-              </Card>
-            </div>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>
-                  {countdownMode === "section13"
-                    ? "Active Section 13 (Form 4A) Statutory Notice Countdown"
-                    : "7-Day Check-In Inventory Sign-Off Countdown"}
-                </CardTitle>
-                <CardDescription>
-                  {countdownMode === "section13"
-                    ? `Renters' Rights Act 2-month notice served for ${formatGbp(TENANCY_SUMMARY.section13CurrentRentGbp)} to ${formatGbp(TENANCY_SUMMARY.section13ProposedRentGbp)} effective ${TENANCY_SUMMARY.section13EffectiveDate}. You may refer to the First-tier Tribunal before the effective date.`
-                    : "Add condition comments and sign your baseline inventory before the 7-day statutory check-in window closes."}
-                </CardDescription>
-                <CardAction>
-                  <SegmentedControl size="sm">
-                    <SegmentedControlItem
-                      data-checked={countdownMode === "section13" ? "" : undefined}
-                      onClick={() => setCountdownMode("section13")}
-                    >
-                      <Clock3Icon />
-                      Section 13 Form 4A
-                    </SegmentedControlItem>
-                    <SegmentedControlItem
-                      data-checked={countdownMode === "checkin" ? "" : undefined}
-                      onClick={() => setCountdownMode("checkin")}
-                    >
-                      7-Day Check-In
-                    </SegmentedControlItem>
-                  </SegmentedControl>
-                </CardAction>
-              </CardHeader>
-              <CardPanel className="flex flex-col items-center justify-between gap-6 py-4 lg:flex-row">
-                <FlipClock
-                  className="text-[32px] sm:text-[40px]"
-                  label={
-                    countdownMode === "section13"
-                      ? "Time remaining on Section 13 Form 4A notice"
-                      : "Time remaining to sign check-in inventory"
-                  }
-                  units={flipUnits}
-                />
-                <div className="flex flex-col gap-2 sm:flex-row lg:flex-col">
-                  <Button
-                    onClick={() => setActiveNavId("tenant-documents")}
-                    size="sm"
-                    variant="outline"
-                  >
-                    Open Form 4A & Comparables
-                  </Button>
-                  <Button
-                    onClick={() =>
-                      toastManager.add({
-                        title: "First-tier Tribunal guidance opened",
-                        description:
-                          "Under the Renters' Rights Act, FTT rent determinations cannot exceed the landlord's proposed market rent.",
-                        type: "info",
-                      })
-                    }
-                    size="sm"
-                    variant="ghost"
-                  >
-                    Review Tenant Rights
-                  </Button>
-                </div>
-              </CardPanel>
-            </Card>
-
-            <Money
-              accounts={TENANT_MONEY_ACCOUNTS}
-              bills={TENANT_MONEY_BILLS}
-              budgets={TENANT_MONEY_BUDGETS}
-              productName="Rent & Deposit Ledger"
-              today={RESIDENT_CONFIG.referenceDateIso}
-              transactions={TENANT_MONEY_TRANSACTIONS}
-              userName={TENANT_USER.name}
-            />
+            )}
           </>
         )}
 
@@ -895,6 +911,7 @@ export function ResidentPortalScreen() {
               description="Real-time portfolio rental income, landlord Works Authorisation Limit (WAL) approvals above £250, and compliance health across your London properties."
               title="Landlord Portfolio Overview"
             />
+            {rentPanel}
 
             <DashboardHeader
               currency="£"

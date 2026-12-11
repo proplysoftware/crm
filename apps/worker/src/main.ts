@@ -1,3 +1,4 @@
+import { ARREARS_JOBS } from "@proply/core/arrears"
 import { Cause, Effect, Exit, Fiber, Layer, Option, Schedule, Schema } from "effect"
 
 import { ACCOUNTING_JOBS, VaultLive } from "@proply/core/accounting"
@@ -45,6 +46,7 @@ const lastRunAt = new Map<string, number>()
 const jobs: ReadonlyArray<JobDefinition<unknown, Layer.Success<typeof WorkerLive>>> = [
   ...APPRAISAL_JOBS,
   ...ACCOUNTING_JOBS,
+  ...ARREARS_JOBS,
 ]
 const tick = Effect.gen(function* () {
   for (const job of jobs) {

@@ -2,6 +2,8 @@ import { Layer } from "effect"
 import { HttpMiddleware } from "effect/http"
 import { RpcSerialization } from "effect/rpc"
 
+import { ArrearsRestLive } from "./arrears"
+import { ArrearsRpcLive } from "./rpc/arrears"
 import { AccountingRpcLive, SigningRoutes } from "./accounting"
 import { ServicesLive } from "./layers"
 import { OutboxRelayLive } from "./relay"
@@ -22,6 +24,8 @@ export const AppLive = Layer.mergeAll(
   EventsRoute,
   VerificationWebhookRoute,
   AgencyRpcLive,
+  ArrearsRpcLive,
+  ArrearsRestLive,
   SetupRpcLive,
   PublicRpcLive,
   CorsLive,

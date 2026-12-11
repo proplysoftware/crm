@@ -23,6 +23,7 @@ import {
   tenancies,
 } from "@proply/db"
 
+import { reconcileRentReceipt } from "../arrears/sweep"
 import { addLondonDays } from "../appraisal/domain/dates"
 import { LETTINGS } from "../lettings/config"
 import {
@@ -150,8 +151,10 @@ export const allocate = Effect.fn("Accounts.allocate")(function* (
   if (new Set(amounts.map((a) => a.invoiceId)).size !== amounts.length)
     return yield* fail("Choose each invoice once.")
   let remaining = row.unallocatedPence
+  let rentAffected = false
   for (const split of amounts) {
     const bill = yield* invoice(ctx, split.invoiceId)
+    if (bill.kind === "rent_demand") rentAffected = true
     const amount = split.amountPence
     if (
       bill.tenancyId !== row.tenancyId ||
@@ -211,6 +214,10 @@ export const allocate = Effect.fn("Accounts.allocate")(function* (
     .set({ unallocatedPence: remaining })
     .where(eq(bankPayments.id, paymentId))
     .pipe(Effect.orDie)
+  if (rentAffected)
+    yield* reconcileRentReceipt(ctx, row.tenancyId, false).pipe(
+      Effect.mapError((e) => fail(e.message)),
+    )
   return paymentId
 })
 export const record = Effect.fn("Accounts.record")(function* (ctx: Context, input: Receipt) {
@@ -388,8 +395,10 @@ export const reverseReceipt = (actor: StaffActor, input: typeof Reverse.Type) =>
           .pipe(Effect.orDie)
       )
         return yield* locked("This receipt has already been refunded.")
+      let rentAffected = false
       for (const a of allocations) {
         const bill = yield* invoice(ctx, a.invoiceId)
+        if (bill.kind === "rent_demand") rentAffected = true
         if (bill.protectedAt)
           return yield* locked("Resolve the protected deposit before reversing the receipt.")
         const reversal = yield* mirror(ctx, a.journalEntryId, input.reason)
@@ -459,6 +468,10 @@ export const reverseReceipt = (actor: StaffActor, input: typeof Reverse.Type) =>
           amountPence: -row.amountPence,
           vatPence: 0n,
         })
+      if (row.tenancyId && rentAffected)
+        yield* reconcileRentReceipt(ctx, row.tenancyId, true).pipe(
+          Effect.mapError((e) => fail(e.message)),
+        )
       yield* emit(ctx, "ledger", row.id, "accounts.receipt.reversed", input.reason)
       return result
     }),

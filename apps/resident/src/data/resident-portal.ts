@@ -19,12 +19,6 @@ import type { DashboardDay } from "@proply/ui/components/dashboard-header"
 import type { FileFolder, FileTemplate } from "@proply/ui/components/drive"
 import type { FolderFile, SubFolder } from "@proply/ui/components/folder-view"
 import type { GoNoGoRequest } from "@proply/ui/components/go-no-go"
-import type {
-  MoneyAccount,
-  MoneyBill,
-  MoneyBudget,
-  MoneyTransaction,
-} from "@proply/ui/components/money"
 import type { CarrierEvent, TrackerStep } from "@proply/ui/components/order-tracker"
 import type { UploadTrayFile } from "@proply/ui/components/upload-tray"
 
@@ -238,68 +232,6 @@ export const FAULT_TREE_OPTIONS: FaultTreeOption[] = [
 export const TENANT_REPAIR_UPLOAD_SEEDS: UploadTrayFile[] = [
   { name: "boiler-pressure-gauge.jpg", size: 1_240_000 },
 ]
-
-export const TENANT_MONEY_ACCOUNTS: MoneyAccount[] = [
-  { id: "rent-ledger", name: "Rent Account", kind: "checking", mask: "4821", balance: 0 },
-  {
-    id: "tdp-deposit",
-    name: "Custodial TDP Deposit",
-    kind: "savings",
-    mask: "1290",
-    balance: 2826.92,
-  },
-]
-
-export const TENANT_MONEY_TRANSACTIONS: MoneyTransaction[] = [
-  {
-    id: "ttx-1",
-    merchant: "Monthly Rent Cleared (Virtual IBAN)",
-    category: "home",
-    amount: -2450,
-    accountId: "rent-ledger",
-    date: "2026-10-01",
-    time: "08:05 am",
-  },
-  {
-    id: "ttx-2",
-    merchant: "Custodial Deposit Protection Confirmed",
-    category: "income",
-    amount: 2826.92,
-    accountId: "tdp-deposit",
-    date: "2026-10-01",
-    time: "09:30 am",
-  },
-  {
-    id: "ttx-3",
-    merchant: "Standing Order Credit Applied",
-    category: "income",
-    amount: 2450,
-    accountId: "rent-ledger",
-    date: "2026-10-01",
-    time: "08:04 am",
-  },
-]
-
-export const TENANT_MONEY_BILLS: MoneyBill[] = [
-  {
-    id: "tb-1",
-    name: "November Rent Standing Order",
-    amount: 2450,
-    due: "2026-11-01",
-    category: "home",
-    autopay: true,
-  },
-  {
-    id: "tb-2",
-    name: "December Rent (Post Section 13 Review)",
-    amount: 2545,
-    due: "2026-12-08",
-    category: "home",
-    autopay: false,
-  },
-]
-
-export const TENANT_MONEY_BUDGETS: MoneyBudget[] = [{ category: "home", limit: 2600 }]
 
 export interface InventoryCheckItem {
   id: string
