@@ -1,7 +1,7 @@
 import { assert, describe, layer } from "@effect/vitest"
 import { Effect, Layer } from "effect"
 import { PDFDocument } from "pdf-lib"
-import { Database, eq, parties } from "@proply/db"
+import { Database, eq, parties, user } from "@proply/db"
 import { Storage } from "@proply/storage"
 import type { EnvelopeDraft } from "@proply/contracts/accounting"
 import { OutboundMessaging } from "../integrations"
@@ -142,6 +142,10 @@ describe.skipIf(!hasDatabase)("signing", () =>
       () =>
         withBooks(({ actor, branchId, organisationId }) =>
           Effect.gen(function* () {
+            yield* (yield* Database)
+              .insert(user)
+              .values({ id: actor.userId, name: "Agent", email: actor.userId + "@example.test" })
+              .pipe(Effect.orDie)
             const { id } = yield* envelopeCommand(actor, {
               action: "create",
               draft: yield* draft(),
@@ -179,6 +183,7 @@ describe.skipIf(!hasDatabase)("signing", () =>
             const job = { id, organisationId, branchId }
             assert.equal(yield* processEnvelope(job), 1)
             assert.equal(yield* processEnvelope(job), 0)
+            assert.lengthOf(yield* invited(organisationId, "accounts_notice"), 1)
             const copies = yield* invited(organisationId, "signed_copy")
             assert.equal(copies.length, 2)
             const signed = yield* publicCopy(copies[0]?.token ?? "")

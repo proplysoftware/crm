@@ -314,6 +314,13 @@ export function ComplaintsScreen({
                     {e.amountPence > 0n && <Badge variant="outline">{money(e.amountPence)}</Badge>}
                   </div>
                   <p className="whitespace-pre-wrap wrap-anywhere">{e.detail}</p>
+                  {e.work && (
+                    <Badge variant={e.work.resultId ? "success" : "warning"}>
+                      {e.work.resultId
+                        ? "Maintenance record " + e.work.resultId
+                        : "Awaiting a maintenance record"}
+                    </Badge>
+                  )}
                   <p className="flex flex-wrap gap-3 text-xs text-muted-foreground">
                     <span>{people(e.actorId)}</span>
                     <span>{stamp(e.createdAt)}</span>
