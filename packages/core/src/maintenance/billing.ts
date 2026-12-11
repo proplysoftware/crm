@@ -1,8 +1,19 @@
 import { Effect, Schema } from "effect"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import { Posting, type WorkOrder } from "@proply/contracts/maintenance"
-import { Database, maintenancePostings } from "@proply/db"
-import { postMaintenanceInvoice, adjustMaintenanceRecharge } from "../accounting"
+import {
+  Database,
+  maintenancePostings,
+  complianceEvents,
+  complianceProgrammes,
+  eq,
+  and,
+} from "@proply/db"
+import {
+  postMaintenanceInvoice,
+  adjustMaintenanceRecharge,
+  disputeMaintenanceRecharge,
+} from "../accounting"
 import { londonDate } from "../appraisal/domain/dates"
 import { Ids } from "../platform"
 import {
@@ -115,6 +126,33 @@ export const billing = Effect.fn("Repair.billing")(function* (
     if (!staff || !finance(p)) return yield* forbidden()
     if (o.status !== "invoice_submitted")
       return yield* fail("Check the invoice status before approval.")
+    if (i.source === "compliance" && i.sourceId.endsWith(":planned")) {
+      const eventId = /^compliance:([^:]+):planned$/.exec(i.sourceId)?.[1]
+      if (!eventId) return yield* fail("Check the planned compliance reference.")
+      const db = yield* Database
+      const e = complianceEvents,
+        t = complianceProgrammes
+      const [review] = yield* db
+        .select({ status: e.status, propertyId: t.propertyId, blockId: t.blockId })
+        .from(e)
+        .innerJoin(t, eq(t.id, e.programmeId))
+        .where(
+          and(
+            eq(e.id, eventId),
+            eq(t.organisationId, p.organisationId),
+            eq(t.branchId, p.branchId),
+          ),
+        )
+        .for("share")
+        .pipe(Effect.orDie)
+      if (
+        !review ||
+        review.propertyId !== i.target.propertyId ||
+        review.blockId !== i.target.blockId ||
+        !["complete", "completed_remedials_raised"].includes(review.status)
+      )
+        return yield* fail("Complete the compliance review before approving this invoice.")
+    }
     const supplier = yield* getSupplier(p, o.contractorId)
     yield* checkSupplier(i, supplier, o.trade, at)
     const input = {
@@ -162,6 +200,8 @@ export const billing = Effect.fn("Repair.billing")(function* (
     return yield* fail("No tenant recharge exists.")
   if (c._tag === "dispute") {
     if (invoice.dispute || !(p.role === "tenant" || finance(p))) return yield* forbidden()
+    if (c.evidence) i.files = [...i.files, yield* attach(p, { issueId: i.id }, c.evidence)]
+    note(i, at, "internal", "Recharge disputed for " + o.reference + ". " + c.reason)
   } else {
     if (!manager(p) || invoice.dispute !== "disputed") return yield* forbidden()
     if (c.action === "reduced" && (c.creditPence <= 0 || c.creditPence >= a.tenantPence))
@@ -182,10 +222,18 @@ export const billing = Effect.fn("Repair.billing")(function* (
     reason: c.reason.trim(),
     idempotencyKey: yield* (yield* Ids).make("repair"),
   } satisfies Posting
-  if (!staff) return yield* fail("Please contact accounts to dispute this charge.", "UNAVAILABLE")
-  const posted = yield* adjustMaintenanceRecharge(staff, input).pipe(
-    Effect.mapError(accountingFailure),
-  )
+  const posted = staff
+    ? yield* adjustMaintenanceRecharge(staff, input).pipe(Effect.mapError(accountingFailure))
+    : p.role === "tenant" && p.partyId && c._tag === "dispute"
+      ? yield* disputeMaintenanceRecharge({
+          ...scopeOf(p),
+          partyId: p.partyId,
+          tenancyId: t.tenancyId,
+          tenantInvoiceId: invoice.tenantInvoiceId,
+          reason: input.reason,
+          idempotencyKey: input.idempotencyKey,
+        }).pipe(Effect.mapError(accountingFailure))
+      : yield* forbidden()
   yield* record(p, i, o, input, at, posted.id, invoice.tenantInvoiceId)
   setOrder(i, { ...o, invoice: { ...invoice, creditPence, dispute: action } })
   if (action === "disputed")

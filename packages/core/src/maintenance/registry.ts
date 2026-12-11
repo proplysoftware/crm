@@ -19,7 +19,8 @@ import {
   parties,
 } from "@proply/db"
 import { Ids, now } from "../platform"
-import { getTenancy, listActiveOccupiers } from "../lettings"
+import { recipientsFor } from "../compliance/readiness"
+import { listActiveOccupiers } from "../lettings"
 import { londonDate } from "../appraisal/domain/dates"
 import { conflict, fail, forbidden, missing, preferred } from "./domain"
 import {
@@ -124,7 +125,10 @@ export const resolveTerms = Effect.fn("Repair.terms")(function* (
     }
     return { ...t, tenancyId: null, occupiers: [], blockWal: null }
   }
-  const lease = yield* getTenancy(actor, occupancy.tenancyId).pipe(Effect.mapError(missing))
+  const lease = yield* db.query.tenancies
+    .findFirst({ where: { ...scopeOf(s), id: occupancy.tenancyId, propertyId } })
+    .pipe(Effect.orDie)
+  if (!lease) return yield* missing()
   if (
     lease.branchId !== s.branchId ||
     lease.propertyId !== propertyId ||
@@ -147,6 +151,27 @@ export const resolveTerms = Effect.fn("Repair.terms")(function* (
   }
 })
 
+export const currentOccupiers = Effect.fn("Repair.occupiers")(function* (
+  s: Scope,
+  target: Pick<Target, "propertyId" | "blockId">,
+  tenancyId: string | null,
+) {
+  const day = londonDate(yield* now)
+  const recipients = yield* recipientsFor(
+    { ...scopeOf(s), propertyId: target.propertyId, blockId: target.blockId },
+    day,
+  )
+  return [
+    ...new Set(
+      recipients
+        .filter(
+          (r) =>
+            r.status !== "open" && r.startDate <= day && (!tenancyId || r.tenancyId === tenancyId),
+        )
+        .map((r) => r.partyId),
+    ),
+  ].toSorted()
+})
 export const verifyCurrent = Effect.fn("Repair.verifyCurrent")(function* (
   s: Scope,
   target: Target,
@@ -154,6 +179,10 @@ export const verifyCurrent = Effect.fn("Repair.verifyCurrent")(function* (
   const current = yield* targetFor(s, target.id)
   if (current.version !== target.version)
     return yield* fail("The management instruction changed. Review the repair authority.")
+  const t = target.terms
+  const active = yield* currentOccupiers(s, target, t.tenancyId)
+  if (active.join(",") !== [...t.occupiers].toSorted().join(","))
+    return yield* fail("Occupancy changed. Review the repair.")
   if (!target.propertyId) return
   const db = yield* Database
   yield* propertyFor(s, target.propertyId)
@@ -163,7 +192,6 @@ export const verifyCurrent = Effect.fn("Repair.verifyCurrent")(function* (
     yield* sql`SELECT id FROM tenancies WHERE organisation_id=${s.organisationId} AND start_date<=${today} AND property_id=${target.propertyId} AND status IN ('active','ending') AND archived_at IS NULL AND (vacate_date IS NULL OR vacate_date>=${today}) FOR SHARE`.pipe(
       Effect.orDie,
     )
-  const t = target.terms
   if (!t.tenancyId) {
     if (rows.length) return yield* fail("The property is now occupied. Review tenant access.")
     return
@@ -174,6 +202,7 @@ export const verifyCurrent = Effect.fn("Repair.verifyCurrent")(function* (
   if (
     !lease ||
     lease.archivedAt ||
+    lease.startDate > today ||
     !["active", "ending"].includes(lease.status) ||
     (lease.vacateDate && lease.vacateDate < today) ||
     lease.landlordPartyId !== t.landlordId ||
@@ -182,20 +211,6 @@ export const verifyCurrent = Effect.fn("Repair.verifyCurrent")(function* (
     (lease.landlordWalPence !== null && lease.landlordWalPence !== BigInt(t.landlordWal ?? -1))
   )
     return yield* fail("Tenancy authority changed. Review the repair.")
-  const currentParties = yield* db.query.tenancyParties
-    .findMany({ where: { tenancyId: lease.id } })
-    .pipe(Effect.orDie)
-  if (
-    !t.occupiers.every((id) =>
-      currentParties.some(
-        (row) =>
-          row.partyId === id &&
-          row.role !== "guarantor" &&
-          (!row.movedOutDate || row.movedOutDate >= today),
-      ),
-    )
-  )
-    return yield* fail("Occupancy changed. Review the repair.")
 })
 
 export const defaultTerms: TargetTerms = {
@@ -247,7 +262,9 @@ export const sourceTarget = Effect.fn("Repair.sourceTarget")(function* (
         .pipe(Effect.orDie)
     : null
   if (!property && !block) return yield* missing()
-  const terms = property ? yield* resolveTerms(actor, s, propertyId, defaultTerms) : defaultTerms
+  const terms = property
+    ? yield* resolveTerms(actor, s, propertyId, defaultTerms)
+    : { ...defaultTerms, occupiers: yield* currentOccupiers(s, { blockId, propertyId }, null) }
   const id = yield* (yield* Ids).make("repair")
   const label = property ? property.line1 + ", " + property.postcode : (block?.label ?? "")
   const [created] = yield* db
@@ -287,20 +304,6 @@ export const setup = Effect.fn("Repair.setup")(function* (
         })
         .pipe(Effect.orDie)
       id = c.userId
-      break
-    }
-    case "party": {
-      id = yield* ids.make("party")
-      yield* db
-        .insert(parties)
-        .values({
-          id,
-          organisationId: p.organisationId,
-          displayName: c.name,
-          kind: "person",
-          email: c.email,
-        })
-        .pipe(Effect.orDie)
       break
     }
     case "supplier": {
@@ -376,7 +379,14 @@ export const setup = Effect.fn("Repair.setup")(function* (
         : null
       if (!property && !block) return yield* missing()
       const label = property ? property.line1 + ", " + property.postcode : (block?.label ?? "")
-      const terms = yield* resolveTerms(actor, scope, c.propertyId, c.terms)
+      const terms = yield* resolveTerms(
+        actor,
+        scope,
+        c.propertyId,
+        blockId
+          ? { ...c.terms, landlordId: null, occupiers: yield* currentOccupiers(scope, c, null) }
+          : c.terms,
+      )
       for (const partyId of [...terms.occupiers, terms.landlordId]) {
         if (
           partyId &&

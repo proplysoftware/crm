@@ -124,6 +124,12 @@ export const createIssue = Effect.fn("Repair.create")(function* (
       "landlord_visible",
       "Please arrange the repair or grant authority for this issue.",
     )
+  const block =
+    c.instruction && c.target.blockId
+      ? yield* db.query.complianceBlocks
+          .findFirst({ where: { ...scopeOf(p), id: c.target.blockId } })
+          .pipe(Effect.orDie)
+      : null
   const workOrderId = c.instruction
     ? yield* instruct(
         p,
@@ -131,7 +137,7 @@ export const createIssue = Effect.fn("Repair.create")(function* (
         {
           ...c.instruction,
           _tag: "instruct",
-          allocation: allocationFor(c.target),
+          allocation: allocationFor(c.target, block?.costCode ?? null),
           dependsOn: null,
           estimate: null,
           emergencyReason: null,

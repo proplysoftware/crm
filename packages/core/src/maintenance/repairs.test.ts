@@ -16,10 +16,16 @@ import {
   keyCheckouts,
   keySets,
   tenancies,
+  tenancyParties,
+  complianceEvents,
+  complianceDefinitions,
+  complianceProgrammes,
   viewings,
   diaryEvents,
   viewingSiteVisits,
 } from "@proply/db"
+import { disputeMaintenanceRecharge } from "../accounting"
+import { intakeMaintenance } from "./intake"
 import { withBooks } from "../accounting/fixtures"
 import { hasDatabase } from "../appraisal/services/test-fixtures"
 import { ScenarioServices, pricedValuation, instruct } from "../appraisal/services/test-scenarios"
@@ -268,7 +274,16 @@ describe.skipIf(!hasDatabase)("repair journeys", () => {
             (yield* Effect.flip(change(id, 1, { ...direct, trade: "gas" }))).code,
             "CONTRACTOR_COMPLIANCE_BLOCKED",
           )
-          const orderId = (yield* change(id, 1, direct)).workOrderId ?? ""
+          const orderId =
+            (yield* change(id, 1, {
+              ...direct,
+              allocation: {
+                ...allocation,
+                kind: "split",
+                tenantBps: 5000,
+                evidence: "Recorded tenant damage",
+              },
+            })).workOrderId ?? ""
           yield* Effect.flip(change(id, 2, direct))
           const tenant = yield* link("track", lead, id)
           const p = yield* staffPrincipal(actor, branchId)
@@ -342,6 +357,157 @@ describe.skipIf(!hasDatabase)("repair journeys", () => {
             1,
           )
           yield* change(id, v + 3, { _tag: "close", reason: "Verified", disengagement: null })
+          const posted = (yield* view(id)).orders[0]?.invoice
+          const tenantInvoiceId = posted?.tenantInvoiceId ?? ""
+          assert.isNotEmpty(tenantInvoiceId)
+          const dispute = {
+            _tag: "change",
+            issueId: id,
+            version: v + 4,
+            action: { _tag: "dispute", orderId, reason: "Fault pre-dates tenancy" },
+          } as const
+          const disputeKey = randomUUID()
+          yield* Effect.flip(
+            disputeMaintenanceRecharge({
+              organisationId: actor.organisationId,
+              branchId,
+              partyId: lead,
+              tenancyId,
+              tenantInvoiceId: posted?.postingId ?? "",
+              idempotencyKey: randomUUID(),
+              reason: "Wrong invoice",
+            }),
+          )
+          const move = (movedOutDate: string | null) =>
+            db
+              .update(tenancyParties)
+              .set({ movedOutDate })
+              .where(eq(tenancyParties.tenancyId, tenancyId))
+          yield* move("2026-01-02")
+          yield* Effect.flip(portal(tenant, dispute, disputeKey))
+          yield* move(null)
+          const response = yield* portal(tenant, dispute, disputeKey)
+          assert.deepEqual(yield* portal(tenant, dispute, disputeKey), response)
+          const charge = () =>
+            db.query.lettingInvoices.findFirst({ where: { id: tenantInvoiceId } })
+          assert.isTrue((yield* charge())?.excludeFromArrears)
+          const resolution = {
+            _tag: "change",
+            issueId: id,
+            version: v + 5,
+            action: {
+              _tag: "resolve",
+              orderId,
+              action: "waived",
+              creditPence: 6000,
+              reason: "Pre-existing damage confirmed",
+            },
+          } as const
+          yield* Effect.flip(portal(tenant, resolution))
+          const creditKey = randomUUID()
+          const credit = yield* command(resolution, creditKey)
+          assert.deepEqual(yield* command(resolution, creditKey), credit)
+          yield* Effect.flip(command(resolution))
+          assert.equal((yield* charge())?.balancePence, 0n)
+          assert.isFalse((yield* charge())?.excludeFromArrears)
+          assert.equal((yield* portalView(tenant)).issue?.orders[0]?.tenantPence, 0)
+        }),
+      ),
+    )
+    test.effect("blocks planned invoice posting until the linked compliance review succeeds", () =>
+      withBooks((b) =>
+        Effect.gen(function* () {
+          const { actor, branchId, propertyId, organisationId, owner, tenancyId } = b
+          const db = yield* Database
+          yield* db
+            .update(tenancies)
+            .set({ managementAuthority: "agency_managed" })
+            .where(eq(tenancies.id, tenancyId))
+          const { contractorId, change, view } = yield* setup(actor, branchId, propertyId, owner)
+          const event = "occ_" + organisationId,
+            programme = "prg_" + organisationId
+          yield* db
+            .insert(complianceDefinitions)
+            .values({ organisationId, id: programme, code: "eicr", settings: {} })
+          yield* db
+            .insert(complianceProgrammes)
+            .values({
+              id: programme,
+              organisationId,
+              branchId,
+              programmeDefId: programme,
+              propertyId,
+              serviceLevel: "fully_managed",
+              mostRecentEventId: event,
+            })
+          yield* db
+            .insert(complianceEvents)
+            .values({
+              id: event,
+              programmeId: programme,
+              cycleNumber: 1,
+              status: "pending",
+              dueDate: "2027-01-01",
+              instructionDate: "2026-12-01",
+              data: {},
+            })
+          const intake = yield* intakeMaintenance(actor, {
+            branchId,
+            source: "compliance",
+            sourceId: "compliance:" + event + ":planned",
+            propertyId,
+            blockId: null,
+            title: "Inspection",
+            description: "Inspection due",
+            priority: "routine_normal",
+            hazard: "none",
+            instruction: { contractorId, trade: "general", authorisedLimitPence: 12000 },
+          })
+          const id = intake.issueId,
+            orderId = intake.workOrderId ?? ""
+          const p = yield* staffPrincipal(actor, branchId)
+          const time = (yield* now).getTime()
+          const visit = new Date(time + 2 * DAY_MS)
+          yield* change(id, 1, {
+            _tag: "book",
+            orderId,
+            access: "notice",
+            startsAt: visit.toISOString(),
+            endsAt: new Date(visit.getTime() + HOUR_MS).toISOString(),
+            keySetId: null,
+            reason: "Notice issued",
+            override: null,
+            dependencyReason: null,
+          })
+          yield* changeIssue(p, id, 2, { _tag: "attend", orderId }, visit, actor)
+          yield* changeIssue(
+            p,
+            id,
+            3,
+            { _tag: "complete", orderId, file: invoice, notes: "Inspection completed" },
+            visit,
+            actor,
+          )
+          const due = new Date((yield* view(id)).orders[0]?.signOffDueAt ?? "")
+          yield* checkRepair(p, id, due)
+          assert.equal((yield* view(id)).orders[0]?.status, "confirmed")
+          assert.equal(yield* checkRepair(p, id, due), 0)
+          yield* change(id, 5, {
+            _tag: "invoice",
+            orderId,
+            number: "INV-PLAN",
+            file: invoice,
+            lines,
+          })
+          const approve = () => change(id, 6, { _tag: "approveInvoice", orderId })
+          yield* Effect.flip(approve())
+          assert.lengthOf(yield* db.query.lettingInvoices.findMany({ where: { contractorId } }), 0)
+          yield* db
+            .update(complianceEvents)
+            .set({ status: "completed_remedials_raised" })
+            .where(eq(complianceEvents.id, event))
+          yield* approve()
+          assert.equal((yield* view(id)).orders[0]?.status, "invoiced")
         }),
       ),
     )
@@ -386,39 +552,33 @@ describe.skipIf(!hasDatabase)("repair journeys", () => {
               endAt: new Date(at + 2 * HOUR_MS),
               status: "confirmed",
             }
-            yield* db
-              .insert(diaryEvents)
-              .values({
-                ...slot,
-                id: source.diaryEventId,
-                assignedUserId: actor.userId,
-                keySetId,
-                kind: "viewing",
-                busy: true,
-              })
-            yield* db
-              .insert(viewingSiteVisits)
-              .values({
-                id: source.diaryEventId,
-                listingId: listing.id,
-                viewingMode: "accompanied",
-                access: {},
-              })
-            yield* db
-              .insert(viewings)
-              .values({
-                ...slot,
-                id: source.viewingId,
-                diaryEventId: source.diaryEventId,
-                listingId: listing.id,
-                listingKind: "sales",
-                applicantPartyId: ownerPartyId,
-                source: "manual",
-                listingStatusAtBooking: "available",
-                provisional: false,
-                notifyApplicant: false,
-                notifyPropertyOwner: false,
-              })
+            yield* db.insert(diaryEvents).values({
+              ...slot,
+              id: source.diaryEventId,
+              assignedUserId: actor.userId,
+              keySetId,
+              kind: "viewing",
+              busy: true,
+            })
+            yield* db.insert(viewingSiteVisits).values({
+              id: source.diaryEventId,
+              listingId: listing.id,
+              viewingMode: "accompanied",
+              access: {},
+            })
+            yield* db.insert(viewings).values({
+              ...slot,
+              id: source.viewingId,
+              diaryEventId: source.diaryEventId,
+              listingId: listing.id,
+              listingKind: "sales",
+              applicantPartyId: ownerPartyId,
+              source: "manual",
+              listingStatusAtBooking: "available",
+              provisional: false,
+              notifyApplicant: false,
+              notifyPropertyOwner: false,
+            })
             const book = () =>
               change(id, 2, {
                 _tag: "book",

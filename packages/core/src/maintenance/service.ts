@@ -106,10 +106,29 @@ export const getDesk = Effect.fn("Repair.desk")(function* (
     .findMany({ where: s, columns: { id: true, label: true, costCode: true } })
     .pipe(Effect.orDie)
   const keys = yield* db.query.keySets.findMany({ where: s }).pipe(Effect.orDie)
-  const parties = manager(p)
+  const owners =
+    manager(p) && properties.length
+      ? yield* db.query.propertyOwners
+          .findMany({ where: { propertyId: { in: properties.map((x) => x.id) } } })
+          .pipe(Effect.orDie)
+      : []
+  const states = yield* db.query.maintenanceTargets
+    .findMany({ where: s, orderBy: { label: "asc" } })
+    .pipe(Effect.orDie)
+  const targets = yield* Effect.forEach(states, fromTarget)
+  const contacts = [
+    ...new Set([
+      ...owners.map((r) => r.partyId),
+      ...targets.flatMap((t) => [
+        ...t.terms.occupiers,
+        ...(t.terms.landlordId ? [t.terms.landlordId] : []),
+      ]),
+    ]),
+  ]
+  const parties = contacts.length
     ? yield* db.query.parties
         .findMany({
-          where: { organisationId: p.organisationId },
+          where: { organisationId: p.organisationId, id: { in: contacts } },
           columns: { id: true, displayName: true },
           orderBy: { displayName: "asc" },
         })
@@ -128,12 +147,6 @@ export const getDesk = Effect.fn("Repair.desk")(function* (
         })
         .pipe(Effect.orDie)
     : []
-  const targets = yield* Effect.forEach(
-    yield* db.query.maintenanceTargets
-      .findMany({ where: s, orderBy: { label: "asc" } })
-      .pipe(Effect.orDie),
-    fromTarget,
-  )
   const suppliers = yield* suppliersFor(p)
   const links = yield* db.query.maintenanceGrants
     .findMany({
@@ -168,6 +181,7 @@ export const getDesk = Effect.fn("Repair.desk")(function* (
       id: i.id,
       reference: i.reference,
       title: i.title,
+      version: i.version,
       location: i.target.label,
       priority: i.priority,
       status: issueStatus(i),
@@ -214,6 +228,7 @@ const merge = Effect.fn("Repair.merge")(function* (
   const duplicate: Repair = yield* readIssue(p, c.duplicateId, true)
   if (duplicate.version !== c.duplicateVersion || duplicate.closedReason) return yield* conflict()
   if (
+    (duplicate.hazard !== "none" && i.hazard !== "none" && duplicate.hazard !== i.hazard) ||
     duplicate.target.id !== i.target.id ||
     duplicate.target.version !== i.target.version ||
     duplicate.target.terms.tenancyId !== i.target.terms.tenancyId ||
@@ -485,7 +500,7 @@ const execute = Effect.fn("Repair.execute")(function* (
     const target = yield* targetFor(p, c.targetId)
     const created = yield* createIssue(
       p,
-      { ...c, target, source: "staff", sourceId: key },
+      { ...c, target, source: "staff", sourceId: digest([p.actorId, key]) },
       at,
       digest(c),
     )

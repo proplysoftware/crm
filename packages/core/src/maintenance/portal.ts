@@ -252,7 +252,14 @@ export const portalView = Effect.fn("Repair.view")(function* (credential: Creden
         }
       }),
     )
-    return yield* decode(PortalView, { kind, location, faults, drafts: visible, issue: null })
+    return yield* decode(PortalView, {
+      kind,
+      communal: !!target.blockId,
+      location,
+      faults,
+      drafts: visible,
+      issue: null,
+    })
   }
   const orders = i.orders
     .filter(
@@ -308,7 +315,7 @@ export const portalView = Effect.fn("Repair.view")(function* (credential: Creden
               : m.audience === "landlord_visible",
         )
   const files =
-    communal || kind === "quote"
+    communal || (supplier && !!i.closedReason) || kind === "quote"
       ? []
       : [
           ...i.reportFiles,
@@ -320,6 +327,7 @@ export const portalView = Effect.fn("Repair.view")(function* (credential: Creden
         ]
   return yield* decode(PortalView, {
     kind,
+    communal,
     location,
     faults: [],
     drafts: [],
@@ -328,7 +336,8 @@ export const portalView = Effect.fn("Repair.view")(function* (credential: Creden
       version: i.version,
       reference: i.reference,
       title: communal ? "Communal repair" : i.title,
-      description: communal || kind === "quote" ? null : i.description,
+      description:
+        communal || (supplier && !!i.closedReason) || kind === "quote" ? null : i.description,
       priority: i.priority,
       status: issueStatus(i),
       orders,

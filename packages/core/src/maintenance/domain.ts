@@ -188,11 +188,11 @@ export const covered = (issue: Issue, at: Date) =>
   issue.target.terms.warranty.expires >= londonDate(at)
     ? issue.target.terms.warranty.contractorId
     : null
-export function allocationFor(target: Target): Allocation {
+export function allocationFor(target: Target, costCodeId: string | null): Allocation {
   return {
     kind: target.blockId ? "block_cost_code" : "landlord",
     tenantBps: 0,
-    costCodeId: target.blockId,
+    costCodeId,
     evidence: null,
   }
 }
