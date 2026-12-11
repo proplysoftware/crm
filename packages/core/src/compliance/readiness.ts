@@ -11,11 +11,14 @@ import {
 import { LIMITS } from "@proply/contracts/lettings"
 import { and, Database, eq, inArray, isNull, parties, tenancies, tenancyParties } from "@proply/db"
 import { addLondonMonths, londonDate } from "../appraisal/domain/dates"
+import { suppliersFor } from "../maintenance/registry"
 import { LETTINGS } from "../lettings/config"
-import { now, requireBranchAccess } from "../platform"
-import { assess, hasRemedials } from "./domain"
+import { hasRole, now, requireBranchAccess } from "../platform"
+import { assess, deliveryDeadline, hasUnresolvedDefects } from "./domain"
 import {
   attemptsOf,
+  editors,
+  managers,
   authorisedCase,
   type Case,
   deliveriesOf,
@@ -104,7 +107,7 @@ export const mandateFor = Effect.fn("Compliance.mandate")(function* (scope: Scop
   const levels = yield* Effect.forEach(active, (t) =>
     readStored(LettingsServiceLevel, "tenancies", t.id, t.serviceLevel),
   )
-  const serviceLevel = levels.includes("let_only")
+  const serviceLevel: typeof LettingsServiceLevel.Type = levels.includes("let_only")
     ? "let_only"
     : levels.includes("rent_collection")
       ? "rent_collection"
@@ -250,7 +253,8 @@ export const getComplianceReadiness = Effect.fn("Compliance.readiness")(function
     if (!c.def.isStatutory) continue
     if (c.p.notApplicable) continue
     const check = checkFor(c, day)
-    if (electrical.includes(c) && c !== validElectrical && !hasRemedials(c.current)) continue
+    if (electrical.includes(c) && c !== validElectrical && !hasUnresolvedDefects(c.current))
+      continue
     if (!check.verified) {
       moveInBlockers.push(c.def.label + " requires verification")
       if (c === epc || c.def.licensing) lettingBlockers.push(c.def.label + " requires verification")
@@ -265,21 +269,32 @@ export const getComplianceReadiness = Effect.fn("Compliance.readiness")(function
     const limit = c.verified?.data.certificate?.licence?.maxOccupiers
     if (limit && recipients.length > limit) moveInBlockers.push("Licence occupancy limit exceeded")
     if (!tenancy) continue
-    const required = [check.documentId, c.verified?.data.remedialProofId].filter(Boolean)
-    const missingReceipt = recipients.some((r) =>
-      required.some(
-        (documentId) =>
-          !deliveries.some(
-            (d) =>
-              d.eventId === check.eventId &&
-              d.documentId === documentId &&
-              d.tenancyId === tenancyId &&
-              d.partyId === r.partyId &&
-              londonDate(new Date(d.servedAt)) <= day,
-          ),
-      ),
-    )
-    if (missingReceipt) moveInBlockers.push(c.def.label + " delivery outstanding")
+    const required = [
+      { id: check.documentId, from: check.inspectionDate },
+      { id: c.verified?.data.remedialProofId, from: c.verified?.data.completionDate },
+    ]
+    let outstanding = false
+    let late = false
+    for (const r of recipients) {
+      for (const { id, from } of required) {
+        if (!id || !from) continue
+        const receipt = deliveries.find(
+          (d) =>
+            d.eventId === check.eventId &&
+            d.documentId === id &&
+            d.tenancyId === tenancyId &&
+            d.partyId === r.partyId,
+        )
+        const served = receipt && londonDate(new Date(receipt.servedAt))
+        if (!served || served > day) outstanding = true
+        else if (
+          served > deliveryDeadline(from, r.party.movedInDate ?? r.startDate, r.status === "open")
+        )
+          late = true
+      }
+    }
+    if (outstanding) moveInBlockers.push(c.def.label + " delivery outstanding")
+    if (late) warnings.push(c.def.label + " delivered late")
   }
   const unit = yield* db.query.complianceUnits
     .findFirst({ where: { propertyId } })
@@ -317,6 +332,8 @@ export const getProgramme = Effect.fn("Compliance.get")(function* (actor: StaffA
     })
     .pipe(Effect.orDie)
   return {
+    canEdit: hasRole(actor, editors),
+    canManage: hasRole(actor, managers),
     summary: summaryOf(c.p, c.current, c.verified, c.def, c.asset, c.ownerIds, c.today),
     events,
     attempts: yield* attemptsOf(ids),
@@ -327,6 +344,11 @@ export const getProgramme = Effect.fn("Compliance.get")(function* (actor: StaffA
       partyId,
       name,
     })),
+    suppliers: (yield* suppliersFor(c.p).pipe(
+      Effect.catchTag("RepairError", () => invalid("Cannot read the contractor register.")),
+    ))
+      .filter((s) => s.active && s.trades.includes(c.def.trade))
+      .map((s) => ({ id: s.id, name: s.name })),
     owners: c.owners.map((owner) => ({ id: owner.id, name: owner.name })),
     history: audit.map((a) => ({
       at: a.createdAt.toISOString(),

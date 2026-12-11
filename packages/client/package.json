@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./compliance": "./src/compliance.ts",
     "./query": "./src/query.ts",
     "./realtime": "./src/realtime.ts",
     "./rpc": "./src/rpc.ts"

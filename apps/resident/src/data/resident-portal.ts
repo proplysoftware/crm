@@ -17,7 +17,6 @@ import type {
 } from "@proply/ui/components/billing-overview"
 import type { DashboardDay } from "@proply/ui/components/dashboard-header"
 import type { FileFolder, FileTemplate } from "@proply/ui/components/drive"
-import type { FolderFile, SubFolder } from "@proply/ui/components/folder-view"
 import type { GoNoGoRequest } from "@proply/ui/components/go-no-go"
 import type {
   MoneyAccount,
@@ -348,37 +347,6 @@ export const TENANT_DRIVE_FOLDERS: FileFolder[] = [
     starred: true,
   },
   {
-    id: "cp12-gas",
-    name: "Gas Safety (CP12)",
-    files: 2,
-    sizeMb: 2,
-    tone: "blue",
-    editedMinutesAgo: 7200,
-    members: ["HS", "SC"],
-    shared: true,
-    starred: true,
-  },
-  {
-    id: "eicr-electrical",
-    name: "Electrical Safety (EICR)",
-    files: 2,
-    sizeMb: 6,
-    tone: "violet",
-    editedMinutesAgo: 14400,
-    members: ["HS"],
-    shared: true,
-  },
-  {
-    id: "epc-cert",
-    name: "EPC Certificate (Band C)",
-    files: 1,
-    sizeMb: 1,
-    tone: "lime",
-    editedMinutesAgo: 20160,
-    members: ["HS"],
-    shared: true,
-  },
-  {
     id: "how-to-rent",
     name: "How to Rent Guide",
     files: 1,
@@ -424,7 +392,6 @@ export interface LandlordPropertySummary {
   monthlyRentGbp: number
   tenancyStatus: "Occupied" | "Renewing"
   walLimitGbp: number
-  complianceStatus: "All Valid" | "EICR Due 42d"
   openAction: string | null
 }
 
@@ -436,7 +403,6 @@ export const LANDLORD_PROPERTIES: LandlordPropertySummary[] = [
     monthlyRentGbp: 2450,
     tenancyStatus: "Occupied",
     walLimitGbp: 250,
-    complianceStatus: "All Valid",
     openAction: "Section 13 Form 4A served",
   },
   {
@@ -446,7 +412,6 @@ export const LANDLORD_PROPERTIES: LandlordPropertySummary[] = [
     monthlyRentGbp: 4650,
     tenancyStatus: "Occupied",
     walLimitGbp: 250,
-    complianceStatus: "All Valid",
     openAction: "Pending £640 boiler PCB quote",
   },
   {
@@ -456,7 +421,6 @@ export const LANDLORD_PROPERTIES: LandlordPropertySummary[] = [
     monthlyRentGbp: 3100,
     tenancyStatus: "Occupied",
     walLimitGbp: 250,
-    complianceStatus: "EICR Due 42d",
     openAction: "HIU quote approved (£485)",
   },
   {
@@ -466,7 +430,6 @@ export const LANDLORD_PROPERTIES: LandlordPropertySummary[] = [
     monthlyRentGbp: 3850,
     tenancyStatus: "Occupied",
     walLimitGbp: 250,
-    complianceStatus: "All Valid",
     openAction: "HMO licence valid to 2028",
   },
 ]
@@ -559,7 +522,6 @@ export const LANDLORD_PORTFOLIO_USAGE: BillingUsage[] = [
     limit: 14050,
     format: (n) => `£${n.toLocaleString("en-GB")}`,
   },
-  { label: "Statutory Compliance Certificates", used: 15, limit: 16, unit: "valid" },
   {
     label: "Minimum Maintenance Float Retained",
     used: 1000,
@@ -573,172 +535,6 @@ export const LANDLORD_STATEMENTS: BillingInvoice[] = [
   { id: "STMT-2026-09", date: "03 Sep 2026", amount: 9646.2, status: "paid" },
   { id: "STMT-2026-08", date: "03 Aug 2026", amount: 9891.2, status: "paid" },
   { id: "STMT-2026-07", date: "03 Jul 2026", amount: 9411.2, status: "paid" },
-]
-
-export const LANDLORD_COMPLIANCE_ROOT_FILES: FolderFile[] = [
-  {
-    id: "lc-1",
-    name: "Portfolio Compliance Register Oct 2026",
-    kind: "sheet",
-    size: "148 KB",
-    editedBy: "HS",
-    edited: "Today",
-  },
-  {
-    id: "lc-2",
-    name: "HMRC NRL Quarterly Return Q3 2026",
-    kind: "pdf",
-    size: "412 KB",
-    editedBy: "AV",
-    edited: "12 Oct",
-  },
-  {
-    id: "lc-3",
-    name: "Landlord Portfolio Buildings Insurance 2026-27",
-    kind: "pdf",
-    size: "1.9 MB",
-    editedBy: "HS",
-    edited: "01 Oct",
-  },
-]
-
-export const LANDLORD_COMPLIANCE_FOLDERS: SubFolder[] = [
-  {
-    id: "f-pembridge",
-    name: "18 Pembridge Gardens W2",
-    files: [
-      {
-        id: "p1-cp12",
-        name: "CP12 Gas Safety Certificate (Exp Nov 2026)",
-        kind: "pdf",
-        size: "620 KB",
-        editedBy: "HS",
-        edited: "Nov 2025",
-      },
-      {
-        id: "p1-eicr",
-        name: "EICR 5-Year Electrical Safety (Satisfactory)",
-        kind: "pdf",
-        size: "1.4 MB",
-        editedBy: "HS",
-        edited: "Mar 2024",
-      },
-      {
-        id: "p1-epc",
-        name: "EPC Rating Band C (74)",
-        kind: "pdf",
-        size: "380 KB",
-        editedBy: "HS",
-        edited: "Jan 2023",
-      },
-      {
-        id: "p1-tdp",
-        name: "Custodial TDP Certificate CUST-8841290",
-        kind: "pdf",
-        size: "290 KB",
-        editedBy: "HS",
-        edited: "04 Oct",
-      },
-    ],
-  },
-  {
-    id: "f-mount",
-    name: "14 Mount Street W1K",
-    files: [
-      {
-        id: "p2-cp12",
-        name: "CP12 Gas Safety Certificate (Exp Aug 2027)",
-        kind: "pdf",
-        size: "590 KB",
-        editedBy: "HS",
-        edited: "Aug 2026",
-      },
-      {
-        id: "p2-eicr",
-        name: "EICR 5-Year Electrical Safety (Satisfactory)",
-        kind: "pdf",
-        size: "1.3 MB",
-        editedBy: "HS",
-        edited: "Jun 2025",
-      },
-      {
-        id: "p2-epc",
-        name: "EPC Rating Band B (82)",
-        kind: "pdf",
-        size: "355 KB",
-        editedBy: "HS",
-        edited: "Feb 2024",
-      },
-    ],
-  },
-  {
-    id: "f-landmark",
-    name: "Landmark Pinnacle E14",
-    files: [
-      {
-        id: "p3-eicr",
-        name: "EICR Electrical Safety (Due Renewal in 42d)",
-        kind: "pdf",
-        size: "1.2 MB",
-        editedBy: "HS",
-        edited: "Dec 2021",
-      },
-      {
-        id: "p3-epc",
-        name: "EPC Rating Band B (86)",
-        kind: "pdf",
-        size: "340 KB",
-        editedBy: "HS",
-        edited: "Nov 2022",
-      },
-      {
-        id: "p3-hiu",
-        name: "Annual HIU Service Certificate",
-        kind: "pdf",
-        size: "480 KB",
-        editedBy: "HS",
-        edited: "Jan 2026",
-      },
-    ],
-  },
-  {
-    id: "f-campden",
-    name: "8 Campden Hill Road W8",
-    files: [
-      {
-        id: "p4-hmo",
-        name: "RBKC Additional HMO Licence (Exp 2028)",
-        kind: "pdf",
-        size: "1.1 MB",
-        editedBy: "HS",
-        edited: "Apr 2025",
-      },
-      {
-        id: "p4-cp12",
-        name: "CP12 Gas Safety Certificate (Exp Sep 2027)",
-        kind: "pdf",
-        size: "610 KB",
-        editedBy: "HS",
-        edited: "Sep 2026",
-      },
-      {
-        id: "p4-eicr",
-        name: "EICR 5-Year Electrical Safety (Satisfactory)",
-        kind: "pdf",
-        size: "1.5 MB",
-        editedBy: "HS",
-        edited: "Jul 2024",
-      },
-      {
-        id: "p4-epc",
-        name: "EPC Rating Band C (72)",
-        kind: "pdf",
-        size: "370 KB",
-        editedBy: "HS",
-        edited: "May 2023",
-      },
-    ],
-  },
 ]
 
 export function formatGbp(amount: number): string {

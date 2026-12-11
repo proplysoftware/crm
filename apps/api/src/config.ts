@@ -4,6 +4,8 @@ export const API = {
   defaultPort: 4000,
   rpcPaths: {
     agency: "/rpc/agency",
+    compliance: "/rpc/compliance",
+    compliancePortal: "/rpc/compliance-portal",
     setup: "/rpc/setup",
     public: "/rpc/public",
   },

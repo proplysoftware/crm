@@ -301,10 +301,7 @@ function breadcrumbsFromPath(
     return ["Maintenance", match?.reference ?? "Not found"]
   }
   const complianceId = detailIdAfter(pathname, "/compliance/")
-  if (complianceId) {
-    const match = workflows.complianceRecords.find((item) => item.id === complianceId)
-    return ["Compliance", match?.propertyAddress ?? "Not found"]
-  }
+  if (complianceId) return ["Compliance", "Programme"]
   const contractorId = detailIdAfter(pathname, "/contractors/")
   if (contractorId) {
     const match = workflows.contractors.find((item) => item.id === contractorId)
@@ -943,17 +940,12 @@ export function MaintenanceDetailRouteView({ issueId }: { issueId: string }) {
 
 export function ComplianceRouteView() {
   const navigate = useNavigate()
-  const { branchId } = useAgencyState()
   return (
     <>
       <SectionPanel />
       <ComplianceScreen
-        branchId={branchId}
         onOpenCompliance={(complianceId) =>
           void navigate({ to: "/compliance/$complianceId", params: { complianceId } })
-        }
-        onOpenProperty={(propertyId) =>
-          void navigate({ to: "/properties/$propertyId", params: { propertyId } })
         }
       />
     </>

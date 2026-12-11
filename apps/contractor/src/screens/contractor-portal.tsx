@@ -43,6 +43,7 @@ import { SegmentedControl, SegmentedControlItem } from "@proply/ui/components/se
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@proply/ui/components/tabs"
 import { Textarea } from "@proply/ui/components/textarea"
 import { toastManager } from "@proply/ui/components/toast"
+import { ComplianceLinkEntry } from "@proply/ui/components/compliance-portal"
 import { UploadTray } from "@proply/ui/components/upload-tray"
 import { WeekAgenda } from "@proply/ui/components/week-agenda"
 import { useTheme } from "@proply/ui/hooks/use-theme"
@@ -823,7 +824,7 @@ export function ContractorPortalScreen() {
             <PageHeader
               actions={<Badge variant="outline">VAT {CONTRACTOR_PROFILE.vatNumber}</Badge>}
               badge={<Badge variant="success">Terms {CONTRACTOR_CONFIG.paymentTermsLabel}</Badge>}
-              description="Submit itemised GBP quotes, upload completion photos, CP12 or EICR certificates, and track payable invoices through cleared BACS payment runs."
+              description="Submit itemised GBP quotes, submit certificates with a secure link and track payable invoices through cleared BACS payment runs."
               title="Quotes, Certificates & Payable Invoices"
             />
 
@@ -888,18 +889,17 @@ export function ContractorPortalScreen() {
                     </CardFooter>
                   </Card>
 
+                  <ComplianceLinkEntry />
                   <Card>
                     <CardHeader>
-                      <CardTitle>Completion Photos, CP12 & EICR Certificates</CardTitle>
-                      <CardDescription>
-                        Attach signed statutory certificates and before/after site photographs
-                      </CardDescription>
+                      <CardTitle>Completion photos</CardTitle>
+                      <CardDescription>Attach before and after site photographs</CardDescription>
                     </CardHeader>
                     <CardPanel>
                       <UploadTray
                         accept=".pdf,.jpg,.jpeg,.png,.mp4"
                         className="max-w-none"
-                        hint="CP12, EICR PDFs, site photos or video up to 50 MB"
+                        hint="Site photos or video up to 50 MB"
                         initialFiles={CONTRACTOR_UPLOAD_SEEDS}
                         onFiles={(files) => {
                           setUploadedCount((count) => count + files.length)

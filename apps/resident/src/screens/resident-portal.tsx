@@ -32,7 +32,7 @@ import {
 import { DashboardHeader } from "@proply/ui/components/dashboard-header"
 import { Drive } from "@proply/ui/components/drive"
 import { FlipClock, useCountdown } from "@proply/ui/components/flip-clock"
-import { FolderView } from "@proply/ui/components/folder-view"
+import { ComplianceLinkEntry } from "@proply/ui/components/compliance-portal"
 import { GoNoGo, type GoNoGoDecision } from "@proply/ui/components/go-no-go"
 import { InkStamp, StampSurface } from "@proply/ui/components/ink-stamp"
 import { Money } from "@proply/ui/components/money"
@@ -53,8 +53,6 @@ import {
   formatGbp,
   INITIAL_REPAIR_EVENTS,
   LANDLORD_BILLING_PLAN,
-  LANDLORD_COMPLIANCE_FOLDERS,
-  LANDLORD_COMPLIANCE_ROOT_FILES,
   LANDLORD_DASHBOARD_DAYS,
   LANDLORD_NAV_GROUPS,
   LANDLORD_NEXT_STATEMENT,
@@ -861,12 +859,13 @@ export function ResidentPortalScreen() {
               </Card>
             </StampSurface>
 
+            <ComplianceLinkEntry />
             <Drive
               folders={TENANT_DRIVE_FOLDERS}
               onOpenFolder={(folder) => {
                 toastManager.add({
                   title: `Opened ${folder.name}`,
-                  description: `${folder.files} statutory files verified and ready to download.`,
+                  description: `${folder.files} files in this folder.`,
                   type: "info",
                 })
               }}
@@ -892,7 +891,7 @@ export function ResidentPortalScreen() {
                 </Button>
               }
               badge={<Badge variant="success">100% Occupied (4 / 4)</Badge>}
-              description="Real-time portfolio rental income, landlord Works Authorisation Limit (WAL) approvals above £250, and compliance health across your London properties."
+              description="Real-time portfolio rental income, landlord Works Authorisation Limit (WAL) approvals above £250, and open requests across your London properties."
               title="Landlord Portfolio Overview"
             />
 
@@ -979,14 +978,6 @@ export function ResidentPortalScreen() {
                             <span className="font-medium text-sm">{property.address}</span>
                             <Badge size="sm" variant="outline">
                               {property.postcode}
-                            </Badge>
-                            <Badge
-                              size="sm"
-                              variant={
-                                property.complianceStatus === "All Valid" ? "success" : "warning"
-                              }
-                            >
-                              {property.complianceStatus}
                             </Badge>
                           </div>
                           {liveAction && (
@@ -1111,36 +1102,10 @@ export function ResidentPortalScreen() {
         {persona === "landlord" && activeNavId === "landlord-compliance" && (
           <>
             <PageHeader
-              actions={
-                <Button
-                  onClick={() =>
-                    toastManager.add({
-                      title: "EICR renewal instructed for Landmark Pinnacle E14",
-                      description:
-                        "NICEIC electrical inspection ordered ahead of the 42-day expiry window.",
-                      type: "success",
-                    })
-                  }
-                  size="sm"
-                >
-                  <ShieldCheckIcon />
-                  Instruct EICR Renewal (E14)
-                </Button>
-              }
-              badge={<Badge variant="warning">15 / 16 Valid — 1 Due in 42d</Badge>}
-              description="Property-by-property UK statutory certificates including Gas Safety (CP12), 5-Year EICR, EPC (MEES Band E+ compliant), Custodial TDP and HMO licensing."
-              title="Landlord Compliance Vault"
+              title="Property compliance"
+              description="Review costs and send inspection reports for verification."
             />
-
-            <FolderView
-              files={LANDLORD_COMPLIANCE_ROOT_FILES}
-              folders={LANDLORD_COMPLIANCE_FOLDERS}
-              me="AV"
-              members={["AV", "HS"]}
-              name="Statutory Compliance Vault"
-              path={["Vance Holdings Portfolio", "Compliance Certificates"]}
-              workspace="Landlord Portal"
-            />
+            <ComplianceLinkEntry />
           </>
         )}
       </div>

@@ -2,16 +2,27 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { Cause, Effect, Exit, Fiber } from "effect"
 import { HttpRouter } from "effect/http"
 
+import { COMPLIANCE_BODY_LIMIT } from "@proply/contracts/compliance"
 import { pool as authPool } from "@proply/db/client"
 
 import { AppLive } from "./app"
-import { apiPort } from "./config"
+import { API, apiPort } from "./config"
 
 type WebHandler = (request: Request) => Promise<Response>
 
-async function readBody(req: IncomingMessage): Promise<Uint8Array<ArrayBuffer>> {
+class BodyTooLarge extends Error {}
+
+async function readBody(req: IncomingMessage, path: string): Promise<Uint8Array<ArrayBuffer>> {
   const chunks: Array<Buffer> = []
-  for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
+  const limit = path.startsWith(API.rpcPaths.compliance) ? COMPLIANCE_BODY_LIMIT : Infinity
+  if (Number(req.headers["content-length"]) > limit) throw new BodyTooLarge()
+  let size = 0
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+    const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+    size += bytes.byteLength
+    if (size > limit) throw new BodyTooLarge()
+    chunks.push(bytes)
+  }
   const joined = Buffer.concat(chunks)
   const body = new Uint8Array(joined.byteLength)
   body.set(joined)
@@ -33,7 +44,7 @@ async function toWebRequest(req: IncomingMessage, port: number, signal: AbortSig
     method: req.method,
     headers,
     signal,
-    body: hasBody ? await readBody(req) : null,
+    body: hasBody ? await readBody(req, url.pathname) : null,
   })
 }
 
@@ -78,7 +89,12 @@ async function handle(
   try {
     const response = await handler(await toWebRequest(req, port, controller.signal))
     await writeWebResponse(res, response)
-  } catch {
+  } catch (error) {
+    if (error instanceof BodyTooLarge) {
+      res.writeHead(413, { "content-type": "application/json", connection: "close" })
+      res.end(JSON.stringify({ error: "Upload too large" }))
+      return
+    }
     if (res.headersSent) {
       res.destroy()
       return

@@ -1,7 +1,20 @@
 import { Effect } from "effect"
 
 import { MaterialInfoPartA, NotFound, type StaffActor } from "@proply/contracts/appraisal"
-import { and, Database, eq, instructions, isNull, listings, propertyChangeLog } from "@proply/db"
+import {
+  and,
+  asc,
+  Database,
+  eq,
+  gt,
+  inArray,
+  instructions,
+  isNull,
+  listings,
+  properties,
+  propertyChangeLog,
+  propertyIntelligence,
+} from "@proply/db"
 
 import { Audit } from "../../platform/audit"
 import { Ids } from "../../platform/ids"
@@ -15,7 +28,6 @@ import {
   decodeMaterialInfo,
   emitEvent,
   evaluateGatesFor,
-  findInstructionRow,
   findListingForInstruction,
   type InstructionRow,
   launchGatesFailed,
@@ -294,64 +306,107 @@ export const listingSetMarketState = Effect.fn("Listings.setMarketState")(functi
   return yield* listingOf(updated)
 })
 
-export const runComplianceExpiry = Effect.fn("Listings.runComplianceExpiry")(function* () {
+const expiredGate = (gate: { code: string }) =>
+  ["EPC_MISSING_OR_EXPIRED", "MEES_BELOW_MINIMUM_BAND_E", "LICENCE_REQUIRED_MISSING"].includes(
+    gate.code,
+  )
+export const runComplianceExpiry = Effect.fn("Listings.runComplianceExpiry")(function* (
+  propertyId?: string,
+) {
   const db = yield* Database
   const audit = yield* Audit
   const transaction = yield* Transaction
-  const rows = yield* db
-    .select({ listing: listings })
-    .from(listings)
-    .innerJoin(instructions, eq(instructions.id, listings.instructionId))
-    .where(
-      and(
-        eq(listings.kind, "letting"),
-        eq(listings.status, "available"),
-        eq(listings.onMarket, true),
-        isNull(instructions.revokedAt),
-      ),
-    )
-    .limit(JOBS.batchSize)
-    .pipe(Effect.orDie)
+  const marketed = and(
+    propertyId ? eq(listings.propertyId, propertyId) : undefined,
+    eq(listings.kind, "letting"),
+    inArray(listings.status, ["available", "let_marketing"]),
+    eq(listings.onMarket, true),
+    isNull(listings.archivedAt),
+  )
   let suspended = 0
-  for (const { listing } of rows) {
-    const instruction = yield* findInstructionRow(
-      listing.organisationId,
-      listing.instructionId,
-    ).pipe(Effect.orDie)
-    const result = yield* evaluateGatesFor(instruction, listing, "public")
-    const lapsed = result.failed.find((gate) => gate.code === "EPC_MISSING_OR_EXPIRED")
-    if (lapsed === undefined) continue
-    yield* transaction.run(
-      Effect.gen(function* () {
-        yield* writeListingState(
-          listing,
-          {
-            status: "suspended",
-            onMarket: false,
-            marketFrom: listing.marketFrom,
-            marketTo: listing.marketTo,
-          },
-          null,
-          instruction.branchId,
-        )
-        yield* emitEvent(
-          listing.organisationId,
-          instruction.branchId,
-          "listing",
-          listing.id,
-          "compliance.expired",
-        )
-        yield* audit.record({
-          organisationId: listing.organisationId,
-          actorUserId: null,
-          entityType: "listing",
-          entityId: listing.id,
-          action: "compliance.expired",
-          detail: lapsed.detail,
-        })
-      }),
-    )
-    suspended += 1
+  let cursor = ""
+  for (;;) {
+    const rows = yield* db
+      .select({ id: listings.id })
+      .from(listings)
+      .where(and(marketed, gt(listings.id, cursor)))
+      .orderBy(asc(listings.id))
+      .limit(JOBS.batchSize)
+      .pipe(Effect.orDie)
+    if (!rows.length) break
+    for (const row of rows) {
+      cursor = row.id
+      suspended += yield* transaction.run(
+        Effect.gen(function* () {
+          const [active] = yield* db
+            .select({ listing: listings, instruction: instructions })
+            .from(listings)
+            .innerJoin(
+              instructions,
+              and(
+                eq(instructions.id, listings.instructionId),
+                eq(instructions.organisationId, listings.organisationId),
+                eq(instructions.propertyId, listings.propertyId),
+              ),
+            )
+            .innerJoin(
+              properties,
+              and(
+                eq(properties.id, listings.propertyId),
+                eq(properties.organisationId, listings.organisationId),
+              ),
+            )
+            .where(and(eq(listings.id, row.id), marketed, isNull(instructions.revokedAt)))
+            .for("update")
+            .pipe(Effect.orDie)
+          if (!active) return 0
+          const { listing, instruction } = active
+          yield* db
+            .select({ id: propertyIntelligence.propertyId })
+            .from(propertyIntelligence)
+            .where(
+              and(
+                eq(propertyIntelligence.propertyId, listing.propertyId),
+                inArray(propertyIntelligence.capability, ["epc", "epc:manual"]),
+              ),
+            )
+            .for("update")
+            .pipe(Effect.orDie)
+          const lapsed = (yield* evaluateGatesFor(instruction, listing, "public")).failed.find(
+            expiredGate,
+          )
+          if (!lapsed) return 0
+          yield* writeListingState(
+            listing,
+            {
+              status: "suspended",
+              onMarket: false,
+              marketFrom: listing.marketFrom,
+              marketTo: listing.marketTo,
+            },
+            null,
+            instruction.branchId,
+          )
+          yield* emitEvent(
+            listing.organisationId,
+            instruction.branchId,
+            "listing",
+            listing.id,
+            "compliance.expired",
+          )
+          yield* audit.record({
+            organisationId: listing.organisationId,
+            actorUserId: null,
+            entityType: "listing",
+            entityId: listing.id,
+            action: "compliance.expired",
+            detail: lapsed.detail,
+          })
+          return 1
+        }),
+      )
+    }
+    if (rows.length < JOBS.batchSize) break
   }
   return suspended
 })

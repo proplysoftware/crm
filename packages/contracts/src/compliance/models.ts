@@ -1,3 +1,4 @@
+import { MaintenanceIntake, Trade } from "../maintenance"
 import { Schema as S } from "effect"
 import { Day } from "../lettings"
 import { EpcBand, LettingsServiceLevel, MeesExemptionType } from "../appraisal"
@@ -123,7 +124,6 @@ export const Registration = S.Literals([
   "assessor",
   "other",
 ])
-export const Trade = S.Literals(["general", "plumbing", "gas", "electrical", "solid_fuel", "fgas"])
 export const ProgrammeDefinition = S.Struct({
   code: Identifier,
   certificateType: CertificateType,
@@ -187,6 +187,7 @@ export const Review = S.Struct({
   note: Reason,
 })
 export const CycleData = S.Struct({
+  notifiedBand: S.optionalKey(AlertBand),
   certificate: nullable(Certificate),
   review: nullable(Review),
   previousVerifiedId: nullable(Identifier),
@@ -279,28 +280,12 @@ export const Delivery = S.Struct({
   actorId: Identifier,
 })
 export type Delivery = typeof Delivery.Type
-const WorkId = Identifier.check(S.isPattern(/^[a-zA-Z0-9_:.-]+$/), S.isMaxLength(180))
 export const oneTarget = <T extends { propertyId: string | null; blockId: string | null }>(
   target: T,
 ) => (target.propertyId === null) !== (target.blockId === null)
-export const WorkIntake = S.Struct({
-  branchId: WorkId,
-  source: S.Literal("compliance"),
-  sourceId: WorkId,
-  propertyId: nullable(WorkId),
-  blockId: nullable(WorkId),
-  title: Identifier,
-  description: Reason,
-  priority: S.Literals(["emergency", "urgent", "routine_high", "routine_normal", "routine_low"]),
-  hazard: S.Literals(["none", "gas_leak", "electrical_hazard", "structural_security"]),
-  instruction: S.optionalKey(
-    S.Struct({
-      contractorId: WorkId,
-      trade: Trade,
-      authorisedLimitPence: NonNegative.check(S.isLessThanOrEqualTo(1_000_000_000_000)),
-    }),
-  ),
-}).check(S.makeFilter(oneTarget))
+export const WorkIntake = MaintenanceIntake.check(
+  S.makeFilter((input) => input.source === "compliance"),
+)
 export type WorkIntake = typeof WorkIntake.Type
 export const WorkRequest = S.Struct({
   sourceId: Identifier,
@@ -362,12 +347,15 @@ export type Readiness = typeof Readiness.Type
 export const GrantPurpose = S.Literals(["landlord", "contractor", "tenant", "approval"])
 export type GrantPurpose = typeof GrantPurpose.Type
 export const ProgrammeDetail = S.Struct({
+  canEdit: S.Boolean,
+  canManage: S.Boolean,
   summary: ProgrammeSummary,
   events: S.Array(ComplianceEvent),
   deliveries: S.Array(Delivery),
   attempts: S.Array(AccessLog),
   work: S.Array(WorkRequest),
   recipients: S.Array(S.Struct({ ...Recipient.fields, name: S.String })),
+  suppliers: S.Array(S.Struct({ id: Identifier, name: Identifier })),
   owners: S.Array(S.Struct({ id: Identifier, name: S.String })),
   history: S.Array(
     S.Struct({
