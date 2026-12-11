@@ -17,6 +17,9 @@ cookies.json
 # Private reference material (NEVER commit)
 domus-re/
 *domus*
+fixflo-re/
+street-re/
+alto-re/
 .private/
 reference/
 graft/

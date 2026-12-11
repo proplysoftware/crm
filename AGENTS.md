@@ -49,8 +49,9 @@ When you need to understand how UK estate agencies work (sales progression, lett
 13. **Test first for bug fixes.** When fixing a bug with a fast local test path, write the failing test first, then the fix.
 14. **Enforce in code, not prose.** Fix recurring mistakes at the highest layer that works (architecture → types → lint → tests → docs last). Delete prose rules once types or lint enforce them.
 15. **Less is more.** Keep UI copy, docs, PRs, and replies plain and concise. Remove filler, AI tells, and unnecessary subheadings.
-16. **Never commit private files** (`.private/`, `reference/`).
-17. **Verify before pushing:** `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm build`.
+16. **No inline bullet/middot separators.** Never concatenate fields or metadata with middot (`·`) or bullet (`•`) characters (e.g. `APP-3041 · email · phone`). Render distinct values with layout gaps, badges, labels, columns, or separate lines. Enforced by `anti-slop/no-bullet-separators`.
+17. **Never commit private files** (`.private/`, `reference/`).
+18. **Verify before pushing:** `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm build`.
 
 ## Issue Reporting
 

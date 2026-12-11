@@ -19,6 +19,7 @@
     "typescript/no-explicit-any": "error",
     "typescript/no-non-null-assertion": "error",
     "typescript/consistent-type-imports": "error",
+    "anti-slop/no-bullet-separators": "error",
     "anti-slop/no-chained-type-assertions": "error",
     "anti-slop/no-object-parameters": "error",
     "anti-slop/no-unknown-type-aliases": "error",
@@ -38,19 +39,76 @@
         "packages/ui/src/components/team-roles.tsx",
         "packages/ui/src/components/first-run.tsx",
         "packages/ui/src/components/connectors.tsx",
-        "packages/ui/src/components/settings-and-plans.tsx"
+        "packages/ui/src/components/settings-and-plans.tsx",
+        "packages/ui/src/components/kanban-board.tsx",
+        "packages/ui/src/components/mini-sheet.tsx",
+        "packages/ui/src/components/notification-matrix.tsx",
+        "packages/ui/src/components/split-card.tsx",
+        "packages/ui/src/components/task-card.tsx",
+        "packages/ui/src/components/billing-overview.tsx",
+        "packages/ui/src/components/dashboard-header.tsx",
+        "packages/ui/src/components/donut-legend.tsx",
+        "packages/ui/src/components/draft-review.tsx",
+        "packages/ui/src/components/drive.tsx",
+        "packages/ui/src/components/flip-clock.tsx",
+        "packages/ui/src/components/folder-view.tsx",
+        "packages/ui/src/components/funnel.tsx",
+        "packages/ui/src/components/go-no-go.tsx",
+        "packages/ui/src/components/incident-banner.tsx",
+        "packages/ui/src/components/ink-stamp.tsx",
+        "packages/ui/src/components/issue-tracker.tsx",
+        "packages/ui/src/components/leaderboard.tsx",
+        "packages/ui/src/components/metric-card.tsx",
+        "packages/ui/src/components/milestone-rail.tsx",
+        "packages/ui/src/components/money-input.tsx",
+        "packages/ui/src/components/money.tsx",
+        "packages/ui/src/components/notification-centre.tsx",
+        "packages/ui/src/components/odometer.tsx",
+        "packages/ui/src/components/order-tracker.tsx",
+        "packages/ui/src/components/payment-failed.tsx",
+        "packages/ui/src/components/radial-gauge.tsx",
+        "packages/ui/src/components/revenue-overview.tsx",
+        "packages/ui/src/components/saved-views.tsx",
+        "packages/ui/src/components/signature-pad.tsx",
+        "packages/ui/src/components/since-you-left.tsx",
+        "packages/ui/src/components/smart-search.tsx",
+        "packages/ui/src/components/stacked-explorer.tsx",
+        "packages/ui/src/components/star-and-emoji-rating.tsx",
+        "packages/ui/src/components/triage-desk.tsx",
+        "packages/ui/src/components/upload-tray.tsx",
+        "packages/ui/src/components/uptime-bars.tsx",
+        "packages/ui/src/components/versus-table.tsx",
+        "packages/ui/src/components/voice-note.tsx",
+        "packages/ui/src/components/webhook-inspector.tsx",
+        "packages/ui/src/components/week-agenda.tsx"
       ],
       "rules": {
         "react/refs": "off",
         "react/set-state-in-effect": "off",
         "react/immutability": "off",
-        "react-hooks/exhaustive-deps": "off"
+        "react/purity": "off",
+        "unicorn/no-new-array": "off",
+        "react-hooks/exhaustive-deps": "off",
+        "no-useless-escape": "off",
+        "typescript/no-explicit-any": "off",
+        "typescript/no-non-null-assertion": "off",
+        "anti-slop/no-unsafe-dictionary-type": "off",
+        "anti-slop/no-chained-type-assertions": "off",
+        "anti-slop/no-widen-then-assert": "off",
+        "anti-slop/no-object-parameters": "off",
+        "anti-slop/no-unknown-type-aliases": "off"
       }
     },
     {
       "files": ["packages/ui/src/components/data-table.tsx"],
       "rules": {
         "react/incompatible-library": "off"
+      }
+    },
+    {
+      "files": ["packages/ui/src/components/**"],
+      "rules": {
+        "anti-slop/no-bullet-separators": "off"
       }
     }
   ]

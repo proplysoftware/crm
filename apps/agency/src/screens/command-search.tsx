@@ -97,8 +97,10 @@ export function CommandSearch({
                       <span className="truncate font-medium text-sm">
                         {property.displayAddress}
                       </span>
-                      <span className="truncate text-muted-foreground text-xs">
-                        {property.postcode} · {property.reference} · {formatPropertyPrice(property)}
+                      <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-muted-foreground text-xs">
+                        <span className="font-mono text-[11px]">{property.postcode}</span>
+                        <span className="font-mono text-[11px]">{property.reference}</span>
+                        <span className="tabular-nums">{formatPropertyPrice(property)}</span>
                       </span>
                     </div>
                     <StatusPill label={statusMeta.label} tone={statusMeta.tone} />

@@ -188,7 +188,7 @@ export function RecordOverview({
   const tabGroupId = useId()
   return (
     <div className={cn("@container", className)}>
-      <div className="mx-auto flex w-full max-w-5xl gap-10 px-4 py-6 @3xl:px-8 @3xl:py-8">
+      <div className="flex w-full gap-8 px-4 py-6 @3xl:px-6 @5xl:gap-10 @5xl:px-8">
         <div className="flex min-w-0 flex-1 flex-col gap-6">
           <div className="flex flex-col gap-2">
             {(back || actions) && (
@@ -207,7 +207,7 @@ export function RecordOverview({
             <h1 className="mt-2 text-balance font-heading font-semibold text-2xl tracking-tight">
               {title}
             </h1>
-            {summary && <p className="max-w-xl text-pretty text-muted-foreground">{summary}</p>}
+            {summary && <p className="text-pretty text-muted-foreground">{summary}</p>}
             {badges && <div className="mt-1 flex flex-wrap items-center gap-1.5">{badges}</div>}
           </div>
 
@@ -261,7 +261,7 @@ export function RecordOverview({
 
         <aside
           aria-label={`${title} details`}
-          className="hidden w-64 shrink-0 flex-col gap-4 @4xl:flex"
+          className="hidden w-72 shrink-0 flex-col gap-4 @4xl:flex @6xl:w-80"
         >
           {asideHeader}
           <RecordProperties items={properties} />

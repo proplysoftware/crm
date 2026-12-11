@@ -225,6 +225,9 @@ importers:
       '@tanstack/react-router':
         specifier: ^1.171.0
         version: 1.171.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      lucide-react:
+        specifier: ^1.89.0
+        version: 1.89.0
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -293,6 +296,9 @@ importers:
       '@tanstack/react-router':
         specifier: ^1.171.0
         version: 1.171.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      lucide-react:
+        specifier: ^1.89.0
+        version: 1.89.0
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -527,6 +533,12 @@ importers:
       '@daypicker/react':
         specifier: ^10.0.2
         version: 10.0.2(@types/react@19.3.0)(react@19.3.1)
+      '@qnot/core':
+        specifier: ^0.1.0
+        version: 0.1.0
+      '@qnot/react':
+        specifier: ^0.1.0
+        version: 0.1.0(react@19.3.1)
       '@tanstack/react-table':
         specifier: ^9.3.1
         version: 9.3.1(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2200,6 +2212,16 @@ packages:
     resolution: {integrity: sha512-cUA2+yXfbymdJllyMjY5YTBwuOgh0/H53Pn5fYKjDnDjk154Ft4U5RVj3TenWySPL/jG6zJfARUWSlyUyXHlZw==}
     cpu: [x64]
     os: [win32]
+
+  '@qnot/core@0.1.0':
+    resolution: {integrity: sha512-CMNyPhMYqKdyk3/ivFvGB2IBQaDE4WMejo21vIdCDoRgcyN4epA6Kk5JnOKWIHjfBVWLB3GWyCWjl6i4jWbXsg==}
+    engines: {node: '>=18'}
+
+  '@qnot/react@0.1.0':
+    resolution: {integrity: sha512-p7ikxEn1Nt20wpMD5PBETXFZIy3a+ftYbcoyHomV6AYNfTOPnCYbbGEdgUD2zyYP+go3+kq9rnpihZp70TwRdw==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      react: '>=18'
 
   '@rolldown/binding-android-arm-eabi@1.3.4':
     resolution: {integrity: sha512-xCW8CkL/ualx/SbYqeG9iK87lJCZGDQ0soE+kaORJ0Bd+pHALyE4qK7BStmEAyYWLEzZ3/biSIpA6/7GDFvzIg==}
@@ -6091,6 +6113,13 @@ snapshots:
 
   '@pagefind/windows-x64@1.6.0':
     optional: true
+
+  '@qnot/core@0.1.0': {}
+
+  '@qnot/react@0.1.0(react@19.3.1)':
+    dependencies:
+      '@qnot/core': 0.1.0
+      react: 19.3.1
 
   '@rolldown/binding-android-arm-eabi@1.3.4':
     optional: true

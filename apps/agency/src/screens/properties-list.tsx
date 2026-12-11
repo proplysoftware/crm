@@ -93,7 +93,7 @@ import {
   type TenureKind,
 } from "../data/properties"
 
-export type PropertiesViewMode = "sale" | "letting" | "boards" | "archived"
+export type PropertiesViewMode = "all" | "sale" | "letting" | "boards" | "archived"
 
 const BEDROOM_OPTIONS = [
   { value: "any", label: "Any beds" },
@@ -164,11 +164,9 @@ function buildPropertyColumns(params: {
               <span className="truncate font-medium text-foreground">
                 {property.displayAddress}
               </span>
-              <span className="flex items-center gap-1.5 truncate text-muted-foreground text-xs">
+              <span className="flex items-center gap-x-2.5 truncate text-muted-foreground text-xs">
                 <span className="font-mono text-[11px]">{property.postcode}</span>
-                <span>·</span>
-                <span>{property.propertyType}</span>
-                <span className="hidden sm:inline">·</span>
+                <span className="truncate">{property.propertyType}</span>
                 <span className="hidden font-mono text-[11px] sm:inline">{property.reference}</span>
               </span>
             </div>
@@ -184,7 +182,7 @@ function buildPropertyColumns(params: {
         return (
           <div className="flex flex-col">
             <span className="tabular-nums text-foreground text-xs font-medium">
-              {property.bedrooms === 0 ? "Studio" : `${property.bedrooms} bed`} ·{" "}
+              {property.bedrooms === 0 ? "Studio" : `${property.bedrooms} bed`},{" "}
               {property.bathrooms} bath
             </span>
             <span className="text-muted-foreground text-xs">{property.tenure}</span>
@@ -448,6 +446,9 @@ export function PropertiesListScreen({
       if (property.archivedAt !== null) {
         return false
       }
+      if (mode === "all") {
+        return true
+      }
       if (mode === "boards") {
         return (
           property.boardStatus === "required" ||
@@ -658,7 +659,7 @@ export function PropertiesListScreen({
           field: "market_state",
           user: "Charlotte Davies",
           summary: "Property created and put on market",
-          detail: `${nextRef} · ${trimmedPostcode}`,
+          detail: `${nextRef} (${trimmedPostcode})`,
           when: "Just now",
         },
       ],
@@ -682,7 +683,12 @@ export function PropertiesListScreen({
           { id: "under_offer", label: "Under Offer", count: counts.underOffer },
           {
             id: "stc",
-            label: mode === "letting" ? "Let STC" : "Sold STC",
+            label:
+              mode === "letting"
+                ? "Let STC"
+                : mode === "all" || mode === "boards"
+                  ? "Sold / Let STC"
+                  : "Sold STC",
             count: counts.stc,
           },
           { id: "valuation", label: "Valuations", count: counts.valuation },
@@ -701,22 +707,26 @@ export function PropertiesListScreen({
   )
 
   const headerTitle =
-    mode === "letting"
-      ? "Lettings Properties"
-      : mode === "boards"
-        ? "Board Status Overview"
-        : mode === "archived"
-          ? "Archived Properties"
-          : "Sales Properties"
+    mode === "all"
+      ? "All Properties"
+      : mode === "letting"
+        ? "Lettings Properties"
+        : mode === "boards"
+          ? "Board Status Overview"
+          : mode === "archived"
+            ? "Archived Properties"
+            : "Sales Properties"
 
   const headerDescription =
-    mode === "letting"
-      ? "Managed residential rentals, availability dates, deposits, and marketing status."
-      : mode === "boards"
-        ? "Track For Sale and To Let board installs, updates, and removals across branches."
-        : mode === "archived"
-          ? "Completed and archived properties retained for compliance and audit history."
-          : "Active residential sales instructions, valuations, pricing, and portal marketing."
+    mode === "all"
+      ? "Combined sales and lettings portfolio across branches, market state, and board tracking."
+      : mode === "letting"
+        ? "Managed residential rentals, availability dates, deposits, and marketing status."
+        : mode === "boards"
+          ? "Track For Sale and To Let board installs, updates, and removals across branches."
+          : mode === "archived"
+            ? "Completed and archived properties retained for compliance and audit history."
+            : "Active residential sales instructions, valuations, pricing, and portal marketing."
 
   return (
     <div className="flex h-full flex-col gap-5 px-4 pt-5 pb-4 sm:px-6 sm:pt-6 sm:pb-6">
@@ -724,6 +734,16 @@ export function PropertiesListScreen({
         actions={
           <>
             <SegmentedControl size="sm">
+              <SegmentedControlItem
+                aria-current={mode === "all" ? "page" : undefined}
+                data-pressed={mode === "all" ? "" : undefined}
+                onClick={() => {
+                  onModeChange("all")
+                  setStatusTab("all")
+                }}
+              >
+                All
+              </SegmentedControlItem>
               <SegmentedControlItem
                 aria-current={mode === "sale" ? "page" : undefined}
                 data-pressed={mode === "sale" ? "" : undefined}
@@ -1052,7 +1072,7 @@ export function PropertiesListScreen({
         open={selectedProperty !== null}
         subtitle={
           selectedProperty
-            ? `${selectedProperty.postcode} · ${selectedProperty.reference} · ${selectedProperty.branchName}`
+            ? `${selectedProperty.reference}, ${selectedProperty.postcode} (${selectedProperty.branchName})`
             : undefined
         }
         title={selectedProperty?.displayAddress ?? ""}
@@ -1074,7 +1094,7 @@ export function PropertiesListScreen({
                   },
                   {
                     label: "Accommodation",
-                    value: `${selectedProperty.bedrooms === 0 ? "Studio" : `${selectedProperty.bedrooms} bed`} · ${selectedProperty.bathrooms} bath · ${selectedProperty.receptions} rec`,
+                    value: `${selectedProperty.bedrooms === 0 ? "Studio" : `${selectedProperty.bedrooms} bed`}, ${selectedProperty.bathrooms} bath, ${selectedProperty.receptions} rec`,
                   },
                   {
                     label: "Floor area",
@@ -1116,7 +1136,7 @@ export function PropertiesListScreen({
                   },
                   {
                     label: "EPC rating",
-                    value: `${selectedProperty.epcCurrentBand} · ${selectedProperty.epcCurrentRating} / ${selectedProperty.epcPotentialRating}`,
+                    value: `Band ${selectedProperty.epcCurrentBand} (${selectedProperty.epcCurrentRating} / ${selectedProperty.epcPotentialRating})`,
                   },
                   ...(selectedProperty.annualServiceChargePence !== null
                     ? [
@@ -1144,7 +1164,7 @@ export function PropertiesListScreen({
                   id: entry.id,
                   icon: <TrendingUpIcon />,
                   text: entry.summary,
-                  detail: `${entry.detail} · ${entry.user}`,
+                  detail: `${entry.detail} (${entry.user})`,
                   when: entry.when,
                 }))}
               />

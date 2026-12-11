@@ -65,7 +65,7 @@ function booked(
   return {
     ...base,
     shortName: streetName(base.company),
-    domain: `${postcode} · not yet valued`,
+    domain: `${postcode}, not yet valued`,
     value: 0,
     valueLabel: "Not valued",
   }
@@ -80,7 +80,7 @@ function valuation(
   return {
     ...base,
     shortName: streetName(base.company),
-    domain: `${postcode} · valued at ${gbp.format(suggestedPrice)} · ${feePercent.toFixed(2)}% fee`,
+    domain: `${postcode}, valued at ${gbp.format(suggestedPrice)} (${feePercent.toFixed(2)}% fee)`,
     value: Math.round((suggestedPrice * feePercent) / PERCENT),
   }
 }
