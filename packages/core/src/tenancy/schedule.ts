@@ -8,9 +8,12 @@ export function deadlines(s: Source, state: State, today: string) {
   if (state.rentSyncDue || state.maintenanceDue) due.push(today)
   if (state.voidDue) due.push(state.voidDue)
   if (state.stage === "terminated") return due
-  if (state.stage === "active" || state.stage === "expiring" || state.stage === "renewing") {
+  if (
+    !state.deceased &&
+    (state.stage === "active" || state.stage === "expiring" || state.stage === "renewing")
+  ) {
     if (state.renewal?.signed) due.push(state.renewal.startDate)
-    else if (s.endDate && !state.deceased) {
+    else if (s.endDate) {
       if (s.serviceLevel !== "let_only" && state.stage !== "renewing") {
         const alert = C.expiryDays.find((d) => !state.expiryAlert || d < state.expiryAlert)
         if (alert) due.push(days(s.endDate, -alert))

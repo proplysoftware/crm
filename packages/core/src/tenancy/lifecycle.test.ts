@@ -384,6 +384,86 @@ describe.skipIf(!hasDatabase)("WF05 lifecycle", () => {
           }),
         ),
     )
+    test.effect("defers a wholly disputed custodial release until an award", () =>
+      withBooks(({ actor, tenancyId }) =>
+        Effect.gen(function* () {
+          const { run, view, db } = yield* open(actor, tenancyId, line.amountPence)
+          yield* db
+            .update(tenancies)
+            .set({ tdpScheme: "dps_custodial" })
+            .where(eq(tenancies.id, tenancyId))
+          yield* run(setup)
+          yield* run(notice)
+          yield* sweepTenancy(actor, tenancyId)
+          yield* run(checkout)
+          yield* run({ _tag: "propose", authority: "Owner", lines: [line] })
+          yield* run({
+            _tag: "recordResponse",
+            proof: "Signed response",
+            reason: "Disputed",
+            disputed: [line.id],
+          })
+          assert.isNull((yield* view()).state.settlement?.dueOn)
+          assert.notInclude((yield* view()).actions, "release")
+          yield* run({ _tag: "disputeFiled", caseReference: "dps-123" })
+          yield* Effect.gen(function* () {
+            yield* TestClock.setTime(Date.parse(days(today, 14) + "T12:00:00Z"))
+            assert.isFalse(yield* sweepTenancy(actor, tenancyId))
+            yield* run({
+              _tag: "adjudicate",
+              awards: [{ lineId: line.id, amountPence: 12000n }],
+              document: "DPS award",
+            })
+            const award = yield* view()
+            assert.equal(award.state.settlement?.dueOn, days(today, 24))
+            assert.equal(award.release?.refundPence, 18000n)
+            assert.equal(award.release?.deductionsPence, 12000n)
+          }).pipe(Effect.provide(TestClock.layer()))
+        }),
+      ),
+    )
+    test.effect(
+      "freezes a signed future renewal on death and requires authorised estate surrender",
+      () =>
+        withBooks(({ actor, tenancyId, branchId }) =>
+          Effect.gen(function* () {
+            const { run, view, db } = yield* open(actor, tenancyId)
+            yield* db
+              .update(tenancies)
+              .set({ tenancyType: "non_assured", endDate: days(today, 1), termMonths: 12 })
+              .where(eq(tenancies.id, tenancyId))
+            yield* run(setup)
+            yield* run({
+              _tag: "renew",
+              months: 12,
+              startDate: days(today, 2),
+              feePence: 0n,
+              authority: "Consent",
+              rentPence: 110000n,
+            })
+            const agreement = yield* signed(actor, branchId, tenancyId, "tenancy_renewal_addendum")
+            yield* run({ _tag: "commitRenewal", signedAgreement: agreement })
+            yield* run({ _tag: "recordDeath", evidence: "Death certificate" })
+            assert.isNull(
+              (yield* db.query.tenancyLifecycles.findFirst({ where: { tenancyId } }))?.nextActionOn,
+            )
+            assert.include((yield* view()).actions, "moveOut")
+            const move = {
+              _tag: "moveOut",
+              on: days(today, -1),
+              inspection: true,
+              remarketAuthority: null,
+              availableFrom: null,
+              agreement: "Executor surrender",
+            } as const
+            yield* Effect.flip(run({ ...move, agreement: null }))
+            yield* run(move)
+            yield* Effect.flip(run({ _tag: "holdover" }))
+            yield* run({ ...checkout, possession: "executor" })
+            assert.equal((yield* view()).state.stage, "check_out_completed")
+          }),
+        ),
+    )
     test.effect("cancels the inspection when voluntary notice is withdrawn", () =>
       withBooks(({ actor, tenancyId, organisationId }) =>
         Effect.gen(function* () {

@@ -70,7 +70,7 @@ export const depositRespond = Effect.fn("Tenancy.depositRespond")(function* (inp
   const prior = yield* replay(source, event)
   if (prior) return { accepted: true }
   if (current.consumedAt || state.settlement?.stage !== "proposed") return yield* inactive()
-  const next = yield* respond(state.settlement, input.response, at)
+  const next = yield* respond(source, state.settlement, input.response, at)
   yield* persist(source, answer(next, state), event, at)
   return { accepted: true }
 }, atomic)

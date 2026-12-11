@@ -29,7 +29,7 @@ import { depositCap, claimable, failure } from "./rules"
 import { issuedKeys } from "./move"
 import { piRoster } from "./parties"
 import { nextAction } from "./schedule"
-import { releasePlan } from "./settlement"
+import { amountDue, releasePlan } from "./settlement"
 import { cancelPrompts, digest, load, prompt, scope, updateMaster } from "./store"
 import { editable, financial, manager, transition, type Step } from "./transitions"
 
@@ -88,13 +88,14 @@ export const loadLifecycle = Effect.fn("Tenancy.get")(function* (actor: StaffAct
     canEdit: editable(actor),
     balances: checked,
     balanceError: balances && Result.isFailure(balances) ? balances.failure.message : null,
-    release: release
-      ? {
-          refundPence: release.refundPence,
-          deductionsPence: release.deductionsPence,
-          reservePence: release.reservePence,
-        }
-      : null,
+    release:
+      release && amountDue(release)
+        ? {
+            refundPence: release.refundPence,
+            deductionsPence: release.deductionsPence,
+            reservePence: release.reservePence,
+          }
+        : null,
   } satisfies LifecycleView
 }, atomic)
 
@@ -203,15 +204,24 @@ export const persist = Effect.fn("Tenancy.persist")(function* (
       .pipe(Effect.orDie)
     if (topic === "deposit.dispute_opened" || topic === "deposit.agreed") {
       yield* cancelPrompts(s, ["response"])
-      yield* prompt(
-        s,
-        "release",
-        topic === "deposit.agreed"
-          ? "Release the agreed deposit"
-          : "File the dispute and release the undisputed amount",
-        londonDate(at),
-        true,
-      )
+      if (topic === "deposit.dispute_opened")
+        yield* prompt(
+          s,
+          "dispute",
+          "File the disputed lines with the deposit scheme",
+          londonDate(at),
+          true,
+        )
+      if (state.settlement?.dueOn)
+        yield* prompt(
+          s,
+          "release",
+          topic === "deposit.agreed"
+            ? "Release the agreed deposit"
+            : "Release the undisputed amount and confirm any required scheme transfer",
+          londonDate(at),
+          true,
+        )
     }
   }
   let reviewUrl: string | null = null

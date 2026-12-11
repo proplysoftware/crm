@@ -69,6 +69,7 @@ export const propose = Effect.fn("Settlement.propose")(function* (
 })
 
 export const respond = Effect.fn("Settlement.respond")(function* (
+  s: Source,
   d: Settlement | null,
   response: Response,
   at: Date,
@@ -83,13 +84,14 @@ export const respond = Effect.fn("Settlement.respond")(function* (
   )
     return yield* evidence("Choose the disputed lines and provide a reason.")
   const agreedAt = at.toISOString()
-  return {
+  const decision = {
     ...d,
     response: { disputed, reason: response.reason },
     stage: disputed.length ? "disputed" : "agreed",
     agreedAt,
     dueOn: days(londonDate(at), C.releaseDays),
   } satisfies Settlement
+  return amountDue(releasePlan(s, decision)) ? decision : { ...decision, dueOn: null }
 })
 export const adjudicate = Effect.fn("Settlement.adjudicate")(function* (
   d: Settlement | null,
@@ -143,6 +145,8 @@ export function releasePlan(
   const refundPence = s.depositPence - d.paidPence - pending - deductionsPence
   return { refundPence, deductionsPence, reservePence, lines, fromDispute }
 }
+export const amountDue = (plan: ReturnType<typeof releasePlan>) =>
+  !!plan && plan.refundPence + plan.deductionsPence + plan.reservePence > 0n
 
 export const release = Effect.fn("Settlement.release")(function* (
   actor: StaffActor,

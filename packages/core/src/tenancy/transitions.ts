@@ -280,7 +280,12 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
     }
     case "moveOut": {
       const moveOut = yield* scheduleMove(s, state, c, actor, today)
-      return change(state, "tenancy.ending", { stage: "ending", moveOut, rentSyncDue: true })
+      return change(state, "tenancy.ending", {
+        stage: "ending",
+        renewal: null,
+        moveOut,
+        rentSyncDue: true,
+      })
     }
     case "holdover":
       yield* holdover(s, state, today)
@@ -319,6 +324,7 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
         s.tenancyType === "company_let"
       )
         return yield* invalid("Use the sole tenant estate procedure only for a sole tenant.")
+      yield* cancelPrompts(s, ["renew", "expiry"])
       yield* prompt(s, "estate", "Pause chasing and verify estate authority", today, true)
       return change(state, "tenancy.sole_tenant_deceased", { deceased: c.evidence })
     }
@@ -390,10 +396,11 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
         return yield* invalid("A review link requires proposed deductions.")
       return change(state, "deposit.link_issued", {})
     case "recordResponse":
-      return answer(yield* respond(d, c, at), state)
+      return answer(yield* respond(s, d, c, at), state)
     case "disputeFiled":
       if (!d || d.stage !== "disputed" || d.caseReference)
         return yield* invalid("No unfiled dispute exists.")
+      yield* cancelPrompts(s, ["dispute"])
       return change(state, "deposit.dispute_filed", {
         settlement: { ...d, caseReference: c.caseReference },
       })
