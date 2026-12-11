@@ -10,6 +10,8 @@ import {
   complaintPack,
   hasComplaintHold,
   accountsView,
+  pendingAccountingRequests,
+  processAccountingRequest,
 } from "./index"
 import { deadlines, sweepComplaints } from "./complaints"
 
@@ -71,6 +73,45 @@ describe.skipIf(!hasDatabase)("complaints", () =>
               evidence: "Response",
               idempotencyKey: "one",
             })
+            const action = {
+              ...c,
+              idempotencyKey: "work",
+              action: "remedial_work" as const,
+              detail: "Repair the roof",
+            }
+            yield* complaintCommand(actor, action)
+            yield* complaintCommand(actor, action)
+            const query = { branchId, kind: "agency_remedial_work" as const }
+            assert.equal(
+              (yield* Effect.flip(pendingAccountingRequests({ ...actor, role: "accounts" }, query)))
+                .status,
+              403,
+            )
+            const pending = yield* pendingAccountingRequests(actor, query)
+            assert.lengthOf(pending, 1)
+            const input = { ...query, id: pending[0]?.id ?? "" }
+            const run = () =>
+              processAccountingRequest(actor, input, (w) => {
+                assert.equal(w.detail, action.detail)
+                assert.equal(w.linkedEntityId, propertyId)
+                return Effect.succeed({ id: "maintenance_issue" })
+              })
+            yield* Effect.flip(
+              processAccountingRequest(actor, input, () => Effect.fail("downstream unavailable")),
+            )
+            assert.lengthOf(yield* pendingAccountingRequests(actor, query), 1)
+            const applied = yield* run()
+            assert.deepEqual(
+              yield* processAccountingRequest(actor, input, () => Effect.die("ran twice")),
+              applied,
+            )
+            assert.lengthOf(yield* pendingAccountingRequests(actor, query), 0)
+            assert.equal(
+              (yield* listComplaints(actor, branchId)).cases[0]?.events.find(
+                (e) => e.action === "remedial_work",
+              )?.work?.resultId,
+              applied.id,
+            )
             const escalation = {
               ...c,
               action: "escalate" as const,

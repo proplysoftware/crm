@@ -227,6 +227,13 @@ export function DocumentsVaultScreen({ branchId: initial }: { branchId?: string 
                 ))}
               </ul>
               {e.reason && <p>{e.reason}</p>}
+              {e.work && (
+                <Badge variant={e.work.resultId ? "success" : "warning"}>
+                  {e.work.resultId
+                    ? "Applied to " + e.work.resultId
+                    : "Signed copy ready, linked record pending"}
+                </Badge>
+              )}
               {e.failure && (
                 <p role="alert" className="text-destructive">
                   {e.failure}

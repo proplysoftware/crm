@@ -37,4 +37,5 @@ export { complaintCommand, listComplaints, complaintPack, hasComplaintHold } fro
 export { ACCOUNTING_JOBS } from "./jobs"
 export { activateScheduledAbatement, setRentAbatement } from "./abatements"
 export { invoiceFile, publicInvoice } from "./invoice-delivery"
+export { pendingAccountingRequests, processAccountingRequest } from "./requests"
 export { financialCommand } from "./commands"
