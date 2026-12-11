@@ -79,7 +79,7 @@ export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: 
   const [selected, select] = useState("")
   const [command, setCommand] = useState<Command | null>(null)
   const [branch, setBranch] = useState("")
-  const [all, setAll] = useState(true)
+  const [all, setAll] = useState(start !== "follow")
   const [fromDate, from] = useState(londonToday)
   const [toDate, to] = useState(() => shiftIsoDate(londonToday(), VIEWING_LIMITS.diaryDays - 1))
   const [overdue, includeOverdue] = useState(true)

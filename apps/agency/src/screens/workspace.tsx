@@ -885,8 +885,8 @@ export function RentArrearsRouteView() {
   )
 }
 
-export function ViewingsHubRouteView() {
-  return <ViewingsHubScreen />
+export function ViewingsHubRouteView({ start }: { start?: "follow" | "diary" }) {
+  return <ViewingsHubScreen start={start} key={start} />
 }
 
 export function ReportsAnalyticsRouteView() {
