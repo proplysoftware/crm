@@ -19,7 +19,8 @@
     "./integrations": "./src/integrations/index.ts",
     "./units": "./src/units.ts",
     "./payouts": "./src/payouts/index.ts",
-    "./tenancy": "./src/tenancy/index.ts"
+    "./tenancy": "./src/tenancy/index.ts",
+    "./rent-increases": "./src/rent-increases/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

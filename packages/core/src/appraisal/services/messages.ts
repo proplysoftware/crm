@@ -48,6 +48,7 @@ export type MessageTemplate =
   | "signed_copy"
   | "complaint_notice"
   | "accounts_notice"
+  | "rent_review"
 
 export interface MessageRecipient {
   readonly email: string | null

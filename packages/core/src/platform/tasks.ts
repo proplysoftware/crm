@@ -41,6 +41,7 @@ export const QUEUE_KINDS = {
     "review_owner_answers",
     "promise",
     "verification_chase",
+    "rent_review",
     "accounts_review",
     "complaint_review",
   ],
@@ -68,6 +69,7 @@ export const QUEUE_KINDS = {
     "approval_request",
     "promise",
     "verification_chase",
+    "rent_review",
   ],
 } as const satisfies { readonly [Q in TaskQueue]: ReadonlyArray<TaskKind> }
 
