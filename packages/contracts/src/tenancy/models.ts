@@ -51,6 +51,7 @@ export const Source = S.Struct({
   endDate: opt(DateOnly),
   firstRentDueDate: DateOnly,
   nextRentDueDate: opt(DateOnly),
+  vacateDate: opt(DateOnly),
   ...RentInterval.fields,
   depositPence: Pence,
   depositHeldBy: S.Literals(["agent", "landlord"]),

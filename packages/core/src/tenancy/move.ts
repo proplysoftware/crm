@@ -150,8 +150,6 @@ export const withdraw = Effect.fn("Tenancy.withdraw")(function* (
       "Resolve the incoming tenancy before withdrawal.",
     )
   if (state.moveOut?.remarket) yield* changeListing(s, actor.userId, "withdraw", today)
-  if (state.moveOut)
-    yield* prompt(s, "billing", "Check the final rent demand for a reversal or top-up", today, true)
   yield* cancelPrompts(s, ["move", "legal", "viewings", "checkout"])
 })
 export const holdover = Effect.fn("Tenancy.holdover")(function* (

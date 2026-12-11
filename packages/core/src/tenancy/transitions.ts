@@ -1,3 +1,4 @@
+import { checkAgreement } from "./agreements"
 import { Effect } from "effect"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import type { Command, Source, State, Settlement } from "@proply/contracts/tenancy"
@@ -28,6 +29,7 @@ export interface Step {
   state: State
   topic: string
   termEnd?: string | null
+  renewedTerm?: NonNullable<State["renewal"]>
   extra: readonly string[]
 }
 export const change = (
@@ -78,6 +80,7 @@ export const applyRenewal = Effect.fn("Tenancy.renew")(function* (s: Source, sta
   yield* cancelPrompts(s, ["expiry", "renew"])
   return {
     termEnd: state.renewal.endDate,
+    renewedTerm: state.renewal,
     ...change(state, "tenancy.renewed", { stage: "active", renewal: null, expiryAlert: null }),
   }
 })
@@ -152,6 +155,7 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
           "REPLACEMENT_TENANCY_EXISTS",
           "There is another tenancy on this property.",
         )
+      yield* checkAgreement(actor, s, c.signedAgreement, "tenancy_renewal_addendum")
       yield* fee(actor, s, renewal.feePence, true, today)
       const signed = { ...renewal, signed: c.signedAgreement }
       yield* cancelPrompts(s, ["renew", "expiry"])
@@ -205,13 +209,17 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
         return yield* invalid("Review the current renewal or move-out before recording notice.")
       if (s.serviceLevel !== "fully_managed" && c.kind !== "tenant_notice" && !h?.authority)
         return yield* evidence("Written authority is required for this service level.")
+      if (c.kind === "mutual_surrender")
+        yield* checkAgreement(actor, s, c.agreement, "mutual_surrender")
       const invoices = c.kind === "section_8" && arrearsGround(c) ? yield* unpaidRent(actor, s) : []
       const problem = noticeProblem(
         s,
         h,
         c,
         today,
-        invoices.reduce((sum, i) => sum + i.balancePence, 0n),
+        invoices
+          .filter((i) => i.dueDate <= c.servedOn)
+          .reduce((sum, i) => sum + i.balancePence, 0n),
       )
       if (problem) return yield* failure("INVALID_NOTICE", problem)
       yield* cancelPrompts(s, ["renew", "expiry"])

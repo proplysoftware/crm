@@ -9,7 +9,8 @@ import type {
 } from "@proply/contracts/tenancy"
 import { LifecycleError } from "@proply/contracts/tenancy"
 import { addLondonDays as days, addLondonMonths as months } from "../appraisal/domain/dates"
-import { depositCaps } from "../lettings"
+import { halfUp } from "../accounting/ledger"
+import { annualRent, depositCaps } from "../lettings"
 import { DAY_MS } from "../units"
 import { TENANCY_LIFECYCLE_CONFIG as C } from "./lifecycle-config"
 
@@ -35,7 +36,6 @@ type Tenure = Rent &
     | "protected"
     | "piServed"
   >
-const yearUnits = (s: Rent) => (s.rentFrequencyUnit === "monthly" ? 12n : 52n)
 const dayDiff = (a: string, b: string) => (Date.parse(a) - Date.parse(b)) / DAY_MS
 export function depositCap(s: Rent & Pick<Source, "tenancyType">) {
   if (!assured(s) && s.tenancyType !== "licence") return null
@@ -66,17 +66,24 @@ export function finalPeriod(s: Rent, on: string) {
   const finalPeriodStart = periodAt(s, n)
   const next = periodAt(s, n + 1)
   if (days(on, 1) === next) return { finalPeriodStart, finalRentPence: s.rentPence }
-  let cursor: string = finalPeriodStart
-  let finalRentPence = 0n
-  while (cursor <= on) {
+  return { finalPeriodStart, finalRentPence: prorate(s, finalPeriodStart, on) }
+}
+
+export const nextPeriod = (s: Rent, on: string) => periodAt(s, periodIndex(s, on) + 1)
+export function prorate(s: Rent, from: string, through: string) {
+  const annual = annualRent(s)
+  let cursor = from
+  let numerator = 0n
+  let denominator = 1n
+  while (cursor <= through) {
     const year = Number(cursor.slice(0, 4))
-    const last = on.slice(0, 4) === cursor.slice(0, 4) ? on : year + "-12-31"
-    const numerator = s.rentPence * yearUnits(s) * BigInt(dayDiff(last, cursor) + 1)
-    const denominator = BigInt(s.rentFrequencyCount * dayDiff(year + 1 + "-01-01", year + "-01-01"))
-    finalRentPence += (numerator + denominator / 2n) / denominator
+    const last = through.slice(0, 4) === cursor.slice(0, 4) ? through : year + "-12-31"
+    const length = BigInt(dayDiff(year + 1 + "-01-01", year + "-01-01"))
+    numerator = numerator * length + BigInt(dayDiff(last, cursor) + 1) * denominator
+    denominator *= length
     cursor = days(last, 1)
   }
-  return { finalPeriodStart, finalRentPence }
+  return halfUp(annual.numerator * numerator, annual.denominator * denominator)
 }
 
 export const arrearsGround = (n: Notice) =>

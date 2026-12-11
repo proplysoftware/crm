@@ -1,3 +1,4 @@
+import { reconcileRent } from "./billing"
 import { Effect, Result, Schema as S } from "effect"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import {
@@ -126,6 +127,7 @@ export const persist = Effect.fn("Tenancy.persist")(function* (
   const outbox = yield* Outbox
   const { topic } = step
   yield* updateMaster(s, step.state, at)
+  if (actor) yield* reconcileRent(s, step, input.userId ? actor : null)
   if (step.state.rentSyncDue && actor) yield* syncRent(actor, s, step.state)
   const state = actor && step.state.rentSyncDue ? { ...step.state, rentSyncDue: false } : step.state
   const version = s.version + 1
