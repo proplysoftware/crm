@@ -264,7 +264,8 @@ export const Holding = Schema.Struct({
   entryId: Name,
   tenancyId: nullable(Name),
   amountPence: Positive,
-  target: Schema.Literals(["rent", "deposit", "refund"]),
+  target: Schema.Literals(["rent", "deposit", "refund", "retain"]),
+  propertyId: opt(Name),
   reference: Name,
 })
 export const Debt = Schema.Struct({
