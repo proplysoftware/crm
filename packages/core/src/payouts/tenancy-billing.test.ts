@@ -1,7 +1,15 @@
 import { assert, describe, layer } from "@effect/vitest"
 import { Effect } from "effect"
 import type { Charge, Receipt } from "@proply/contracts/accounting"
-import { createCharge, outstandingRent, recordReceipt } from "../accounting"
+import { Database, eq, tenancies } from "@proply/db"
+import { billDueRent } from "../accounting/jobs"
+import {
+  configureBilling,
+  listTenancyInvoices,
+  createCharge,
+  outstandingRent,
+  recordReceipt,
+} from "../accounting"
 import { withBooks } from "../accounting/fixtures"
 import { hasDatabase } from "../appraisal/services/test-fixtures"
 import { ScenarioServices } from "../appraisal/services/test-scenarios"
@@ -10,6 +18,52 @@ import { ledger } from "./ledger"
 
 describe.skipIf(!hasDatabase)("rent collection and landlord statements", () =>
   layer(ScenarioServices(), { excludeTestServices: true })("tenancy billing", (test) => {
+    test.effect(
+      "collects the last occupied day once when a scheduled demand falls on move-out",
+      () =>
+        withBooks(({ actor, branchId, tenancyId, propertyId }) =>
+          Effect.gen(function* () {
+            const db = yield* Database
+            const account = { branchId, tenancyId }
+            const due = "2026-01-01"
+            yield* db
+              .update(tenancies)
+              .set({ status: "ending", vacateDate: due })
+              .where(eq(tenancies.id, tenancyId))
+            yield* configureBilling(actor, {
+              ...account,
+              idempotencyKey: "last-rent",
+              feeBps: 0,
+              vatRegistered: false,
+              autoBill: true,
+            })
+            yield* billDueRent()
+            yield* billDueRent()
+            const invoices = yield* listTenancyInvoices(actor, account)
+            assert.lengthOf(invoices, 1)
+            assert.equal(invoices[0]?.periodStartDate, due)
+            assert.equal(invoices[0]?.periodEndDate, due)
+            assert.equal(invoices[0]?.totalPence, 3562n)
+            assert.isNull((yield* getTenancy(actor, tenancyId)).nextRentDueDate)
+            const receipt: Receipt = {
+              ...account,
+              kind: "rent_receipt",
+              idempotencyKey: "last-payment",
+              reference: "Final day",
+              paymentDate: due,
+              amountPence: 3562n,
+            }
+            yield* recordReceipt(actor, receipt)
+            yield* recordReceipt(actor, receipt)
+            assert.isEmpty(yield* outstandingRent(actor, account))
+            const items = yield* ledger.items(actor, { branchId, propertyId })
+            assert.deepEqual(
+              items.filter((item) => item.kind === "rent").map((item) => item.amountPence),
+              [3562n],
+            )
+          }),
+        ),
+    )
     test.effect(
       "bills a four-week interval once and exposes the cleared rent to one statement",
       () =>

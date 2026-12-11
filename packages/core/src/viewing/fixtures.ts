@@ -114,6 +114,7 @@ export const withViewings = <A, E, R>(use: (fixture: Fixture) => Effect.Effect<A
             "requirements",
             "key_sets",
             "tenancies",
+            "lettings_offers",
             "sales_offers",
             "sales_requests",
           ])

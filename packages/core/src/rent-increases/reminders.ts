@@ -5,6 +5,7 @@ import {
   Database,
   eq,
   isNull,
+  lt,
   ilike,
   outboundMessages,
   rentIncreaseRequests as requests,
@@ -119,6 +120,7 @@ export const cancelRequests = Effect.fn("RentIncrease.cancelRequests")(function*
     .where(
       and(
         eq(requests.caseId, review.id),
+        lt(requests.version, review.version),
         isNull(requests.cancelledAt),
         isNull(requests.acknowledgedAt),
       ),

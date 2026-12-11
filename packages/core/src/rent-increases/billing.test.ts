@@ -59,3 +59,13 @@ it("splits only the affected period on a hardship order", () => {
     { from: "2026-11-11", through: "2026-11-30", rentPence: 73062n },
   ])
 })
+it("includes the last day when the effective date is the move-out date", () => {
+  const t = { ...terms, vacateDate: outcome.effectiveDate }
+  expect(splitPeriod(t, outcome)).toEqual([
+    { from: outcome.effectiveDate, through: outcome.effectiveDate, rentPence: 3653n },
+  ])
+  expect(splitPeriod({ ...t, vacateDate: "2026-11-02" }, outcome)).toEqual([
+    { from: outcome.effectiveDate, through: "2026-11-02", rentPence: 7306n },
+  ])
+  expect(splitPeriod({ ...t, vacateDate: "2026-11-30" }, outcome)).toEqual([])
+})

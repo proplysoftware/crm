@@ -1,6 +1,7 @@
+import { limits } from "../accounting"
+import { LettingsServiceLevel } from "../appraisal"
 import { Day, Amount, RentInterval } from "../lettings"
 import { Schema as S } from "effect"
-import { IsoDateTime } from "../appraisal/primitives"
 
 export const Text = S.NonEmptyString.check(
   S.isTrimmed(),
@@ -55,7 +56,9 @@ export const Demand = S.Struct({
   totalPence: Positive,
   balancePence: Money,
   excludeFromArrears: S.Boolean,
-  showInArrearsAfterDays: S.NullOr(S.Int.check(S.isBetween({ minimum: 0, maximum: 2147483647 }))),
+  showInArrearsAfterDays: S.NullOr(
+    S.Int.check(S.isBetween({ minimum: 0, maximum: limits.maxDelay })),
+  ),
   allocations: S.Array(Allocation),
 })
 export type Demand = typeof Demand.Type
@@ -89,7 +92,7 @@ export const RentPosition = S.Struct({
     "terminated",
     "cancelled",
   ]),
-  serviceLevel: S.Literals(["fully_managed", "rent_collection", "let_only"]),
+  serviceLevel: LettingsServiceLevel,
   tenancyType: S.Literals([
     "assured_periodic",
     "assured_shorthold",
@@ -119,8 +122,14 @@ export const Abatement = S.Struct({
   startDate: Day,
   endDate: S.NullOr(Day),
   percentBps: S.Int.check(S.isBetween({ minimum: 1, maximum: 10000 })),
-  resumeAfter: S.optionalKey(S.NullOr(IsoDateTime)),
-  permanent: S.optionalKey(S.Boolean),
+  resumeAfter: S.NullOr(
+    S.String.check(
+      S.makeFilter(
+        (value) => Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value,
+      ),
+    ),
+  ),
+  permanent: S.Boolean,
 })
 export type Abatement = typeof Abatement.Type
 export const Policy = S.Struct({
@@ -220,6 +229,7 @@ export const CaseState = S.Struct({
   waivedThrough: S.NullOr(Day),
   lastPrincipalPence: Money,
   lateCount: S.Int,
+  indemnities: S.Array(S.Struct({ invoiceId: Key, pence: Positive, baselinePence: Money })),
   lastReminded: S.NullOr(Day),
 })
 export type CaseState = typeof CaseState.Type
@@ -231,7 +241,7 @@ export const Posting = S.Struct({
     "rgi_subrogation",
     "rgi_reimbursement",
     "bad_debt_write_off",
-    "former_tenant_debt_recovery",
+    "former_tenant_transfer",
   ]),
   invoiceId: S.NullOr(Key),
   amountPence: Positive,
@@ -312,3 +322,16 @@ export const ResidentAccount = S.Struct({
 })
 export type ResidentAccount = typeof ResidentAccount.Type
 export const GatewayReceipt = S.Struct({ messageId: Text })
+
+export const LifecycleEvidence = S.Struct({
+  stage: RentPosition.fields.status,
+  deceased: S.NullOr(S.String),
+  settlement: S.NullOr(S.Struct({ stage: S.String })),
+  notice: S.NullOr(
+    S.Struct({ kind: S.String, deemedOn: Day, expiresOn: Day, grounds: S.Array(S.String) }),
+  ),
+  possession: S.NullOr(S.Struct({ claim: S.String, hearing: S.NullOr(Day) })),
+})
+export const SourceTables = S.Array(S.Struct({ lifecycle: S.Boolean, decants: S.Boolean }))
+export const DecantMessages = S.Array(S.Struct({ payload: Abatement }))
+export const LifecycleRows = S.Array(S.Struct({ state: LifecycleEvidence }))

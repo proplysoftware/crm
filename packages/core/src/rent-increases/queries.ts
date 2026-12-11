@@ -4,14 +4,17 @@ import type { StaffActor } from "@proply/contracts/appraisal"
 import {
   PortalReview,
   RentChange,
-  ReviewDetail,
+  ReviewWorkspace,
+  type ReviewAction,
   ReviewDocument,
   ReviewList,
   type ReviewFilter,
 } from "@proply/contracts/rent-increases"
 import {
   and,
-  asc,
+  gt,
+  or,
+  lte,
   Database,
   desc,
   eq,
@@ -90,7 +93,8 @@ export const listReviews = Effect.fn("RentIncrease.list")(function* (
   const items = yield* Effect.forEach(rows.slice(0, REVIEW.batchSize), (row) =>
     Effect.map(decodeCase(row), summary),
   )
-  const live = yield* db
+  const today = londonDate(yield* now)
+  const page = yield* db
     .select({
       tenancyId: tenancies.id,
       reference: tenancies.reference,
@@ -125,15 +129,17 @@ export const listReviews = Effect.fn("RentIncrease.list")(function* (
         eq(tenancies.organisationId, actor.organisationId),
         inArray(tenancies.branchId, branches),
         eq(tenancies.status, "active"),
+        filter.candidateCursor ? gt(tenancies.id, filter.candidateCursor) : undefined,
         eq(tenancies.jurisdiction, "england"),
         inArray(tenancies.tenancyType, ["assured_periodic", "assured_shorthold"]),
         isNull(tenancies.archivedAt),
         filter.tenancyId ? eq(tenancies.id, filter.tenancyId) : undefined,
       ),
     )
-    .orderBy(asc(tenancies.reference))
-    .limit(REVIEW.batchSize)
+    .orderBy(tenancies.id)
+    .limit(REVIEW.batchSize + 1)
     .pipe(Effect.orDie)
+  const live = page.slice(0, REVIEW.batchSize)
   const people = yield* db
     .select({ tenancyId: tenancyParties.tenancyId, id: parties.id, name: parties.displayName })
     .from(tenancyParties)
@@ -148,7 +154,8 @@ export const listReviews = Effect.fn("RentIncrease.list")(function* (
           live.map((t) => t.tenancyId),
         ),
         inArray(tenancyParties.role, ["lead_tenant", "tenant"]),
-        isNull(tenancyParties.movedOutDate),
+        or(isNull(tenancyParties.movedInDate), lte(tenancyParties.movedInDate, today)),
+        or(isNull(tenancyParties.movedOutDate), gt(tenancyParties.movedOutDate, today)),
       ),
     )
     .pipe(Effect.orDie)
@@ -164,6 +171,8 @@ export const listReviews = Effect.fn("RentIncrease.list")(function* (
     today: londonDate(yield* now),
     manager: isManager(actor),
     available: true,
+    canCreate: actor.role !== "accounts",
+    nextCandidateCursor: page.length > REVIEW.batchSize ? live.at(-1)?.tenancyId : null,
     nextCursor: rows.length > REVIEW.batchSize ? items.at(-1)?.caseId : null,
   })
 })
@@ -187,6 +196,54 @@ const documents = Effect.fn("RentIncrease.documents")(function* (caseId: string)
   )
 })
 
+const actions = (actor: StaffActor, r: ReviewCase, today: string) => {
+  const s = r.state
+  const manager = isManager(actor)
+  const active = s.status
+  const due = s.outcome?.effectiveDate ?? s.proposal?.effectiveDate
+  const result: ReviewAction["type"][] = []
+  if (
+    active === "ScheduledForEffectiveDate" &&
+    due &&
+    today >= due &&
+    (manager || actor.role === "accounts")
+  )
+    result.push("apply")
+  if (actor.role === "accounts") return result
+  if (active === "ReviewDue" || active === "DraftProposed") result.push("proposal")
+  if (active === "DraftProposed") result.push("request-approval")
+  if (active === "AwaitingLandlordApproval" && manager) result.push("landlord-decision")
+  if (active === "NoticeReady" && manager) result.push(s.signedAt ? "serve" : "sign")
+  if (active === "AwaitingLandlordApproval" || active === "NoticeReady") result.push("reopen")
+  if (active === "Invalidated") return ["clone-reserve"] as const
+  if (active === "WithdrawnByLandlord" || active === "LandlordDeclined") return result
+  if (active === "NoticeServed" && manager && due && today < due) result.push("tenant-accept")
+  if (
+    s.service &&
+    !s.referral &&
+    s.outcome?.basis !== "negotiated_lower" &&
+    (active !== "EffectiveAndApplied" || manager)
+  )
+    result.push("tribunal-referral")
+  if (!manager) return result
+  if (active === "EffectiveAndApplied") {
+    result.push("remediate-invalid-applied")
+    return result
+  }
+  if (active === "ChallengedAtTribunal") result.push("tribunal-determination", "tribunal-withdraw")
+  if (
+    (active === "NoticeServed" ||
+      active === "ChallengedAtTribunal" ||
+      s.outcome?.basis === "explicit_tenant_consent") &&
+    due &&
+    today < due
+  )
+    result.push("negotiate-lower")
+  if (s.service) result.push("invalidate")
+  if (!s.service || !due || today < due || active === "ChallengedAtTribunal")
+    result.push("withdraw")
+  return result
+}
 export const getReview = Effect.fn("RentIncrease.detail")(function* (
   actor: StaffActor,
   id: string,
@@ -208,7 +265,9 @@ export const getReview = Effect.fn("RentIncrease.detail")(function* (
     changes.map((row) => row.change),
   )
   const files = yield* documents(id)
-  return yield* stored(Schema.toType(ReviewDetail), {
+  const today = londonDate(yield* now)
+  return yield* stored(Schema.toType(ReviewWorkspace), {
+    actions: actions(actor, r, today),
     ...summary(r),
     state: r.state,
     source: r.source,

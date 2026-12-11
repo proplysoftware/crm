@@ -3,6 +3,8 @@ import { Effect } from "effect"
 import { OrganisationId, type StaffActor } from "@proply/contracts/appraisal"
 import type { Action, Create, Intake } from "@proply/contracts/decants"
 import { Database, eq, keySets, tenancies } from "@proply/db"
+import { configureBilling } from "../accounting"
+import { getArrearsCase, reviewTenancy } from "../arrears"
 import { withBooks } from "../accounting/fixtures"
 import { addLondonDays, londonDate } from "../appraisal/domain/dates"
 import { hasDatabase } from "../appraisal/services/test-fixtures"
@@ -141,6 +143,40 @@ describe.skipIf(!hasDatabase)("decants with PostgreSQL", () => {
             yield* act(1, action)
             assert.isFalse(yield* hasDecantHold(actor, propertyId))
             assert.equal((yield* Effect.flip(act(2, action))).code, "INVALID_TRANSITION")
+          }),
+        ),
+    )
+    test.effect(
+      "pauses arrears through the actual decant handoff and retains the hold on return",
+      () =>
+        withBooks(({ actor, tenancyId, branchId, organisationId }) =>
+          Effect.gen(function* () {
+            const scope = { branchId, tenancyId }
+            yield* configureBilling(actor, {
+              ...scope,
+              idempotencyKey: "configure",
+              feeBps: 0,
+              vatRegistered: false,
+              autoBill: true,
+            })
+            const { id, act } = yield* opening(actor, tenancyId)
+            const tenancy = { ...scope, organisationId }
+            const caseId = yield* reviewTenancy(tenancy)
+            const active = yield* getArrearsCase(actor, caseId)
+            assert.include(active.summary.blockedBy, "decant_rent_abatement")
+            assert.lengthOf(active.abatement, 1)
+            assert.equal(active.abatement[0]?.decantId, id)
+            assert.isNull(active.abatement[0]?.endDate)
+            yield* act(4, pass)
+            yield* act(4, pass)
+            assert.equal(yield* reviewTenancy(tenancy), caseId)
+            const ended = yield* getArrearsCase(actor, caseId)
+            const { item } = yield* getCase(actor, id)
+            assert.lengthOf(ended.abatement, 1)
+            assert.deepEqual(ended.abatement[0], item.abatement)
+            assert.isNotNull(ended.abatement[0]?.resumeAfter)
+            assert.include(ended.summary.blockedBy, "decant_rent_abatement")
+            assert.isEmpty(ended.deliveries)
           }),
         ),
     )

@@ -97,7 +97,7 @@ export const loadMarket = Effect.fn("Viewing.market")(function* (
       instruction: instructions,
       property: properties,
       branch: branches,
-      hold: sql<boolean>`coalesce((to_jsonb(${properties})->>'decant_hold')::boolean,false)`,
+      hold: properties.decantHold,
     })
     .from(listings)
     .innerJoin(instructions, eq(instructions.id, listings.instructionId))

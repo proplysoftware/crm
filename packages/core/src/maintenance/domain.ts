@@ -220,8 +220,14 @@ export function price(lines: typeof Lines.Type, a: Allocation, markup: number): 
   )
   const gross = net + vat
   const tenant = portion(gross, a.tenantBps)
-  const fee = a.kind === "agency" ? 0n : portion(net - portion(net, a.tenantBps), markup)
-  const tax = a.kind === "agency" ? 0n : portion(vat - portion(vat, a.tenantBps), markup)
+  const fee =
+    a.kind === "agency" || a.kind === "block_cost_code"
+      ? 0n
+      : portion(net - portion(net, a.tenantBps), markup)
+  const tax =
+    a.kind === "agency" || a.kind === "block_cost_code"
+      ? 0n
+      : portion(vat - portion(vat, a.tenantBps), markup)
   const amount = gross - tenant + fee + tax
   if (gross + fee + tax > BigInt(REPAIR_LIMITS.maximumPence)) return null
   return {
@@ -239,7 +245,17 @@ export const payable = (b: Breakdown) => b.netPence + b.vatPence
 export const receivable = (b: Breakdown) => b.tenantPence + b.landlordPence + b.blockPence
 export const budget = (b: Breakdown) => Math.max(payable(b), receivable(b))
 export function directCommitment(limit: number, a: Allocation, markup: number) {
-  return limit + Number(portion(BigInt(limit), a.kind === "agency" ? 0 : markup))
+  return (
+    limit +
+    Number(
+      portion(
+        BigInt(limit),
+        a.kind === "agency" || a.kind === "block_cost_code" || a.kind === "tenant_recharge"
+          ? 0
+          : markup,
+      ),
+    )
+  )
 }
 type Trade = WorkOrder["trade"]
 type Kind = Supplier["certificates"][number]["kind"]

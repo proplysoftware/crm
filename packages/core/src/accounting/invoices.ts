@@ -13,7 +13,8 @@ import {
   tenancies,
 } from "@proply/db"
 import { addLondonDays } from "../appraisal/domain/dates"
-import { depositCaps, getTenancy, nextRentDate } from "../lettings/tenancy"
+import { DAY_MS } from "../units"
+import { annualRent, depositCaps, getTenancy, nextRentDate } from "../lettings/tenancy"
 import { LIMITS } from "@proply/contracts/lettings"
 import { References } from "../platform"
 import { FINANCE } from "./config"
@@ -159,6 +160,25 @@ export const feeLines = (net: bigint, vat: bigint, landlord: string | undefined)
     credit("agency_commission", net),
     credit("vat_control", vat),
   ])
+const prorate = (from: string, through: string, annual: ReturnType<typeof annualRent>) => {
+  let numerator = 0n
+  let denominator = annual.denominator
+  let start = from
+  const end = addLondonDays(through, 1)
+  const days = (a: string, b: string) => BigInt((Date.parse(b) - Date.parse(a)) / DAY_MS)
+  while (start < end) {
+    const year = Number(start.slice(0, 4))
+    const next = String(year + 1) + "-01-01"
+    const boundary = end < next ? end : next
+    const size = days(String(year) + "-01-01", next)
+    numerator =
+      numerator * size +
+      annual.numerator * days(start, boundary) * (denominator / annual.denominator)
+    denominator *= size
+    start = boundary
+  }
+  return halfUp(numerator, denominator)
+}
 export const raiseCharge = Effect.fn("Accounts.charge")(function* (
   ctx: Context,
   input: Charge,
@@ -187,7 +207,13 @@ export const raiseCharge = Effect.fn("Accounts.charge")(function* (
       .pipe(Effect.orDie)
     if (!config?.vatRegistered) return yield* fail("Confirm VAT registration before charging VAT.")
   }
-  const { net, vat, gross } = vatAmounts(input.amountPence, input.vat, input.inclusive)
+  const next = nextRentDate(dueDate, terms)
+  const through = addLondonDays(next, -1)
+  const shortened = rent && t.vacateDate && t.vacateDate < through ? t.vacateDate : null
+  const amount = shortened ? prorate(dueDate, shortened, annualRent(terms)) : input.amountPence
+  if (shortened && input.amountPence !== t.rentPence && input.amountPence !== amount)
+    return yield* fail("Use the contractual rent or exact final amount.")
+  const { net, vat, gross } = vatAmounts(amount, input.vat, input.inclusive)
   if (gross > LIMITS.maxPence) return yield* fail("Invoice total exceeds the permitted range.")
   if (contractor && !input.contractorId) return yield* fail("Choose a contractor.")
   if (deposit) {
@@ -216,10 +242,9 @@ export const raiseCharge = Effect.fn("Accounts.charge")(function* (
         .pipe(Effect.orDie)
     )
       return yield* locked("A demand already exists for this period.")
-    if (dueDate < t.firstRentDueDate || (t.vacateDate && dueDate >= t.vacateDate))
+    if (dueDate < t.firstRentDueDate || (t.vacateDate && dueDate > t.vacateDate))
       return yield* fail("Demand is outside the tenancy.")
   }
-  const next = nextRentDate(dueDate, terms)
   const lines = fee
     ? feeLines(net, vat, t.landlordPartyId)
     : contractor
@@ -248,7 +273,7 @@ export const raiseCharge = Effect.fn("Accounts.charge")(function* (
       totalPence: gross,
       vatPence: vat,
       periodStartDate: rent ? dueDate : null,
-      periodEndDate: rent ? addLondonDays(next, -1) : null,
+      periodEndDate: rent ? (shortened ?? through) : null,
       pairedDemandId: paired,
       linkedId,
       excludeFromArrears: input.excludeFromArrears,
@@ -268,7 +293,10 @@ export const raiseCharge = Effect.fn("Accounts.charge")(function* (
   if (rent && t.nextRentDueDate === dueDate) {
     yield* db
       .update(tenancies)
-      .set({ nextRentDueDate: next, version: t.version + 1 })
+      .set({
+        nextRentDueDate: t.vacateDate && next > t.vacateDate ? null : next,
+        version: t.version + 1,
+      })
       .where(eq(tenancies.id, t.id))
       .pipe(Effect.orDie)
     yield* emit(ctx, "tenancy", t.id, "accounts.demand.generated")

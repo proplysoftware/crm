@@ -332,6 +332,7 @@ export const Issue = S.Struct({
   closedReason: n(text),
   mergedInto: n(id),
   files: S.Array(DocumentRef),
+  reportFiles: S.Array(DocumentRef),
   quotes: S.Array(Quote),
   orders: S.Array(WorkOrder),
   messages: S.Array(Message),

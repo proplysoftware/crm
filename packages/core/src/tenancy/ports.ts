@@ -14,7 +14,7 @@ import type { Audit, Ids, Outbox, References, Tasks, Transaction } from "../plat
 import { failure } from "./rules"
 
 type Services = Database | Audit | Outbox | Ids | Tasks | Transaction | References
-type Call<I, A> = (actor: StaffActor, input: I) => Effect.Effect<A, LifecycleError, Services>
+type Call<I, A, R = Services> = (actor: StaffActor, input: I) => Effect.Effect<A, LifecycleError, R>
 type Scope = Pick<Source, "branchId" | "tenancyId">
 type PropertyScope = Scope & Pick<Source, "propertyId">
 export type DepositPosting = typeof Release.Type
@@ -42,15 +42,16 @@ export interface LifecyclePorts {
   releaseDeposit: Call<DepositPosting, typeof posted.Type>
   outstandingRent: Call<Scope, typeof unpaid.Type>
   createCharge: Call<Charge, typeof posted.Type>
-  syncRentReviewLifecycle: (
-    actor: StaffActor,
-    input: RentReviewLifecycle,
-  ) => Effect.Effect<
+  syncRentReviewLifecycle: Call<
+    RentReviewLifecycle,
     void,
-    LifecycleError,
     Effect.Services<ReturnType<typeof syncRentReviewLifecycle>>
   >
-  intakeMaintenance: Call<MaintenanceIntake, typeof issue.Type>
+  intakeMaintenance: Call<
+    MaintenanceIntake,
+    typeof issue.Type,
+    Effect.Services<ReturnType<typeof intakeMaintenance>>
+  >
 }
 
 const refused = (e: { message: string }) => failure("ACCOUNTING_FAILED", e.message)

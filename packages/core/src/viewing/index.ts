@@ -15,12 +15,6 @@ export {
 export { book, bookFollowOn, reschedule, updateViewing, setDefaults, registerKey } from "./booking"
 export { cancel, attendance, confirmParty, custody } from "./access"
 export { getViewing, listForListing, desk, listFollowUps, listingSummary } from "./queries"
-export {
-  recordFeedback,
-  shareFeedback,
-  convertToOffer,
-  ViewingLettings,
-  VIEWING_JOBS,
-} from "./feedback"
+export { recordFeedback, shareFeedback, convertToOffer, VIEWING_JOBS } from "./feedback"
 export { publicViewingGet, publicViewingRespond } from "./public"
 export { issueLink } from "./links"

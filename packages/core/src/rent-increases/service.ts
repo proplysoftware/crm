@@ -157,7 +157,7 @@ const finalise = Effect.fn("RentIncrease.finalise")(function* (
   if (events.includes("notice_served")) {
     yield* saveDocument(review, "certificate")
     const t = review.source
-    if (t.reviewFeePence > 0n && t.serviceLevel !== "fully_managed") {
+    if (t.reviewFeePence > 0n) {
       if (!actor) return yield* forbidden()
       yield* createCharge(actor, {
         branchId: t.branchId,

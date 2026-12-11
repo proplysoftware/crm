@@ -223,6 +223,20 @@ describe("arrears policy", () => {
       { effectiveDate: "2026-06-10", baseRateBps: 425, verifiedThrough: today },
     ]
     const part = { ...demand, balancePence: 70000n, allocations: [pay] }
+    assert.equal(
+      interest(
+        {
+          ...part,
+          balancePence: 0n,
+          allocations: [{ ...pay, paymentDate: "2026-06-15", amountPence: part.totalPence }],
+        },
+        "2026-06-18",
+        policy,
+        state,
+        rates,
+      ),
+      0n,
+    )
     assert.equal(interest(part, "2026-06-15", policy, state, rates), 0n)
     assert.equal(interest(part, "2026-06-16", policy, state, rates), 3n * 25n + 5n * 14n + 6n * 13n)
     assert.equal(

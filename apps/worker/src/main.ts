@@ -1,17 +1,23 @@
 import { Cause, Effect, Exit, Fiber, Layer, Option, Schedule, Schema } from "effect"
 
+import { ACCOUNTING_JOBS, VaultLive } from "@proply/core/accounting"
 import { JOBS, WORKER } from "@proply/core/appraisal"
 import { APPRAISAL_JOBS, type JobDefinition } from "@proply/core/appraisal/services/jobs"
-import { RENT_INCREASE_JOBS, RentReviewBillingLive } from "@proply/core/rent-increases"
+import { ARREARS_JOBS } from "@proply/core/arrears"
 import { IntegrationsLive } from "@proply/core/integrations"
+import { LETTING_JOB } from "@proply/core/lettings"
+import { MAINTENANCE_JOBS } from "@proply/core/maintenance"
 import { now, PlatformLive } from "@proply/core/platform"
+import { RENT_INCREASE_JOBS, RentReviewBillingLive } from "@proply/core/rent-increases"
 import { LIFECYCLE_JOBS, LifecycleDependencies } from "@proply/core/tenancy"
+import { VIEWING_JOBS } from "@proply/core/viewing"
 import { Database, DatabaseLive } from "@proply/db"
 
 const LockRows = Schema.Array(Schema.Struct({ locked: Schema.Boolean }))
 
 const WorkerLive = Layer.mergeAll(
   PlatformLive,
+  VaultLive,
   RentReviewBillingLive,
   LifecycleDependencies.live,
 ).pipe(Layer.provideMerge(IntegrationsLive), Layer.provideMerge(DatabaseLive))
@@ -46,8 +52,13 @@ const lastRunAt = new Map<string, number>()
 
 const jobs: ReadonlyArray<JobDefinition<unknown, Layer.Success<typeof WorkerLive>>> = [
   ...APPRAISAL_JOBS,
+  ...VIEWING_JOBS,
+  LETTING_JOB,
+  ...MAINTENANCE_JOBS,
+  ...ACCOUNTING_JOBS,
   ...LIFECYCLE_JOBS,
   ...RENT_INCREASE_JOBS,
+  ...ARREARS_JOBS,
 ]
 
 const tick = Effect.gen(function* () {

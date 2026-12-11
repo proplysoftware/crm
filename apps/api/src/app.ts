@@ -5,10 +5,12 @@ import { ServicesLive } from "./layers"
 import { OutboxRelayLive } from "./relay"
 import { AuthRoute, CorsLive, EventsRoute, HealthRoute, VerificationWebhookRoute } from "./routes"
 import { AgencyRpcLive } from "./rpc/agency"
+import { MaintenanceLive } from "./rpc/maintenance"
 import { PublicRpcLive } from "./rpc/public"
-import { TenancyLive } from "./rpc/tenancy"
 import { RentIncreaseRpcLive } from "./rpc/rent-increases"
 import { SetupRpcLive } from "./rpc/setup"
+import { TenancyLive } from "./rpc/tenancy"
+import { ViewingRoutes } from "./viewings"
 
 export const AppLive = Layer.mergeAll(
   HealthRoute,
@@ -16,6 +18,8 @@ export const AppLive = Layer.mergeAll(
   EventsRoute,
   VerificationWebhookRoute,
   AgencyRpcLive,
+  ViewingRoutes,
+  MaintenanceLive,
   RentIncreaseRpcLive,
   SetupRpcLive,
   TenancyLive,

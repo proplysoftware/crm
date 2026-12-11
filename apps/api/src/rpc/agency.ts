@@ -2,6 +2,8 @@ import { Layer } from "effect"
 import { RpcServer } from "effect/rpc"
 
 import { AgencyAppraisalRpcs } from "@proply/contracts/appraisal"
+import { ViewingRpcs } from "@proply/contracts/viewing"
+import { viewingHandlers } from "./handlers/viewings"
 import { StaffSessionLive } from "@proply/core/platform"
 
 import { API } from "../config"
@@ -20,7 +22,9 @@ import { verificationHandlers } from "./handlers/verifications"
 import { visitHandlers } from "./handlers/visits"
 import { workspaceHandlers } from "./handlers/workspace"
 
-const AgencyHandlersLive = AgencyAppraisalRpcs.toLayer({
+const AgencyGroup = AgencyAppraisalRpcs.merge(ViewingRpcs)
+const AgencyHandlersLive = AgencyGroup.toLayer({
+  ...viewingHandlers,
   ...workspaceHandlers,
   ...settingsHandlers,
   ...propertyHandlers,
@@ -38,7 +42,7 @@ const AgencyHandlersLive = AgencyAppraisalRpcs.toLayer({
 })
 
 export const AgencyRpcLive = RpcServer.layerHttp({
-  group: AgencyAppraisalRpcs,
+  group: AgencyGroup,
   path: API.rpcPaths.agency,
   protocol: "http",
 }).pipe(Layer.provide(AgencyHandlersLive), Layer.provide(StaffSessionLive))

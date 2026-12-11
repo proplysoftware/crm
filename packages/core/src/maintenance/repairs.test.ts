@@ -1,0 +1,463 @@
+import { assert, describe, it, layer } from "@effect/vitest"
+import { randomUUID } from "node:crypto"
+import { Effect, Result } from "effect"
+import { type StaffActor } from "@proply/contracts/appraisal"
+import type {
+  Allocation,
+  PortalCommand,
+  RepairAction,
+  StaffCommand,
+  SupplierData,
+  Upload,
+} from "@proply/contracts/maintenance"
+import {
+  Database,
+  eq,
+  keyCheckouts,
+  keySets,
+  tenancies,
+  viewings,
+  diaryEvents,
+  viewingSiteVisits,
+} from "@proply/db"
+import { withBooks } from "../accounting/fixtures"
+import { hasDatabase } from "../appraisal/services/test-fixtures"
+import { ScenarioServices, pricedValuation, instruct } from "../appraisal/services/test-scenarios"
+import { now } from "../platform"
+import { DAY_MS, HOUR_MS, MINUTE_MS } from "../units"
+import { changeCustody, keySetAvailable } from "../viewing/keys"
+import { price, workingDays, deadlines } from "./domain"
+import { withRepairs } from "./fixtures"
+import { portalCommand, portalView, repairLink } from "./portal"
+import { defaultTerms } from "./registry"
+import { changeIssue, getDesk, maintenanceCommand } from "./service"
+import { atomic, staffPrincipal, staffIssue } from "./store"
+import { checkRepair } from "./jobs"
+
+const invoice: Upload = {
+  name: "supplier.pdf",
+  mediaType: "application/pdf",
+  content: Buffer.from("%PDF-1.7\n%%EOF").toString("base64"),
+}
+const allocation: Allocation = { kind: "landlord", tenantBps: 0, evidence: null, costCodeId: null }
+const lines = [{ kind: "labour", description: "Repair", netPence: 10000, vat: 20 }] as const
+const credentials: typeof SupplierData.Type = {
+  name: "North Repairs",
+  active: true,
+  billingVerified: true,
+  hasEmployees: false,
+  trades: ["general", "gas"],
+  email: "north@example.test",
+  certificates: [
+    {
+      kind: "pli",
+      reference: "PLI-1",
+      expiryDate: "2099-01-01",
+      coverPence: 200000000,
+      verified: true,
+    },
+  ],
+}
+const setup = Effect.fn(function* (
+  actor: StaffActor,
+  branchId: string,
+  propertyId: string,
+  landlordId: string,
+  limit = 20000,
+) {
+  const command = (command: StaffCommand, key = randomUUID()) =>
+    maintenanceCommand(actor, { branchId, key, command })
+  yield* command({ _tag: "limit", userId: actor.userId, pence: limit })
+  const supplier = yield* command({
+    _tag: "supplier",
+    version: 0,
+    existingId: null,
+    supplier: credentials,
+  })
+  const target = yield* command({
+    _tag: "target",
+    version: 0,
+    existingId: null,
+    propertyId,
+    blockId: null,
+    terms: {
+      ...defaultTerms,
+      service: "void",
+      agencyWal: limit,
+      landlordId,
+      evidence: "Written instruction",
+    },
+  })
+  const create = () =>
+    command({
+      _tag: "create",
+      targetId: target.id,
+      title: "Loose door",
+      description: "Door closer damaged",
+      priority: "urgent",
+      hazard: "none",
+      allowKeys: false,
+      accessNotes: "Use rear entrance",
+      file: null,
+    })
+  const change = (issueId: string, version: number, action: RepairAction) =>
+    command({ _tag: "change", issueId, version, action })
+  const direct: Extract<RepairAction, { _tag: "instruct" }> = {
+    _tag: "instruct",
+    trade: "general",
+    contractorId: supplier.id,
+    authorisedLimitPence: 12000,
+    allocation,
+    dependsOn: null,
+    estimate: null,
+    override: null,
+    emergencyReason: null,
+  }
+  const view = (id: string) => staffIssue(actor, id)
+  const link = (
+    kind: Parameters<typeof repairLink>[1]["kind"],
+    partyId: string,
+    issueId: string | null,
+    subjectId: string | null = null,
+  ) =>
+    Effect.map(
+      repairLink(actor, { branchId, targetId: target.id, kind, partyId, issueId, subjectId }),
+      (r) => ({ token: r.token }),
+    )
+  return { command, create, change, direct, view, link, contractorId: supplier.id }
+})
+const portal = (g: { token: string }, command: PortalCommand, key = randomUUID()) =>
+  portalCommand(g, { key, command })
+it("counts London working days through Easter, Christmas and UK daylight saving", () => {
+  assert.equal(workingDays(new Date("2026-04-02T09:00:00Z"), 1), "2026-04-07T09:00:00.000Z")
+  assert.equal(workingDays(new Date("2026-12-24T09:00:00Z"), 1), "2026-12-29T09:00:00.000Z")
+  assert.equal(workingDays(new Date("2026-03-27T09:00:00Z"), 1), "2026-03-30T08:00:00.000Z")
+  assert.equal(deadlines(new Date(), "urgent", "none", true).priority, "emergency")
+})
+it("balances split pennies without tenant markup", () => {
+  const amounts = price(
+    [{ ...lines[0], netPence: 10001 }],
+    { ...allocation, kind: "split", tenantBps: 5000 },
+    1000,
+  )
+  assert.deepEqual(amounts, {
+    netPence: 10001,
+    vatPence: 2000,
+    landlordPence: 6600,
+    tenantPence: 6001,
+    markupNetPence: 500,
+    markupVatPence: 100,
+    agencyPence: 0,
+    blockPence: 0,
+  })
+})
+describe.skipIf(!hasDatabase)("repair journeys", () => {
+  layer(ScenarioServices(), { excludeTestServices: true })("production schema", (test) => {
+    test.effect(
+      "routes a self-managed repair through scoped, one-use authority, tender and approval",
+      () =>
+        withBooks((b) =>
+          Effect.gen(function* () {
+            const { branchId, propertyId, actor, owner, lead } = b
+            const { link, change, direct, view, contractorId } = yield* setup(
+              actor,
+              branchId,
+              propertyId,
+              owner,
+            )
+            const token = yield* link("report", lead, null)
+            const draft = yield* portal(token, {
+              _tag: "draft",
+              draft: {
+                description: "Hinge loose",
+                vulnerable: false,
+                allowKeys: false,
+                fault: "other",
+                emergency: false,
+                accessNotes: "Side gate",
+              },
+              file: invoice,
+            })
+            const key = randomUUID()
+            const commit = { _tag: "commit", draftId: draft.id, acknowledged: false } as const
+            const { id } = yield* portal(token, commit, key)
+            assert.equal((yield* portal(token, commit, key)).id, id)
+            yield* Effect.flip(portal(token, commit))
+            assert.equal((yield* view(id)).authority, "landlord_self_managed")
+            yield* Effect.flip(change(id, 1, direct))
+            yield* Effect.flip(link("confirm-limits", lead, id))
+            const consent = yield* link("confirm-limits", owner, id)
+            yield* portal(consent, {
+              _tag: "change",
+              issueId: id,
+              version: 1,
+              action: { _tag: "authority", wal: 1000, evidence: null },
+            })
+            yield* Effect.flip(portalView(consent))
+            yield* Effect.flip(change(id, 2, direct))
+            const deadline = new Date((yield* now).getTime() + DAY_MS).toISOString()
+            yield* change(id, 2, {
+              _tag: "requestQuotes",
+              contractorIds: [contractorId],
+              trade: "general",
+              deadline,
+              allocation,
+              override: null,
+            })
+            const quoteId = (yield* view(id)).quotes[0]?.id ?? ""
+            const quote = yield* link("quote", contractorId, id, quoteId)
+            const submitted = {
+              _tag: "change",
+              issueId: id,
+              version: 3,
+              action: { _tag: "submitQuote", quoteId, lines },
+            } as const
+            yield* Effect.flip(portal(token, submitted))
+            yield* portal(quote, submitted)
+            yield* change(id, 4, { _tag: "requestApproval", quoteId })
+            const approval = yield* link("approve", owner, id, quoteId)
+            assert.equal((yield* portalView(approval)).issue?.quotes[0]?.price, 12000)
+            const approved = yield* portal(approval, {
+              _tag: "change",
+              issueId: id,
+              version: 5,
+              action: { _tag: "decide", decision: "approve", quoteId },
+            })
+            yield* Effect.flip(portalView(approval))
+            const job = yield* link("jobs", contractorId, id, approved.workOrderId)
+            yield* change(id, 6, {
+              _tag: "message",
+              audience: "internal",
+              body: "Confidential margin",
+              contractorId: null,
+            })
+            const tenant = JSON.stringify(yield* portalView(token))
+            assert.notInclude(tenant, "Confidential")
+            assert.notInclude(tenant, "12000")
+            const supplier = JSON.stringify(yield* portalView(job))
+            assert.include(supplier, "12000")
+            assert.notInclude(supplier, "landlordId")
+            assert.notInclude(supplier, "Confidential")
+            assert.include(supplier, "Side gate")
+            const access = yield* portalView(token)
+            assert.equal(access.issue?.files.length, 1)
+            assert.equal(
+              (yield* getDesk(actor, { branchId, issueId: id, cursor: null })).issue?.orders.length,
+              1,
+            )
+          }),
+        ),
+    )
+    test.effect("enforces certificate, WAL, access, hold and atomic replayed invoice posting", () =>
+      withBooks((b) =>
+        Effect.gen(function* () {
+          const { actor, branchId, propertyId, owner, lead, tenancyId } = b
+          const db = yield* Database
+          yield* db
+            .update(tenancies)
+            .set({ managementAuthority: "agency_managed" })
+            .where(eq(tenancies.id, tenancyId))
+          const { create, direct, change, link, command, view } = yield* setup(
+            actor,
+            branchId,
+            propertyId,
+            owner,
+          )
+          const { id } = yield* create()
+          assert.equal(
+            (yield* Effect.flip(change(id, 1, { ...direct, trade: "gas" }))).code,
+            "CONTRACTOR_COMPLIANCE_BLOCKED",
+          )
+          const orderId = (yield* change(id, 1, direct)).workOrderId ?? ""
+          yield* Effect.flip(change(id, 2, direct))
+          const tenant = yield* link("track", lead, id)
+          const p = yield* staffPrincipal(actor, branchId)
+          const at = yield* now
+          const later = (n: number) => new Date(at.getTime() + n)
+          const book = {
+            _tag: "book",
+            orderId,
+            startsAt: later(MINUTE_MS).toISOString(),
+            endsAt: later(HOUR_MS).toISOString(),
+            access: "tenant",
+            reason: null,
+            override: null,
+            dependencyReason: null,
+            keySetId: null,
+          } as const
+          yield* Effect.flip(change(id, 2, { ...book, access: "notice", reason: "Recorded" }))
+          yield* Effect.flip(change(id, 2, { ...book, access: "lockbox", reason: "Code" }))
+          yield* change(id, 2, book)
+          yield* Effect.flip(change(id, 3, { _tag: "attend", orderId }))
+          const visitId = (yield* portalView(tenant)).issue?.orders[0]?.visitId ?? ""
+          yield* portal(tenant, {
+            _tag: "change",
+            issueId: id,
+            version: 3,
+            action: { _tag: "confirmVisit", orderId, visitId },
+          })
+          yield* changeIssue(p, id, 4, { _tag: "attend", orderId }, later(MINUTE_MS), actor)
+          yield* changeIssue(
+            p,
+            id,
+            5,
+            { _tag: "complete", orderId, notes: "Fixed", file: invoice },
+            later(MINUTE_MS),
+            actor,
+          )
+          const bill = { _tag: "invoice", orderId, number: "BILL-1", file: invoice, lines } as const
+          yield* Effect.flip(change(id, 6, bill))
+          yield* portal(tenant, {
+            _tag: "change",
+            issueId: id,
+            version: 6,
+            action: { _tag: "signOff", orderId, result: "still_unresolved", rating: 1 },
+          })
+          yield* checkRepair(p, id, later(12 * DAY_MS))
+          yield* Effect.flip(change(id, (yield* view(id)).version, bill))
+          const v = (yield* view(id)).version
+          yield* change(id, v, {
+            _tag: "review",
+            orderId,
+            decision: "verify",
+            reason: "Follow-up inspection",
+          })
+          yield* change(id, v + 1, bill)
+          const key = randomUUID()
+          const approve = {
+            _tag: "change",
+            issueId: id,
+            version: v + 2,
+            action: { _tag: "approveInvoice", orderId },
+          } as const
+          const r = yield* command(approve, key)
+          assert.deepEqual(yield* command(approve, key), r)
+          yield* Effect.flip(command(approve))
+          yield* Effect.flip(command({ ...approve, version: v + 3 }, key))
+          assert.equal((yield* view(id)).orders[0]?.status, "invoiced")
+          assert.lengthOf(
+            yield* db.query.lettingInvoices.findMany({
+              where: { contractorId: direct.contractorId, kind: "contractor_invoice" },
+            }),
+            1,
+          )
+          yield* change(id, v + 3, { _tag: "close", reason: "Verified", disengagement: null })
+        }),
+      ),
+    )
+    test.effect(
+      "serializes the same key across viewing and maintenance, and refuses lost keys",
+      () =>
+        withRepairs((org) =>
+          Effect.gen(function* () {
+            const { actor, branchId, organisationId } = org
+            const priced = yield* pricedValuation(org)
+            const { propertyId, ownerPartyId } = priced
+            const { sales } = yield* instruct(org, priced, ["sales"])
+            const db = yield* Database
+            const { create, change, direct } = yield* setup(
+              actor,
+              branchId,
+              propertyId,
+              ownerPartyId,
+            )
+            const { id } = yield* create()
+            const orderId = (yield* change(id, 1, direct)).workOrderId ?? ""
+            const keySetId = "ks_" + id
+            yield* db
+              .insert(keySets)
+              .values({ id: keySetId, tag: "Office", branchId, organisationId, propertyId })
+            const at = (yield* now).getTime()
+            const scope = { branchId, keySetId, propertyId, blockId: null }
+            const source = {
+              viewingId: "v_" + id,
+              diaryEventId: "d_" + id,
+              holderUserId: actor.userId,
+            }
+            const listing = yield* db.query.listings.findFirst({
+              where: { instructionId: sales ?? "" },
+            })
+            if (!listing) return yield* Effect.die("Expected sales listing")
+            const slot = {
+              branchId,
+              organisationId,
+              propertyId,
+              startAt: new Date(at + HOUR_MS),
+              endAt: new Date(at + 2 * HOUR_MS),
+              status: "confirmed",
+            }
+            yield* db.insert(diaryEvents).values({
+              ...slot,
+              id: source.diaryEventId,
+              assignedUserId: actor.userId,
+              keySetId,
+              kind: "viewing",
+              busy: true,
+            })
+            yield* db.insert(viewingSiteVisits).values({
+              id: source.diaryEventId,
+              listingId: listing.id,
+              viewingMode: "accompanied",
+              access: {},
+            })
+            yield* db.insert(viewings).values({
+              ...slot,
+              id: source.viewingId,
+              diaryEventId: source.diaryEventId,
+              listingId: listing.id,
+              listingKind: "sales",
+              applicantPartyId: ownerPartyId,
+              source: "manual",
+              listingStatusAtBooking: "available",
+              provisional: false,
+              notifyApplicant: false,
+              notifyPropertyOwner: false,
+            })
+            const book = () =>
+              change(id, 2, {
+                _tag: "book",
+                orderId,
+                access: "keys",
+                keySetId,
+                startsAt: new Date(at + HOUR_MS).toISOString(),
+                endsAt: new Date(at + 2 * HOUR_MS).toISOString(),
+                reason: null,
+                override: null,
+                dependencyReason: null,
+              })
+            const viewing = () => atomic(changeCustody(actor, scope, source, {}))
+            const r = yield* Effect.all([Effect.result(book()), Effect.result(viewing())], {
+              concurrency: "unbounded",
+            })
+            assert.notEqual(Result.isSuccess(r[0]), Result.isSuccess(r[1]))
+            if (Result.isSuccess(r[0])) {
+              yield* Effect.flip(
+                change(id, 3, { _tag: "handBack", orderId, reason: "Unavailable" }),
+              )
+              yield* change(id, 3, { _tag: "keys", orderId, outcome: "lost", reason: "Missing" })
+            } else
+              yield* atomic(changeCustody(actor, scope, source, { lost: true, reason: "Missing" }))
+            assert.isFalse(yield* keySetAvailable(actor, scope))
+            yield* Effect.flip(
+              change(id, (yield* staffIssue(actor, id)).version, {
+                _tag: "book",
+                orderId,
+                access: "keys",
+                keySetId,
+                startsAt: new Date(at + HOUR_MS).toISOString(),
+                endsAt: new Date(at + 2 * HOUR_MS).toISOString(),
+                reason: null,
+                override: null,
+                dependencyReason: null,
+              }),
+            )
+            yield* Effect.flip(viewing())
+            assert.lengthOf(
+              yield* db.select().from(keyCheckouts).where(eq(keyCheckouts.keySetId, keySetId)),
+              1,
+            )
+          }),
+        ),
+    )
+  })
+})

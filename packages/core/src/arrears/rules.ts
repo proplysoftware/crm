@@ -50,6 +50,7 @@ export const initialState = (cycleId: string): CaseState => ({
   waivedThrough: null,
   lastPrincipalPence: 0n,
   lateCount: 0,
+  indemnities: [],
   lastReminded: null,
 })
 
@@ -260,6 +261,11 @@ export function interest(
     policy.interestBasis === "disabled" ||
     !policy.clauseEvidence ||
     days(d.dueDate, today) < C.minInterestDays
+  )
+    return 0n
+  if (
+    d.balancePence === 0n &&
+    !d.allocations.some((a) => !a.reversed && days(d.dueDate, a.paymentDate) >= C.minInterestDays)
   )
     return 0n
   if (days(d.dueDate, today) > C.lookbackDays) return null

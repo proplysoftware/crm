@@ -64,16 +64,31 @@ const segment = (from: string, until: string, annual: bigint) => {
     rentPence: halfUp(annual * numerator, first * second),
   }
 }
+const periodStart = (t: RentReviewSource, date: string) => {
+  let start = date
+  while (start > t.periodAnchor && nextPeriod(t, start) !== start) start = addLondonDays(start, -1)
+  return start
+}
 export const splitPeriod = (t: RentReviewSource, outcome: Outcome) => {
   const next = nextPeriod(t, outcome.effectiveDate)
-  if (next === outcome.effectiveDate) return []
-  let start = addLondonDays(outcome.effectiveDate, -1)
-  while (start > t.periodAnchor && nextPeriod(t, start) !== start) start = addLondonDays(start, -1)
   const periods = REVIEW.periods[t.frequency]
-  return [
-    segment(start, outcome.effectiveDate, t.rentPence * periods),
-    segment(outcome.effectiveDate, next, outcome.rentPence * periods),
-  ]
+  const vacate = t.vacateDate
+  const until = vacate ? addLondonDays(vacate, 1) : null
+  const parts = []
+  if (next !== outcome.effectiveDate) {
+    const start = periodStart(t, outcome.effectiveDate)
+    parts.push(segment(start, outcome.effectiveDate, t.rentPence * periods))
+    parts.push(
+      segment(
+        outcome.effectiveDate,
+        until && until < next ? until : next,
+        outcome.rentPence * periods,
+      ),
+    )
+  }
+  if (vacate && until && vacate >= next && nextPeriod(t, until) !== until)
+    parts.push(segment(periodStart(t, vacate), until, outcome.rentPence * periods))
+  return parts
 }
 
 export const buildChange = (
@@ -126,7 +141,7 @@ export const buildChange = (
               increase && t.paymentMethod === "standing_order"
                 ? addLondonDays(date, REVIEW.graceDays)
                 : null,
-            transition: prior ? [] : splitPeriod(t, outcome),
+            transition: splitPeriod(t, { ...outcome, rentPence: amount }),
           },
   }
 }
@@ -211,7 +226,19 @@ const updateTerm = Effect.fn("RentIncrease.updateTerm")(function* (change: RentC
   )
     return yield* stale()
   if (term.startDate === effectiveDate) {
-    if (!change.reverses) return yield* stale()
+    if (!change.reverses) {
+      const previous = yield* db.query.rentIncreaseRevisions
+        .findFirst({
+          where: { caseId: change.caseId, tenancyId, effectiveDate },
+          orderBy: { version: "desc" },
+        })
+        .pipe(Effect.orDie)
+      if (
+        !previous?.reverses ||
+        (yield* stored(RentChange, previous.change)).mechanism !== "tribunal_hold_rollback"
+      )
+        return yield* stale()
+    }
     yield* db
       .update(terms)
       .set({ rentPence: newRentPence })
@@ -252,7 +279,7 @@ export const commitChange = Effect.fn("RentIncrease.commitChange")(function* (
       .select()
       .from(revisions)
       .where(eq(revisions.tenancyId, t.id))
-      .orderBy(desc(revisions.effectiveDate), desc(revisions.createdAt))
+      .orderBy(desc(revisions.effectiveDate), desc(revisions.createdAt), desc(revisions.version))
       .limit(1)
       .pipe(Effect.orDie)
     if (!last || last.caseId !== review.id || last.reverses) return yield* stale()
@@ -288,6 +315,16 @@ export const commitChange = Effect.fn("RentIncrease.commitChange")(function* (
       return yield* stale()
   }
   if (t.rentPence !== change.previousRentPence) return yield* stale()
+  if (change.billing) {
+    const live = { ...old.source, vacateDate: t.vacateDate }
+    change = {
+      ...change,
+      billing: {
+        ...change.billing,
+        transition: splitPeriod(live, { ...outcome, rentPence: change.newRentPence }),
+      },
+    }
+  }
   const input = accountingChange(change)
   if (input) {
     const billing = yield* RentReviewBilling
