@@ -343,6 +343,7 @@ export const reverseJournal = (actor: StaffActor, input: typeof ReverseEntry.Typ
           "refund",
           "redress",
           "holding_applied",
+          "holding_deposit",
           "debt_settled",
         ].includes(entry.sourceType)
       )

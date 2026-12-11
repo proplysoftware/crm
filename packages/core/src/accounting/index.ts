@@ -22,3 +22,4 @@ export {
   accountsView,
 } from "./bank"
 export { remitDeposit, applyHoldingDeposit, releaseDeposit } from "./deposits"
+export * from "./adjustments"
