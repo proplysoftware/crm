@@ -111,3 +111,5 @@ export const DepositRpcs = RpcGroup.make(
     error: LifecycleError,
   }),
 )
+export const TenancyRpcs = LifecycleRpcs.merge(DepositRpcs)
+export const tenancyRpcPath = "/rpc/tenancy"

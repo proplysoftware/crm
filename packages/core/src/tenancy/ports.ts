@@ -1,4 +1,6 @@
 import { Context, Effect, Layer, Schema as S } from "effect"
+import type { Charge, Release } from "@proply/contracts/accounting"
+import { getTenancyBalances } from "../accounting"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import type { LifecycleError, Source, State } from "@proply/contracts/tenancy"
 import type { Database } from "@proply/db"
@@ -9,24 +11,7 @@ type Services = Database | Audit | Outbox | Ids | Tasks | Transaction | Referenc
 type Call<I, A> = (actor: StaffActor, input: I) => Effect.Effect<A, LifecycleError, Services>
 type Scope = Pick<Source, "branchId" | "tenancyId">
 type PropertyScope = Scope & Pick<Source, "propertyId">
-interface Posting extends Scope {
-  idempotencyKey: string
-  amountPence: bigint
-}
-export interface DepositPosting extends Posting {
-  recipient: "tenant" | "landlord" | "disputed" | "arrears"
-  reference: string
-  scheme: "insured" | "custodial"
-  invoiceId?: string
-  fromDispute?: boolean
-}
-interface Charge extends Posting {
-  kind: "landlord_invoice" | "tenant_invoice"
-  dueDate: string
-  description: string
-  vat: "standard"
-  inclusive: true
-}
+export type DepositPosting = typeof Release.Type
 interface RentStatus extends Scope {
   organisationId: string
   version: number
@@ -107,7 +92,10 @@ export class LifecycleDependencies extends Context.Service<LifecycleDependencies
   static readonly live = Layer.succeed(
     LifecycleDependencies,
     LifecycleDependencies.of({
-      getTenancyBalances: bind("accounting", "getTenancyBalances", balances),
+      getTenancyBalances: (actor, scope) =>
+        getTenancyBalances(actor, scope).pipe(
+          Effect.mapError((e) => failure("ACCOUNTING_FAILED", e.message)),
+        ),
       getClosingStatus: bind("payouts", "getClosingStatus", closing),
       countPendingRecharges: bind("maintenance", "countPendingRecharges", S.Int),
       releaseDeposit: bind("accounting", "releaseDeposit", posted),

@@ -1,2 +1,5 @@
 export { LifecycleDependencies, type LifecyclePorts } from "./ports"
 export { depositCap, finalPeriod, noticeProblem } from "./rules"
+export { executeLifecycle, loadLifecycle } from "./service"
+export { depositRespond, depositReview } from "./resident"
+export { LIFECYCLE_JOBS } from "./jobs"

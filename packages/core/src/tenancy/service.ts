@@ -1,0 +1,253 @@
+import { Effect, Result, Schema as S } from "effect"
+import type { StaffActor } from "@proply/contracts/appraisal"
+import {
+  Command,
+  Request,
+  State,
+  type LifecycleView,
+  type Receipt,
+  type Source,
+} from "@proply/contracts/tenancy"
+import {
+  and,
+  Database,
+  depositReviewLinks,
+  eq,
+  isNull,
+  tenancyLifecycleEvents,
+  tenancyLifecycles,
+} from "@proply/db"
+import { londonDate } from "../appraisal/domain/dates"
+import { publicLinks } from "../appraisal/services/messages"
+import { Audit, Ids, now, Outbox, Transaction } from "../platform"
+import { TENANCY_LIFECYCLE_CONFIG as C } from "./lifecycle-config"
+import { notifyRepairs, readBalances, syncRent } from "./ports"
+import { depositCap, failure } from "./rules"
+import { nextAction } from "./schedule"
+import { releasePlan } from "./settlement"
+import { digest, load, prompt, scope, updateMaster } from "./store"
+import { editable, financial, manager, transition, type Step } from "./transitions"
+
+export const atomic = <A, E, R>(work: Effect.Effect<A, E, R>) =>
+  Effect.flatMap(Transaction, (tx) => tx.run(work))
+
+export const loadLifecycle = Effect.fn("Tenancy.get")(function* (actor: StaffActor, id: string) {
+  const { source, state } = yield* load(actor, id, false)
+  const db = yield* Database
+  const history = yield* db.query.tenancyLifecycleEvents
+    .findMany({ where: scope(source), orderBy: { version: "desc" }, limit: C.historyLimit })
+    .pipe(Effect.orDie)
+  const balances =
+    financial(actor) &&
+    state.stage === "deposit_settlement" &&
+    state.settlement?.stage === "released"
+      ? yield* Effect.result(readBalances(actor, source))
+      : null
+  const release = releasePlan(source, state.settlement)
+  return {
+    source,
+    state,
+    history: history.map((e) => ({
+      version: e.version,
+      actor: e.actor,
+      topic: e.topic,
+      at: e.createdAt.toISOString(),
+      detail: e.topic.replaceAll("_", " ").split(".").at(-1) ?? e.topic,
+    })),
+    today: londonDate(yield* now),
+    depositCapPence: depositCap(source),
+    canManage: manager(actor),
+    canPost: financial(actor),
+    canEdit: editable(actor),
+    balances: balances && Result.isSuccess(balances) ? balances.success : null,
+    balanceError: balances && Result.isFailure(balances) ? balances.failure.message : null,
+    release: release
+      ? {
+          refundPence: release.refundPence,
+          deductionsPence: release.deductionsPence,
+          reservePence: release.reservePence,
+        }
+      : null,
+  } satisfies LifecycleView
+}, atomic)
+
+export interface EventInput {
+  actor: string
+  userId: string | null
+  idempotencyKey: string
+  fingerprint: string
+  command: S.Json
+}
+export const replay = Effect.fn("Tenancy.replay")(function* (s: Source, input: EventInput) {
+  const db = yield* Database
+  const existing = yield* db.query.tenancyLifecycleEvents
+    .findFirst({ where: { ...scope(s), idempotencyKey: input.idempotencyKey } })
+    .pipe(Effect.orDie)
+  if (!existing) return null
+  if (existing.actor !== input.actor || existing.fingerprint !== input.fingerprint)
+    return yield* failure(
+      "IDEMPOTENCY_CONFLICT",
+      "Request key already used for a different operation.",
+    )
+  return { topic: existing.topic, version: existing.version, reviewUrl: null } satisfies Receipt
+})
+
+export const persist = Effect.fn("Tenancy.persist")(function* (
+  s: Source,
+  step: Step,
+  input: EventInput,
+  at: Date,
+) {
+  const db = yield* Database
+  const audit = yield* Audit
+  const outbox = yield* Outbox
+  const { topic, state } = step
+  const version = s.version + 1
+  const encoded = yield* S.encodeEffect(State)(state).pipe(
+    Effect.mapError(() => failure("INVALID_INPUT", "The resulting lifecycle state is invalid.")),
+  )
+  yield* updateMaster(s, state, at)
+  const values = {
+    state: encoded,
+    updatedAt: at,
+    nextActionOn: nextAction(
+      topic === "tenancy.rolled_periodic" || topic === "tenancy.renewed"
+        ? { ...s, endDate: null }
+        : s,
+      state,
+    ),
+  }
+  yield* db
+    .insert(tenancyLifecycles)
+    .values({ ...scope(s), ...values })
+    .onConflictDoUpdate({
+      target: [tenancyLifecycles.organisationId, tenancyLifecycles.tenancyId],
+      set: values,
+    })
+    .pipe(Effect.orDie)
+  yield* db
+    .insert(tenancyLifecycleEvents)
+    .values({
+      ...scope(s),
+      version,
+      topic,
+      actor: input.actor,
+      idempotencyKey: input.idempotencyKey,
+      fingerprint: input.fingerprint,
+      command: input.command,
+      createdAt: at,
+    })
+    .pipe(Effect.orDie)
+  yield* audit.record({
+    organisationId: s.organisationId,
+    actorUserId: input.userId,
+    entityType: "tenancy",
+    entityId: s.tenancyId,
+    action: topic,
+    detail: input.actor + " / " + version,
+  })
+  for (const event of [topic, ...step.extra])
+    yield* outbox.enqueue({
+      organisationId: s.organisationId,
+      branchId: s.branchId,
+      topic: event,
+      entity: "tenancy",
+      entityId: s.tenancyId,
+    })
+  if (
+    topic === "deposit.dispute_opened" ||
+    topic === "deposit.agreed" ||
+    topic === "deposit.link_issued" ||
+    topic === "tenancy.terminated"
+  ) {
+    yield* db
+      .update(depositReviewLinks)
+      .set({ consumedAt: at })
+      .where(
+        and(
+          eq(depositReviewLinks.tenancyId, s.tenancyId),
+          eq(depositReviewLinks.organisationId, s.organisationId),
+          isNull(depositReviewLinks.consumedAt),
+        ),
+      )
+      .pipe(Effect.orDie)
+    if (topic === "deposit.dispute_opened" || topic === "deposit.agreed")
+      yield* prompt(
+        s,
+        "release",
+        topic === "deposit.agreed"
+          ? "Release the agreed deposit"
+          : "File the dispute and release the undisputed amount",
+        londonDate(at),
+        true,
+      )
+  }
+  let reviewUrl: string | null = null
+  if (
+    topic === "deposit.link_issued" ||
+    (topic === "deposit.settlement_proposed" && state.settlement?.stage === "proposed")
+  ) {
+    const token = yield* (yield* Ids).token
+    yield* db
+      .insert(depositReviewLinks)
+      .values({
+        ...scope(s),
+        tokenHash: digest(token),
+        partyId: s.leadTenantId,
+        expiresAt: new Date(at.getTime() + C.reviewLinkMs),
+      })
+      .pipe(Effect.orDie)
+    reviewUrl = (yield* publicLinks).residentUrl + "/deposit/" + token
+  }
+  return { topic, version, reviewUrl } satisfies Receipt
+})
+
+const accepted = <A, E extends { code: string }, R>(effect: Effect.Effect<A, E, R>) =>
+  atomic(effect).pipe(
+    Effect.as(true),
+    Effect.catchIf(
+      (e) => e.code === "UNAVAILABLE",
+      () => Effect.succeed(false),
+    ),
+  )
+export const handOff = Effect.fn("Tenancy.handoff")(function* (
+  actor: StaffActor,
+  s: Source,
+  state: State,
+) {
+  const rentSyncDue = state.rentSyncDue && !(yield* accepted(syncRent(actor, s, state)))
+  const maintenanceDue = state.maintenanceDue && !(yield* accepted(notifyRepairs(actor, s, state)))
+  return { ...state, rentSyncDue, maintenanceDue }
+})
+
+export const executeLifecycle = Effect.fn("Tenancy.execute")(function* (
+  actor: StaffActor,
+  input: Request,
+) {
+  if (!S.is(S.toType(Request))(input))
+    return yield* failure("INVALID_INPUT", "Check the dates, amounts and evidence.")
+  const { source: s, state } = yield* load(actor, input.tenancyId, true)
+  const encoded = yield* S.encodeEffect(Command)(input.command).pipe(
+    Effect.mapError(() => failure("INVALID_INPUT", "Check the request.")),
+  )
+  const event = {
+    actor: actor.userId,
+    userId: actor.userId,
+    idempotencyKey: input.idempotencyKey,
+    command: encoded,
+    fingerprint: digest(JSON.stringify([input.version, encoded])),
+  }
+  const prior = yield* replay(s, event)
+  if (prior) return prior
+  if (s.version !== input.version)
+    return yield* failure(
+      "STALE_VERSION",
+      "This tenancy changed. Reload and review before submitting.",
+    )
+  const at = yield* now
+  const step = yield* transition(actor, s, state, input.command, at)
+  const next = yield* handOff(actor, s, step.state)
+  if (next.maintenanceDue && !state.maintenanceDue)
+    yield* prompt(s, "repair", "Send lost keys and repairs to maintenance", londonDate(at), true)
+  return yield* persist(s, { ...step, state: next }, event, at)
+}, atomic)
