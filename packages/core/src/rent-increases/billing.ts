@@ -1,5 +1,5 @@
 import type { RentChange as AccountingRentChange } from "@proply/contracts/accounting"
-import { Context, Effect } from "effect"
+import { Context, Effect, Layer } from "effect"
 
 import type { StaffActor } from "@proply/contracts/appraisal"
 import {
@@ -25,6 +25,7 @@ import {
   tenancyTerms as terms,
 } from "@proply/db"
 
+import {applyRentChange,applyScheduledRentChange} from "../accounting"
 import { Outbox } from "../platform"
 import { addLondonDays } from "../appraisal/domain/dates"
 import { REVIEW } from "./config"
@@ -160,7 +161,7 @@ export class RentReviewBilling extends Context.Service<
     readonly apply: (
       actor: StaffActor | null,
       input: BillingInput,
-    ) => Effect.Effect<Acknowledgement, unknown, Database>
+    ) => Effect.Effect<Acknowledgement, unknown, Effect.Services<ReturnType<typeof applyRentChange>>>
   }
 >()("@proply/core/rent-increases/Billing") {}
 
@@ -360,3 +361,5 @@ export const commitChange = Effect.fn("RentIncrease.commitChange")(function* (
   )
   return change
 })
+
+export const RentReviewBillingLive=Layer.succeed(RentReviewBilling,RentReviewBilling.of({apply:(actor,input)=>actor?applyRentChange(actor,input):applyScheduledRentChange(input)}))

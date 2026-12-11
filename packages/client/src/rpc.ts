@@ -12,6 +12,15 @@ import {
 import { TenancyRpcs, tenancyRpcPath } from "@proply/contracts/tenancy"
 export type TenancyClient = RpcClient.FromGroup<typeof TenancyRpcs, RpcClientError>
 class Tenancy extends Context.Service<Tenancy, TenancyClient>()("@proply/client/Tenancy") {}
+import { PublicRentIncreaseRpcs, RentIncreaseRpcs } from "@proply/contracts/rent-increases"
+
+export type ReviewClient = RpcClient.FromGroup<typeof RentIncreaseRpcs, RpcClientError>
+export type ReviewPortalClient = RpcClient.FromGroup<typeof PublicRentIncreaseRpcs, RpcClientError>
+
+class Reviews extends Context.Service<Reviews, ReviewClient>()("@proply/client/RentReviews") {}
+class ReviewPortal extends Context.Service<ReviewPortal, ReviewPortalClient>()(
+  "@proply/client/RentPortal",
+) {}
 export type AgencyClient = RpcClient.FromGroup<typeof AgencyAppraisalRpcs, RpcClientError>
 export type SetupClient = RpcClient.FromGroup<typeof WorkspaceSetupRpcs, RpcClientError>
 export type PublicClient = RpcClient.FromGroup<typeof PublicAppraisalRpcs, RpcClientError>
@@ -29,6 +38,10 @@ const protocol = (url: string) =>
 
 export interface RpcRunners {
   readonly tenancy: <A, E>(run: (client: TenancyClient) => Effect.Effect<A, E>) => Promise<A>
+  readonly rentReviews: <A, E>(run: (client: ReviewClient) => Effect.Effect<A, E>) => Promise<A>
+  readonly rentPortal: <A, E>(
+    run: (client: ReviewPortalClient) => Effect.Effect<A, E>,
+  ) => Promise<A>
   readonly agency: <A, E>(run: (client: AgencyClient) => Effect.Effect<A, E>) => Promise<A>
   readonly setup: <A, E>(run: (client: SetupClient) => Effect.Effect<A, E>) => Promise<A>
   readonly publicApi: <A, E>(run: (client: PublicClient) => Effect.Effect<A, E>) => Promise<A>
@@ -55,8 +68,20 @@ export const makeRpcRunners = (apiOrigin: string): RpcRunners => {
       Layer.provide(protocol(`${apiOrigin}/rpc/public`)),
     ),
   )
+  const reviewRuntime = ManagedRuntime.make(
+    Layer.effect(Reviews, RpcClient.make(RentIncreaseRpcs)).pipe(
+      Layer.provide(protocol(`${apiOrigin}/rpc/rent-increases`)),
+    ),
+  )
+  const portalRuntime = ManagedRuntime.make(
+    Layer.effect(ReviewPortal, RpcClient.make(PublicRentIncreaseRpcs)).pipe(
+      Layer.provide(protocol(`${apiOrigin}/rpc/public/rent-increases`)),
+    ),
+  )
   return {
     tenancy: (run) => tenancyRuntime.runPromise(Effect.flatMap(Tenancy, run)),
+    rentReviews: (run) => reviewRuntime.runPromise(Effect.flatMap(Reviews, run)),
+    rentPortal: (run) => portalRuntime.runPromise(Effect.flatMap(ReviewPortal, run)),
     agency: (run) => agencyRuntime.runPromise(Effect.flatMap(Agency, run)),
     setup: (run) => setupRuntime.runPromise(Effect.flatMap(Setup, run)),
     publicApi: (run) => publicRuntime.runPromise(Effect.flatMap(Public, run)),

@@ -2,6 +2,7 @@ import { Cause, Effect, Exit, Fiber, Layer, Option, Schedule, Schema } from "eff
 
 import { JOBS, WORKER } from "@proply/core/appraisal"
 import { APPRAISAL_JOBS, type JobDefinition } from "@proply/core/appraisal/services/jobs"
+import { RENT_INCREASE_JOBS, RentReviewBillingLive } from "@proply/core/rent-increases"
 import { IntegrationsLive } from "@proply/core/integrations"
 import { now, PlatformLive } from "@proply/core/platform"
 import { LIFECYCLE_JOBS, LifecycleDependencies } from "@proply/core/tenancy"
@@ -9,11 +10,11 @@ import { Database, DatabaseLive } from "@proply/db"
 
 const LockRows = Schema.Array(Schema.Struct({ locked: Schema.Boolean }))
 
-const WorkerLive = PlatformLive.pipe(
-  Layer.provideMerge(LifecycleDependencies.live),
-  Layer.provideMerge(IntegrationsLive),
-  Layer.provideMerge(DatabaseLive),
-)
+const WorkerLive = Layer.mergeAll(
+  PlatformLive,
+  RentReviewBillingLive,
+  LifecycleDependencies.live,
+).pipe(Layer.provideMerge(IntegrationsLive), Layer.provideMerge(DatabaseLive))
 
 const withAdvisoryLock = <A, E, R>(name: string, effect: Effect.Effect<A, E, R>) =>
   Effect.scoped(
@@ -46,6 +47,7 @@ const lastRunAt = new Map<string, number>()
 const jobs: ReadonlyArray<JobDefinition<unknown, Layer.Success<typeof WorkerLive>>> = [
   ...APPRAISAL_JOBS,
   ...LIFECYCLE_JOBS,
+  ...RENT_INCREASE_JOBS,
 ]
 
 const tick = Effect.gen(function* () {

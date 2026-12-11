@@ -1,4 +1,4 @@
-export { RentReviewBilling } from "./billing"
+export { RentReviewBilling, RentReviewBillingLive } from "./billing"
 export { RENT_INCREASE_JOBS } from "./jobs"
 export { reviewLink } from "./links"
 export { getReview, listReviews, portalDocument, portalReview, staffDocument } from "./queries"

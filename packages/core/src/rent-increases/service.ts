@@ -26,10 +26,11 @@ import {
 
 import { addLondonDays, addLondonMonths, londonDate } from "../appraisal/domain/dates"
 import { now } from "../platform"
+import { createCharge } from "../accounting"
 import { commitChange, scheduleBilling } from "./billing"
 import { REVIEW } from "./config"
 import { saveDocument } from "./documents"
-import { duplicate, forbidden, inactive, stale } from "./errors"
+import { billingError, duplicate, forbidden, inactive, stale } from "./errors"
 import { resolveLink } from "./links"
 import { reviewTask, updateReminders } from "./reminders"
 import { noOtherReview, sourceFor } from "./source"
@@ -153,7 +154,16 @@ const finalise = Effect.fn("RentIncrease.finalise")(function* (
   }
   if (events.includes("proposed")) yield* saveDocument(review, "market_review")
   if (events.includes("notice_ready")) yield* saveDocument(review, "form_4a")
-  if (events.includes("notice_served")) yield* saveDocument(review, "certificate")
+  if(events.includes("notice_served")){
+    yield* saveDocument(review,"certificate")
+    const t=review.source
+    if(t.reviewFeePence>0n && t.serviceLevel!=="fully_managed"){
+      if(!actor) return yield* forbidden()
+      yield* createCharge(actor,{branchId:t.branchId,tenancyId:t.tenancyId,idempotencyKey:"rent-review-fee:"+review.id,
+        description:"Rent review "+t.reference,kind:"landlord_invoice",dueDate:londonDate(review.updatedAt),
+        amountPence:t.reviewFeePence,vat:t.vatBps===0?"exempt":"standard",inclusive:true}).pipe(Effect.mapError(billingError))
+    }
+  }
   if (events.includes("tribunal_referred") && review.source.serviceLevel === "fully_managed") {
     yield* saveDocument(review, "tribunal_pack", [
       "Tribunal reference: " + state.referral?.reference,
