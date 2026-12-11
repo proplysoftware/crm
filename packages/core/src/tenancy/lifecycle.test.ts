@@ -27,6 +27,7 @@ import {
 import {
   createCharge,
   outstandingRent,
+  pendingAccountingRequests,
   getTenancyBalances,
   recordReceipt,
   remitDeposit,
@@ -195,11 +196,22 @@ describe.skipIf(!hasDatabase)("WF05 lifecycle", () => {
     test.effect("requires a complete signed surrender with matching tenancy and category", () =>
       withBooks(({ actor, branchId, tenancyId }) =>
         Effect.gen(function* () {
-          const { run } = yield* open(actor, tenancyId)
+          const { run, db } = yield* open(actor, tenancyId)
           const surrender = { ...notice, kind: "mutual_surrender" } as const
           yield* Effect.flip(run(surrender))
           const agreement = yield* signed(actor, branchId, tenancyId, "mutual_surrender")
+          const pending = () =>
+            pendingAccountingRequests(actor, { branchId, kind: "mutual_surrender" })
+          assert.equal((yield* pending())[0]?.sourceId, agreement)
+          yield* Effect.flip(run({ ...surrender, agreement, expiresOn: days(today, -10) }))
+          assert.equal((yield* pending())[0]?.sourceId, agreement)
           yield* run({ ...surrender, agreement })
+          assert.isEmpty(yield* pending())
+          assert.equal(
+            (yield* db.query.workflowRequests.findFirst({ where: { sourceId: agreement } }))
+              ?.resultId,
+            tenancyId,
+          )
           yield* run({ _tag: "withdrawNotice", mutualConsent: "both parties" })
           yield* Effect.flip(run({ ...surrender, agreement }))
         }),
@@ -291,8 +303,17 @@ describe.skipIf(!hasDatabase)("WF05 lifecycle", () => {
               ),
             )
             assert.equal((yield* view()).state.stage, "active")
+            assert.isNull(
+              (yield* db.query.workflowRequests.findFirst({ where: { sourceId: envelopeId } }))
+                ?.resultId,
+            )
             const result = yield* permanentDecantSurrender(actor, input)
             assert.deepEqual(yield* permanentDecantSurrender(actor, input), result)
+            assert.equal(
+              (yield* db.query.workflowRequests.findFirst({ where: { sourceId: envelopeId } }))
+                ?.resultId,
+              tenancyId,
+            )
             yield* Effect.flip(
               permanentDecantSurrender(actor, { ...input, depositSettlement: "changed" }),
             )
@@ -667,6 +688,11 @@ describe.skipIf(!hasDatabase)("WF05 lifecycle", () => {
             const agreement = yield* signed(actor, branchId, tenancyId, "tenancy_renewal_addendum")
             yield* run({ _tag: "commitRenewal", signedAgreement: agreement })
             const t = yield* getTenancy(actor, tenancyId)
+            assert.equal(
+              (yield* db.query.workflowRequests.findFirst({ where: { sourceId: agreement } }))
+                ?.resultId,
+              tenancyId,
+            )
             assert.equal(t.originalTermStartDate, "2026-01-01")
             assert.equal(t.rentPence, 105001n)
             const row = yield* db.query.tenancyLifecycles.findFirst({ where: { tenancyId } })
@@ -1060,7 +1086,14 @@ describe.skipIf(!hasDatabase)("WF05 lifecycle", () => {
             .set({ email: "incoming@example.test" })
             .where(eq(parties.id, incoming))
           assert.equal((yield* getTenancy(actor, tenancyId)).leadTenantId, lead)
+          assert.isNull(
+            (yield* db.query.workflowRequests.findFirst({ where: { sourceId: deed } }))?.resultId,
+          )
           yield* run(ready)
+          assert.equal(
+            (yield* db.query.workflowRequests.findFirst({ where: { sourceId: deed } }))?.resultId,
+            tenancyId,
+          )
           assert.equal((yield* listTenancyKeys(actor, tenancyId))[0]?.holderPartyId, incoming)
           const t = yield* getTenancy(actor, tenancyId)
           assert.equal(t.leadTenantId, other)

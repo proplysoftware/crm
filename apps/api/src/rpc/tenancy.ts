@@ -1,4 +1,3 @@
-import { VaultLive } from "@proply/core/accounting"
 import { Effect, Layer, Schema as S } from "effect"
 import { HttpRouter, HttpServerResponse } from "effect/http"
 import { RpcServer } from "effect/rpc"
@@ -33,7 +32,7 @@ const rpc = RpcServer.layerHttp({
   group: TenancyRpcs,
   path: tenancyRpcPath,
   protocol: "http",
-}).pipe(Layer.provide(handlers), Layer.provide(StaffSessionLive), Layer.provide(VaultLive))
+}).pipe(Layer.provide(handlers), Layer.provide(StaffSessionLive))
 const actions = [
   ["renew", "renew"],
   ["renew/commit", "commitRenewal"],

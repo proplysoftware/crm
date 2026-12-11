@@ -1,11 +1,21 @@
 import { Effect } from "effect"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import type { Source, State } from "@proply/contracts/tenancy"
-import { and, eq, documents, esignEnvelopes, inArray, isNotNull, Database } from "@proply/db"
-import { isEnvelopeCompleted } from "../accounting"
+import {
+  and,
+  eq,
+  documents,
+  esignEnvelopes,
+  inArray,
+  isNotNull,
+  isNull,
+  Database,
+  workflowRequests,
+} from "@proply/db"
+import { isEnvelopeCompleted, processAccountingRequest } from "../accounting"
 import { evidence } from "./rules"
 
-export const checkAgreement = Effect.fn("Tenancy.agreement")(function* (
+export const applyAgreement = Effect.fn("Tenancy.applyAgreement")(function* (
   actor: StaffActor,
   s: Source,
   envelopeId: string | null,
@@ -75,14 +85,52 @@ export const checkAgreement = Effect.fn("Tenancy.agreement")(function* (
       Effect.orDie,
     )
   if (used.length) return yield* invalid()
+  const [request] = yield* db
+    .select({ id: workflowRequests.id })
+    .from(workflowRequests)
+    .where(
+      and(
+        eq(workflowRequests.organisationId, s.organisationId),
+        eq(workflowRequests.branchId, s.branchId),
+        eq(workflowRequests.kind, category),
+        eq(workflowRequests.linkedEntityId, linkedEntityId),
+        eq(workflowRequests.sourceId, envelopeId),
+        isNull(workflowRequests.acknowledgedAt),
+        isNull(workflowRequests.resultId),
+      ),
+    )
+    .for("update")
+    .pipe(Effect.orDie)
+  if (!request) return yield* invalid()
+  yield* processAccountingRequest(
+    actor,
+    { id: request.id, branchId: s.branchId, kind: category },
+    (work) =>
+      work.sourceId === envelopeId && work.linkedEntityId === linkedEntityId
+        ? Effect.succeed({ id: s.tenancyId })
+        : Effect.fail(invalid()),
+  ).pipe(Effect.mapError(invalid))
 })
 
-export const signedDocuments = Effect.fn("Tenancy.documents")(function* (s: Source) {
+export const signedDocuments = Effect.fn("Tenancy.documents")(function* (
+  s: Source,
+  pendingOnly = false,
+) {
   const db = yield* Database
   return yield* db
     .select({ id: esignEnvelopes.id, title: documents.title, category: documents.category })
     .from(esignEnvelopes)
     .innerJoin(documents, eq(documents.id, esignEnvelopes.documentId))
+    .leftJoin(
+      workflowRequests,
+      and(
+        eq(workflowRequests.sourceId, esignEnvelopes.id),
+        eq(workflowRequests.organisationId, s.organisationId),
+        eq(workflowRequests.branchId, s.branchId),
+        eq(workflowRequests.linkedEntityId, s.tenancyId),
+        eq(workflowRequests.kind, documents.category),
+      ),
+    )
     .where(
       and(
         eq(documents.organisationId, s.organisationId),
@@ -93,6 +141,13 @@ export const signedDocuments = Effect.fn("Tenancy.documents")(function* (s: Sour
         eq(esignEnvelopes.status, "completed"),
         isNotNull(esignEnvelopes.signedKey),
         isNotNull(esignEnvelopes.auditKey),
+        pendingOnly
+          ? and(
+              isNotNull(workflowRequests.id),
+              isNull(workflowRequests.acknowledgedAt),
+              isNull(workflowRequests.resultId),
+            )
+          : undefined,
         inArray(documents.category, [
           "tenancy_agreement_ast",
           "tenancy_renewal_addendum",
