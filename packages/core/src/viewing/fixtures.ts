@@ -110,6 +110,8 @@ export const withViewings = <A, E, R>(use: (fixture: Fixture) => Effect.Effect<A
           ])
             yield* sql`delete from ${sql(table)} where listing_id in (${ids})`
           for (const table of [
+            "maintenance_issues",
+            "maintenance_targets",
             "diary_events",
             "requirements",
             "key_sets",

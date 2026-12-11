@@ -1,3 +1,4 @@
+import { useNavigate } from "@tanstack/react-router"
 import {
   AlertCircleIcon,
   ArrowUpRightIcon,
@@ -539,6 +540,7 @@ export function TasksScreen({
   onOpenProperty,
   onOpenTask,
 }: TasksScreenProps): React.ReactElement {
+  const navigate = useNavigate()
   const { tasks, setTasks, followUps, setFollowUps } = useAgencyWorkflows()
   const [viewMode, setViewMode] = useState<TasksViewMode>("board")
   const [boardRevision, setBoardRevision] = useState(0)
@@ -967,7 +969,7 @@ export function TasksScreen({
       id: "follow-ups",
       label: "Outstanding follow-ups",
       value: counts.outstandingFollowUps,
-      caption: `${counts.followUps} recent viewings & valuations`,
+      caption: `${counts.followUps} recent valuations and appointments`,
       active: viewMode === "table" && activeTab === "follow_ups",
       onClick: () => {
         setViewMode("table")
@@ -1055,6 +1057,14 @@ export function TasksScreen({
                 Table
               </SegmentedControlItem>
             </SegmentedControl>
+            <Button
+              onClick={() => void navigate({ to: "/viewings", search: { tab: "follow" } })}
+              size="sm"
+              variant="outline"
+            >
+              <CalendarClockIcon />
+              Viewing follow-ups
+            </Button>
             <Button onClick={() => setAddOpen(true)} size="sm">
               <PlusIcon />
               New task
@@ -1480,7 +1490,7 @@ export function TasksScreen({
                   <FieldLabel>Vendor / Applicant feedback notes</FieldLabel>
                   <Textarea
                     onChange={(event) => setFeedbackDraft(event.target.value)}
-                    placeholder="Record viewing feedback, price comments, or next step..."
+                    placeholder="Record feedback or the next step..."
                     value={feedbackDraft}
                   />
                 </Field>

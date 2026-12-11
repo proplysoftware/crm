@@ -89,7 +89,7 @@ export const TENANT_NAV_GROUPS: ShellNavGroup[] = [
     label: "Tenant Portal",
     icon: HomeIcon,
     items: [
-      { id: "tenant-home", label: "My Home & Repairs", icon: HomeIcon, count: 1 },
+      { id: "tenant-home", label: "My Home & Repairs", icon: HomeIcon },
       { id: "tenant-rent", label: "Rent & Deposit", icon: WalletIcon },
       { id: "tenant-documents", label: "Check-In & Documents", icon: FileCheck2Icon, count: 7 },
     ],
@@ -102,7 +102,7 @@ export const LANDLORD_NAV_GROUPS: ShellNavGroup[] = [
     label: "Landlord Portal",
     icon: Building2Icon,
     items: [
-      { id: "landlord-overview", label: "Portfolio Overview", icon: Building2Icon, count: 1 },
+      { id: "landlord-overview", label: "Portfolio Overview", icon: Building2Icon },
       {
         id: "landlord-statements",
         label: "Statements & Payouts",

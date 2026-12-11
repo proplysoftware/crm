@@ -297,8 +297,7 @@ function breadcrumbsFromPath(
   }
   const maintenanceId = detailIdAfter(pathname, "/maintenance/")
   if (maintenanceId) {
-    const match = workflows.maintenanceIssues.find((item) => item.id === maintenanceId)
-    return ["Maintenance", match?.reference ?? "Not found"]
+    return ["Maintenance", "Repair"]
   }
   const complianceId = detailIdAfter(pathname, "/compliance/")
   if (complianceId) {
@@ -885,9 +884,8 @@ export function RentArrearsRouteView() {
   )
 }
 
-export function ViewingsHubRouteView() {
-  const { branchId } = useAgencyState()
-  return <ViewingsHubScreen branchId={branchId} />
+export function ViewingsHubRouteView({ start }: { start?: "follow" | "diary" }) {
+  return <ViewingsHubScreen start={start} key={start} />
 }
 
 export function ReportsAnalyticsRouteView() {
@@ -912,18 +910,12 @@ export function MarketplacePortalsRouteView() {
 
 export function MaintenanceRouteView() {
   const navigate = useNavigate()
-  const { branchId } = useAgencyState()
   return (
     <MaintenanceScreen
-      branchId={branchId}
       onOpenIssue={(issueId) => void navigate({ to: "/maintenance/$issueId", params: { issueId } })}
-      onOpenProperty={(propertyId) =>
-        void navigate({ to: "/properties/$propertyId", params: { propertyId } })
-      }
     />
   )
 }
-
 export function MaintenanceDetailRouteView({ issueId }: { issueId: string }) {
   const navigate = useNavigate()
   return (
@@ -931,12 +923,6 @@ export function MaintenanceDetailRouteView({ issueId }: { issueId: string }) {
       issueId={issueId}
       key={issueId}
       onBack={() => void navigate({ to: "/maintenance" })}
-      onOpenContractor={(contractorId) =>
-        void navigate({ to: "/contractors/$contractorId", params: { contractorId } })
-      }
-      onOpenProperty={(propertyId) =>
-        void navigate({ to: "/properties/$propertyId", params: { propertyId } })
-      }
     />
   )
 }

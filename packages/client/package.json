@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./maintenance": "./src/maintenance.ts",
     ".": "./src/index.ts",
     "./query": "./src/query.ts",
     "./realtime": "./src/realtime.ts",

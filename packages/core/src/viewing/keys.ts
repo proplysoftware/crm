@@ -138,7 +138,9 @@ const lostIncident = Effect.fn("Keys.lost")(function* (
 const matches = (source: Source, checkout: typeof keyCheckouts.$inferSelect) => {
   if ("viewingId" in source)
     return (
-      checkout.diaryEventId === source.diaryEventId && checkout.holderUserId === source.holderUserId
+      checkout.viewingId === source.viewingId &&
+      checkout.diaryEventId === source.diaryEventId &&
+      checkout.holderUserId === source.holderUserId
     )
   if ("tenancyId" in source)
     return (

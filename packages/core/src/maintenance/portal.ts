@@ -252,7 +252,14 @@ export const portalView = Effect.fn("Repair.view")(function* (credential: Creden
         }
       }),
     )
-    return yield* decode(PortalView, { kind, location, faults, drafts: visible, issue: null })
+    return yield* decode(PortalView, {
+      kind,
+      communal: !!target.blockId,
+      location,
+      faults,
+      drafts: visible,
+      issue: null,
+    })
   }
   const orders = i.orders
     .filter(
@@ -308,7 +315,7 @@ export const portalView = Effect.fn("Repair.view")(function* (credential: Creden
               : m.audience === "landlord_visible",
         )
   const files =
-    communal || kind === "quote"
+    communal || (supplier && !!i.closedReason) || kind === "quote"
       ? []
       : [
           ...i.reportFiles,
@@ -320,6 +327,7 @@ export const portalView = Effect.fn("Repair.view")(function* (credential: Creden
         ]
   return yield* decode(PortalView, {
     kind,
+    communal,
     location,
     faults: [],
     drafts: [],
@@ -328,7 +336,8 @@ export const portalView = Effect.fn("Repair.view")(function* (credential: Creden
       version: i.version,
       reference: i.reference,
       title: communal ? "Communal repair" : i.title,
-      description: communal || kind === "quote" ? null : i.description,
+      description:
+        communal || (supplier && !!i.closedReason) || kind === "quote" ? null : i.description,
       priority: i.priority,
       status: issueStatus(i),
       orders,
@@ -350,17 +359,17 @@ export const portalDocument = Effect.fn("Repair.portalFile")(function* (
 function allows(kind: typeof GrantKind.Type, c: RepairAction, scope: Grant) {
   if (kind === "track")
     return (
-      c._tag === "signOff" ||
-      c._tag === "confirmVisit" ||
-      c._tag === "dispute" ||
-      c._tag === "message"
+      c["_tag"] === "signOff" ||
+      c["_tag"] === "confirmVisit" ||
+      c["_tag"] === "dispute" ||
+      c["_tag"] === "message"
     )
-  if (kind === "confirm-limits") return c._tag === "authority" && !c.evidence
-  if (kind === "approve") return c._tag === "decide" && c.quoteId === scope.subjectId
-  if (kind === "quote") return c._tag === "submitQuote" && c.quoteId === scope.subjectId
+  if (kind === "confirm-limits") return c["_tag"] === "authority" && !c.evidence
+  if (kind === "approve") return c["_tag"] === "decide" && c.quoteId === scope.subjectId
+  if (kind === "quote") return c["_tag"] === "submitQuote" && c.quoteId === scope.subjectId
   if (kind === "jobs")
     return (
-      c._tag === "message" ||
+      c["_tag"] === "message" ||
       ("orderId" in c &&
         c.orderId === scope.subjectId &&
         [
@@ -373,7 +382,7 @@ function allows(kind: typeof GrantKind.Type, c: RepairAction, scope: Grant) {
           "quoteInstead",
           "furtherWorks",
           "invoice",
-        ].includes(c._tag))
+        ].includes(c["_tag"]))
     )
   return false
 }
@@ -383,7 +392,7 @@ const execute = Effect.fn("Repair.portalCommand")(function* (g: Grant, input: Po
   const db = yield* Database
   const at = yield* now
   const c = input.command
-  if (c._tag === "change") {
+  if (c["_tag"] === "change") {
     if (
       !issue ||
       issue.id !== c.issueId ||
@@ -401,7 +410,7 @@ const execute = Effect.fn("Repair.portalCommand")(function* (g: Grant, input: Po
     return result
   }
   if (kind !== "report") return yield* forbidden()
-  if (c._tag === "draft") {
+  if (c["_tag"] === "draft") {
     const id = yield* (yield* Ids).make("repair")
     yield* db
       .insert(maintenanceDrafts)
@@ -437,7 +446,7 @@ const execute = Effect.fn("Repair.portalCommand")(function* (g: Grant, input: Po
   const f = faultFor(draft)
   const priority = draft.emergency ? "emergency" : f.priority
   const emergency = deadlines(at, priority, f.hazard, draft.vulnerable).priority === "emergency"
-  if (c._tag === "deflect") {
+  if (c["_tag"] === "deflect") {
     if (!f.advice || emergency) return yield* fail("Submit this fault for review.")
     yield* db.update(d).set({ outcome: "deflected" }).where(eq(d.id, row.id)).pipe(Effect.orDie)
     yield* audit(p, row.id, "maintenance.draft.deflected", draft.fault)

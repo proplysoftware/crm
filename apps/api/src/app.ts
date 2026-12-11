@@ -1,4 +1,5 @@
 import { Layer } from "effect"
+import { HttpMiddleware } from "effect/http"
 import { RpcSerialization } from "effect/rpc"
 
 import { ServicesLive } from "./layers"
@@ -13,6 +14,9 @@ import { TenancyLive } from "./rpc/tenancy"
 import { ViewingRoutes } from "./viewings"
 
 export const AppLive = Layer.mergeAll(
+  Layer.succeed(HttpMiddleware.TracerDisabledWhen)((request) =>
+    request.url.startsWith("/public/v1/viewings/"),
+  ),
   HealthRoute,
   AuthRoute,
   EventsRoute,

@@ -71,6 +71,11 @@ export const hazardOrder = [
   "none",
 ]
 export const priorities = ["emergency", "urgent", "routine_high", "routine_normal", "routine_low"]
+const times = (
+  priority: Issue["priority"],
+  investigationDueAt: string,
+  remediationDueAt: string,
+) => ({ priority, investigationDueAt, remediationDueAt })
 export function deadlines(
   at: Date,
   requested: Issue["priority"],
@@ -82,11 +87,6 @@ export function deadlines(
     ["gas_leak", "electrical_hazard", "structural_security"].includes(hazard) ||
     (vulnerable && (requested === "urgent" || hazard === "no_heating_hot_water"))
   const add = (ms: number) => new Date(at.getTime() + ms).toISOString()
-  const times = (
-    priority: Issue["priority"],
-    investigationDueAt: string,
-    remediationDueAt: string,
-  ) => ({ priority, investigationDueAt, remediationDueAt })
   if (emergency) return times("emergency", add(C.emergencyTriage), add(C.emergencyResolve))
   if (hazard === "damp_and_mould")
     return times(
@@ -188,11 +188,11 @@ export const covered = (issue: Issue, at: Date) =>
   issue.target.terms.warranty.expires >= londonDate(at)
     ? issue.target.terms.warranty.contractorId
     : null
-export function allocationFor(target: Target): Allocation {
+export function allocationFor(target: Target, costCodeId: string | null): Allocation {
   return {
     kind: target.blockId ? "block_cost_code" : "landlord",
     tenantBps: 0,
-    costCodeId: target.blockId,
+    costCodeId,
     evidence: null,
   }
 }
@@ -200,6 +200,7 @@ export function checkAllocation(issue: Issue, a: Allocation) {
   if (issue.target.blockId !== null)
     return a.kind === "block_cost_code" && a.costCodeId !== null && a.tenantBps === 0
   if (a.kind === "block_cost_code" || a.costCodeId !== null) return false
+  if (issue.source === "viewing") return a.kind === "agency" && a.tenantBps === 0
   if (issue.hazard !== "none" && a.kind !== "landlord") return false
   const t = issue.target.terms
   if (a.kind === "tenant_recharge" || a.kind === "split") {

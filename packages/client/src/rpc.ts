@@ -33,7 +33,7 @@ class Agency extends Context.Service<Agency, AgencyClient>()("@proply/client/Age
 class Setup extends Context.Service<Setup, SetupClient>()("@proply/client/Setup") {}
 class Public extends Context.Service<Public, PublicClient>()("@proply/client/Public") {}
 
-const protocol = (url: string) =>
+export const rpcProtocol = (url: string) =>
   RpcClient.layerProtocolHttp({ url }).pipe(
     Layer.provide(FetchHttpClient.layer),
     Layer.provide(Layer.succeed(FetchHttpClient.RequestInit, { credentials: "include" })),
@@ -54,32 +54,32 @@ export interface RpcRunners {
 export const makeRpcRunners = (apiOrigin: string): RpcRunners => {
   const tenancyRuntime = ManagedRuntime.make(
     Layer.effect(Tenancy, RpcClient.make(TenancyRpcs)).pipe(
-      Layer.provide(protocol(apiOrigin + tenancyRpcPath)),
+      Layer.provide(rpcProtocol(apiOrigin + tenancyRpcPath)),
     ),
   )
   const agencyRuntime = ManagedRuntime.make(
     Layer.effect(Agency, RpcClient.make(AgencyGroup)).pipe(
-      Layer.provide(protocol(`${apiOrigin}/rpc/agency`)),
+      Layer.provide(rpcProtocol(`${apiOrigin}/rpc/agency`)),
     ),
   )
   const setupRuntime = ManagedRuntime.make(
     Layer.effect(Setup, RpcClient.make(WorkspaceSetupRpcs)).pipe(
-      Layer.provide(protocol(`${apiOrigin}/rpc/setup`)),
+      Layer.provide(rpcProtocol(`${apiOrigin}/rpc/setup`)),
     ),
   )
   const publicRuntime = ManagedRuntime.make(
     Layer.effect(Public, RpcClient.make(PublicGroup)).pipe(
-      Layer.provide(protocol(`${apiOrigin}/rpc/public`)),
+      Layer.provide(rpcProtocol(`${apiOrigin}/rpc/public`)),
     ),
   )
   const reviewRuntime = ManagedRuntime.make(
     Layer.effect(Reviews, RpcClient.make(RentIncreaseRpcs)).pipe(
-      Layer.provide(protocol(`${apiOrigin}/rpc/rent-increases`)),
+      Layer.provide(rpcProtocol(`${apiOrigin}/rpc/rent-increases`)),
     ),
   )
   const portalRuntime = ManagedRuntime.make(
     Layer.effect(ReviewPortal, RpcClient.make(PublicRentIncreaseRpcs)).pipe(
-      Layer.provide(protocol(`${apiOrigin}/rpc/public/rent-increases`)),
+      Layer.provide(rpcProtocol(`${apiOrigin}/rpc/public/rent-increases`)),
     ),
   )
   return {

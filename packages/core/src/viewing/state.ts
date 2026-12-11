@@ -1,5 +1,6 @@
 import { Effect, Schema } from "effect"
 import {
+  TaskId,
   Forbidden,
   NotFound,
   type StaffActor,
@@ -20,6 +21,7 @@ import {
   properties,
   propertyOwners,
   sql,
+  tasks as taskRows,
   viewingSiteVisits,
   viewings,
 } from "@proply/db"
@@ -286,6 +288,20 @@ export const loadState = Effect.fn("Viewing.state")(function* (
     .for("update")
     .pipe(Effect.orDie)
   if (!state) return yield* new NotFound({ entity: "viewing", id: target.viewingId })
+  if (actor && state.s.tenancyId) {
+    const tenancy = yield* db.query.tenancies
+      .findFirst({
+        where: {
+          id: state.s.tenancyId,
+          organisationId: m.organisationId,
+          propertyId: m.propertyId,
+        },
+        columns: { branchId: true },
+      })
+      .pipe(Effect.orDie)
+    if (!tenancy) return yield* new NotFound({ entity: "viewing", id: target.viewingId })
+    yield* requireBranchAccess(actor, tenancy.branchId)
+  }
   if (target.version !== undefined && target.version !== state.v.version)
     return yield* conflict("STALE_VIEWING", "The viewing changed. Reload and try again.")
   return { ...state, m, a: yield* stored(Access, state.s.access) }
@@ -413,6 +429,27 @@ export const task = Effect.fn("Viewing.task")(function* (
     legKind: m.instruction.kind === "sales" ? "sales" : "lettings",
     dedupeKey: kind + ":" + key,
   })
+})
+export const resolveTask = Effect.fn("Viewing.resolveTask")(function* (
+  m: Market,
+  key: string,
+  reason: string,
+) {
+  const db = yield* Database,
+    service = yield* Tasks
+  const row = yield* db.query.tasks
+    .findFirst({
+      where: { organisationId: m.organisationId, branchId: m.branchId, dedupeKey: key },
+    })
+    .pipe(Effect.orDie)
+  if (!row) return
+  if (row.status === "open")
+    yield* service.complete(m.organisationId, TaskId.make(row.id), reason).pipe(Effect.orDie)
+  yield* db
+    .update(taskRows)
+    .set({ dedupeKey: null })
+    .where(eq(taskRows.id, row.id))
+    .pipe(Effect.orDie)
 })
 export const requirePending = (v: Row) =>
   isTerminal(v.status)

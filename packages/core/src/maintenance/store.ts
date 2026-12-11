@@ -44,10 +44,20 @@ export const scopeOf = (s: Scope): Scope => ({
   organisationId: s.organisationId,
   branchId: s.branchId,
 })
-export const staffScope = (actor: StaffActor, branchId: string) => {
-  if (!hasBranchAccess(actor, branchId) || actor.role === "valuer") return Effect.fail(forbidden())
-  return Effect.succeed({ organisationId: actor.organisationId, branchId })
-}
+export const staffScope = Effect.fn("Repair.scope")(function* (
+  actor: StaffActor,
+  branchId: string,
+) {
+  if (!hasBranchAccess(actor, branchId) || actor.role === "valuer") return yield* forbidden()
+  const db = yield* Database
+  if (
+    !(yield* db.query.branches
+      .findFirst({ where: { organisationId: actor.organisationId, id: branchId } })
+      .pipe(Effect.orDie))
+  )
+    return yield* forbidden()
+  return { organisationId: actor.organisationId, branchId }
+})
 export const staffPrincipal = Effect.fn("Repair.staff")(function* (
   actor: StaffActor,
   branchId: string,

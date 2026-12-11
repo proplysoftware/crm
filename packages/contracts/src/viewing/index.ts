@@ -17,6 +17,7 @@ export class ViewingRpcs extends RpcGroup.make(
   staff("ViewingGet", M.ByViewing, M.Viewing),
   staff("ViewingListForListing", M.ByListing, S.Array(M.Viewing)),
   staff("ViewingGetListingSummary", M.ByListing, M.Summary),
+  staff("ViewingListDiary", M.DiaryFilters, S.Array(M.Viewing)),
   staff("ViewingListFollowUps", M.FollowUpFilters, S.Array(M.Viewing)),
   staff("ViewingBook", M.Booking, M.Viewing),
   staff("ViewingBookFollowOn", M.FollowOn, M.Viewing),
@@ -33,6 +34,7 @@ export class ViewingRpcs extends RpcGroup.make(
   staff("ViewingRegisterKey", M.RegisterKey, M.KeySummary),
   staff("ViewingCheckout", M.Custody, M.Viewing),
   staff("ViewingCheckin", M.Custody, M.Viewing),
+  staff("ViewingRaiseLocksmith", M.Locksmith, M.RepairReceipt),
   staff("ViewingMarkLost", M.Custody, M.Viewing),
   staff("ViewingIssueLink", M.IssueLink, M.LinkResult),
 ).middleware(StaffSession) {}

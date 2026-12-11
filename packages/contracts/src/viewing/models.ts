@@ -9,6 +9,8 @@ export const VIEWING_LIMITS = {
   tags: 30,
   noticeHours: 24,
   followUpDays: 2,
+  diaryDays: 7,
+  maxDiaryDays: 31,
   durationMinutes: 30,
   maxDays: 3650,
 } as const
@@ -19,9 +21,29 @@ const text = S.String.check(S.isMaxLength(VIEWING_LIMITS.feedbackChars))
 const reason = text.check(S.isPattern(/\S/u))
 const count = S.Int.check(S.isGreaterThan(0))
 const amount = S.Int.check(S.isGreaterThanOrEqualTo(0))
-const tags = S.Array(S.NonEmptyString.check(S.isMaxLength(VIEWING_LIMITS.tagChars))).check(
-  S.isMaxLength(VIEWING_LIMITS.tags),
-)
+export const feedbackTags = [
+  "price_too_high",
+  "value_for_money",
+  "needs_modernisation",
+  "condition",
+  "room_sizes",
+  "layout",
+  "natural_light",
+  "outdoor_space",
+  "garden_size",
+  "parking",
+  "lease_length",
+  "service_charge",
+  "location",
+  "location_noise",
+  "transport",
+  "schools",
+  "availability",
+  "storage",
+  "energy_efficiency",
+  "size",
+] as const
+const tags = S.Array(S.Literals(feedbackTags)).check(S.isMaxLength(VIEWING_LIMITS.tags))
 const instant = S.String
 export const ViewingStatus = S.Literals([
   "provisional",
@@ -207,6 +229,14 @@ const ratings = {
 }
 const comments = { ...ratings, applicantComments: opt(text) }
 export const ApplicantFeedback = S.Struct(comments)
+export type ApplicantFeedback = typeof ApplicantFeedback.Type
+export const feedbackOptions = {
+  overallRating: OverallRating.literals,
+  pricePerception: PricePerception.literals,
+  conditionRating: ConditionRating.literals,
+  tags: feedbackTags,
+  limit: VIEWING_LIMITS.feedbackChars,
+}
 export const StaffViewingFeedback = S.Struct({
   ...comments,
   internalNotes: opt(text),
@@ -257,14 +287,20 @@ export const Custody = S.Struct({
   expectedReturnAt: opt(instant),
   incidentNotes: opt(reason),
 })
+export const Locksmith = S.Struct({ viewingId: id, keySetId: id })
+export const RepairReceipt = S.Struct({ issueId: id, workOrderId: S.Null })
 export const KeySummary = S.Struct({
   id,
+  branchId: id,
   propertyId: id,
   tag: id,
   status: S.Literals(["checked_in", "checked_out", "lost"]),
   holderUserId: nullable(id),
   expectedReturnAt: nullable(instant),
   diaryEventId: nullable(id),
+  incidentViewingId: nullable(id),
+  viewingId: nullable(id),
+  listingId: nullable(id),
 })
 export type KeySummary = typeof KeySummary.Type
 export const TokenRole = S.Literals(["applicant", "tenant", "owner", "report", "feedback"])
@@ -340,6 +376,8 @@ export const Viewing = S.Struct({
   tenancyId: nullable(id),
   affectedOccupierPartyIds: S.Array(id),
   ownerPartyIds: S.Array(id),
+  recipients: S.Array(S.Struct({ id, displayName: S.String })),
+  noticeWaiverPartyIds: S.Array(id),
   occupantNoticeSentAt: nullable(instant),
   occupantNoticeChannel: nullable(S.String),
   occupantAccessRefused: S.Boolean,
@@ -378,6 +416,12 @@ export const DeskFilters = S.Struct({
   search: opt(ShortText),
 })
 export const Desk = S.Struct({ listings: S.Array(ListingChoice), keys: S.Array(KeySummary) })
+export const DiaryFilters = S.Struct({
+  branchId: opt(id),
+  fromDate: Day,
+  toDate: Day,
+  allUsers: opt(S.Boolean),
+})
 export const FollowUpFilters = S.Struct({
   branchId: opt(id),
   allUsers: opt(S.Boolean),

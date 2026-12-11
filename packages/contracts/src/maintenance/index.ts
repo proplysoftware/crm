@@ -91,7 +91,7 @@ export const RepairAction = S.Union([
   cmd("invoice", { ...order, number: label, lines: Lines, ...evidence }),
   cmd("approveInvoice", order),
   cmd("returnInvoice", { ...order, reason: text }),
-  cmd("dispute", { ...order, reason: text }),
+  cmd("dispute", { ...order, reason: text, evidence: S.optionalKey(Upload) }),
   cmd("resolve", {
     ...order,
     action: S.Literals(["upheld", "reduced", "waived"]),
@@ -118,7 +118,6 @@ export const StaffCommand = S.Union([
   }),
   cmd("supplier", { existingId: n(id), version: S.Int, supplier: SupplierData }),
   cmd("limit", { userId: id, pence: money }),
-  cmd("party", { name: label, email: label }),
   cmd("create", {
     targetId: id,
     ...Details,
@@ -160,6 +159,7 @@ export const AccessLink = S.Struct({
 export const Summary = S.Struct({
   id,
   reference: id,
+  version: S.Int,
   title: label,
   location: label,
   priority: Priority,
@@ -205,6 +205,7 @@ export const PortalOrder = S.Struct({
 })
 export const PortalView = S.Struct({
   kind: GrantKind,
+  communal: S.Boolean,
   location: label,
   faults: S.Array(S.Struct({ id: Fault, label, advice: n(text) })),
   drafts: S.Array(S.Struct({ id, fault: Fault, description: text, emergency: S.Boolean })),
