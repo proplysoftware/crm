@@ -5,6 +5,7 @@ import { LedgerEvent, Snapshot, StoredItems, type PayoutResult } from "@proply/c
 import {
   and,
   asc,
+  branches,
   Database,
   eq,
   inArray,
@@ -40,13 +41,14 @@ export const result = (id: string, related: readonly string[] = []): PayoutResul
 export const contextFor = Effect.fn("Payout.context")(function* (
   actor: StaffActor,
   branchId: string,
+  automated = false,
 ) {
   yield* requireRole(actor, ["admin", "manager", "accounts"])
   yield* requireBranchAccess(actor, branchId)
   const db = yield* Database
   const at = yield* now
   const scope = { organisationId: actor.organisationId, branchId }
-  return { actor, db, ledger, at, today: londonDate(at), scope }
+  return { actor, db, ledger, at, automated, today: londonDate(at), scope }
 })
 export type Desk = Effect.Success<ReturnType<typeof contextFor>>
 export const lockProperties = Effect.fn("Payout.lockProperties")(function* (
@@ -104,7 +106,7 @@ export const signal = Effect.fn("Payout.signal")(function* (
   )
   yield* audit.record({
     organisationId: ctx.actor.organisationId,
-    actorUserId: ctx.actor.userId,
+    actorUserId: ctx.automated ? null : ctx.actor.userId,
     entityType: "ledger",
     entityId: payload.id,
     action: topic,
@@ -149,4 +151,20 @@ export const freshBank = Effect.fn("Payout.freshBank")(function* (ctx: Desk) {
   if (!position.bankAccountId || !Number.isFinite(age) || age < 0 || age > C.feedLifetime)
     return yield* failure("STALE_FEED", "Refresh the client bank feed before processing payouts.")
   return position
+})
+
+export const lockedContext = Effect.fn("Payout.lockedContext")(function* (
+  actor: StaffActor,
+  branchId: string,
+  automated = false,
+) {
+  const db = yield* Database
+  const [branch] = yield* db
+    .select({ id: branches.id })
+    .from(branches)
+    .where(and(eq(branches.id, branchId), eq(branches.organisationId, actor.organisationId)))
+    .for("no key update")
+    .pipe(Effect.orDie)
+  if (!branch) return yield* missing()
+  return yield* contextFor(actor, branchId, automated)
 })

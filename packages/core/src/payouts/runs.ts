@@ -221,7 +221,15 @@ export const createRun = Effect.fn("Payout.createRun")(function* (ctx: Desk, inp
   const senior = total >= C.highBatch || items.some((i) => (i.amount ?? 0n) >= C.highValue)
   yield* ctx.db
     .insert(payoutRuns)
-    .values({ ...ctx.scope, id, rail, total, senior, status: "draft", maker: ctx.actor.userId })
+    .values({
+      ...ctx.scope,
+      id,
+      rail,
+      total,
+      senior,
+      status: "draft",
+      maker: ctx.automated ? C.scheduledMaker : ctx.actor.userId,
+    })
     .pipe(Effect.orDie)
   yield* ctx.db.insert(payoutItems).values(items).pipe(Effect.orDie)
   yield* ctx.db
@@ -243,11 +251,7 @@ export const createRun = Effect.fn("Payout.createRun")(function* (ctx: Desk, inp
   return result(id, ids)
 })
 
-const checkApprover = Effect.fn("Payout.checkApprover")(function* (
-  ctx: Desk,
-  run: Run,
-  userId: string,
-) {
+const checkLimit = Effect.fn("Payout.checkLimit")(function* (ctx: Desk, run: Run, userId: string) {
   const staff = yield* ctx.db.query.staffMemberships
     .findFirst({ where: { userId, organisationId: ctx.scope.organisationId } })
     .pipe(Effect.orDie)
@@ -255,7 +259,6 @@ const checkApprover = Effect.fn("Payout.checkApprover")(function* (
     .findFirst({ where: { ...ctx.scope, userId } })
     .pipe(Effect.orDie)
   if (
-    run.maker === userId ||
     !staff?.branchIds.includes(ctx.scope.branchId) ||
     !["accounts", "manager", "admin"].includes(staff.role) ||
     (run.senior && staff.role !== "admin") ||
@@ -263,6 +266,15 @@ const checkApprover = Effect.fn("Payout.checkApprover")(function* (
     limit.limit < run.total
   )
     return yield* approval()
+})
+const checkApprover = Effect.fn("Payout.checkApprover")(function* (
+  ctx: Desk,
+  run: Run,
+  userId: string,
+) {
+  if (run.maker === userId) return yield* approval()
+  if (run.senior) yield* checkLimit(ctx, run, run.maker)
+  yield* checkLimit(ctx, run, userId)
 })
 const csvField = (value: string) => '"' + value.replaceAll('"', '""') + '"'
 const exportBatch = Effect.fn("Payout.exportBatch")(function* (ctx: Desk, run: Run, items: Item[]) {
@@ -485,11 +497,15 @@ export const changeRun = Effect.fn("Payout.changeRun")(function* (ctx: Desk, inp
   }
   yield* guard(ctx, rows, items)
   if (input["_tag"] === "submitPaymentRun") {
-    if (run.status !== "draft" || run.maker !== ctx.actor.userId)
+    if (
+      run.status !== "draft" ||
+      (run.maker !== C.scheduledMaker && run.maker !== ctx.actor.userId)
+    )
       return yield* conflict("Only the maker can submit their draft.")
+    if (run.senior) yield* checkLimit(ctx, run, ctx.actor.userId)
     yield* ctx.db
       .update(payoutRuns)
-      .set({ status: "awaiting_dual_approval", submittedAt: ctx.at })
+      .set({ status: "awaiting_dual_approval", submittedAt: ctx.at, maker: ctx.actor.userId })
       .where(eq(payoutRuns.id, id))
       .pipe(Effect.orDie)
     yield* signal(ctx, "accounts.payment_run.submitted", { id, amount: run.total })
@@ -517,6 +533,7 @@ export const changeRun = Effect.fn("Payout.changeRun")(function* (ctx: Desk, inp
   }
   if (run.status !== "exported" || !run.checker || sweep !== (input["_tag"] === "confirmFeeSweep"))
     return yield* conflict("Select the correct exported run to confirm.")
+  if (![run.maker, run.checker].includes(ctx.actor.userId)) return yield* approval()
   if (input.sha256 !== run.sha256)
     return yield* failure("INTEGRITY_ERROR", "The bank file does not match the approved export.")
   yield* checkApprover(ctx, run, run.checker)

@@ -8,13 +8,6 @@ import {
 } from "lucide-react"
 
 import type { ShellNavGroup, ShellUser, ShellWorkspace } from "@proply/ui/components/app-shell"
-import type {
-  BillingCard,
-  BillingInvoice,
-  BillingInvoicePreview,
-  BillingPlan,
-  BillingUsage,
-} from "@proply/ui/components/billing-overview"
 import type { DashboardDay } from "@proply/ui/components/dashboard-header"
 import type { FileFolder, FileTemplate } from "@proply/ui/components/drive"
 import type { FolderFile, SubFolder } from "@proply/ui/components/folder-view"
@@ -35,8 +28,6 @@ export const RESIDENT_CONFIG = {
   section13DaysRemaining: 47,
   checkInHoursRemaining: 92,
   walThresholdGbp: 250,
-  nrlWithholdingPercent: 20,
-  managementFeePercent: 10,
   portfolioDailyGoalGbp: 468,
   referenceDateIso: "2026-10-22",
   goNoGoTimeoutSeconds: 45,
@@ -514,66 +505,6 @@ export const LANDLORD_WAL_QUOTE_REQUEST: GoNoGoRequest = {
   reason:
     "24h statutory heating SLA active at 14 Mount Street W1K. Thames Gas & Heating Ltd confirmed OEM parts in stock for same-day fitting upon your sign-off.",
 }
-
-export const LANDLORD_BILLING_PLAN: BillingPlan = {
-  name: "Fully Managed Portfolio (10% + VAT)",
-  price: 14050,
-  interval: "month",
-  billed: "Gross monthly rent collected across 4 London properties",
-  renewsOn: "01 Nov 2026",
-  seatsUsed: 4,
-  seats: 4,
-  includes: [
-    "ARLA Client Money Protected rent collection",
-    "20% HMRC Non-Resident Landlord (NRL) automatic withholding",
-    "24/7 reactive maintenance triage with £250 WAL gate",
-    "Automated CP12, EICR, EPC & HMO renewal tracking",
-  ],
-}
-
-export const LANDLORD_NEXT_STATEMENT: BillingInvoicePreview = {
-  dueOn: "03 Nov 2026 (BACS Payout)",
-  cycleDay: 22,
-  cycleLength: 31,
-  lines: [
-    { label: "Gross Rent Collected (4 Properties)", amount: 14050.0 },
-    { label: "Agency Management Fee (10%)", amount: -1405.0 },
-    { label: "VAT on Management Fee (20%)", amount: -281.0 },
-    { label: "HMRC NRL Tax Withholding (20% on Net)", amount: -2472.8 },
-    { label: "Approved Works Reserve (PO-4823 HIU)", amount: -485.0 },
-  ],
-}
-
-export const LANDLORD_PAYOUT_CARD: BillingCard = {
-  holder: "VANCE HOLDINGS LTD",
-  last4: "6409",
-  expires: "20-45-18",
-  kind: "BACS Payout Account",
-}
-
-export const LANDLORD_PORTFOLIO_USAGE: BillingUsage[] = [
-  { label: "Occupied Properties", used: 4, limit: 4, unit: "units" },
-  {
-    label: "October Rent Collection",
-    used: 14050,
-    limit: 14050,
-    format: (n) => `£${n.toLocaleString("en-GB")}`,
-  },
-  { label: "Statutory Compliance Certificates", used: 15, limit: 16, unit: "valid" },
-  {
-    label: "Minimum Maintenance Float Retained",
-    used: 1000,
-    limit: 1000,
-    format: (n) => `£${n.toLocaleString("en-GB")}`,
-  },
-]
-
-export const LANDLORD_STATEMENTS: BillingInvoice[] = [
-  { id: "STMT-2026-10", date: "03 Oct 2026", amount: 9891.2, status: "paid" },
-  { id: "STMT-2026-09", date: "03 Sep 2026", amount: 9646.2, status: "paid" },
-  { id: "STMT-2026-08", date: "03 Aug 2026", amount: 9891.2, status: "paid" },
-  { id: "STMT-2026-07", date: "03 Jul 2026", amount: 9411.2, status: "paid" },
-]
 
 export const LANDLORD_COMPLIANCE_ROOT_FILES: FolderFile[] = [
   {

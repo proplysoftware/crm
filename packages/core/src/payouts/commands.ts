@@ -1,16 +1,16 @@
 import { Effect, Schema } from "effect"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import { PayoutRequest, PayoutResult, type PayoutCommand } from "@proply/contracts/payouts"
-import { and, eq, payoutCommands, branches, Database } from "@proply/db"
+import { payoutCommands, Database } from "@proply/db"
 import { Transaction } from "../platform"
 import { PAYOUTS as C } from "./config"
-import { failure, invalid, missing } from "./domain"
+import { failure, invalid } from "./domain"
 import { changeRun, createRun, recordReturn } from "./runs"
 import { configure, grantPortal, reviewDeduction, setBank, setLimit, verifyBank } from "./setup"
-import { type Desk, contextFor, fingerprint, invalidStored } from "./shared"
+import { type Desk, lockedContext, fingerprint, invalidStored } from "./shared"
 import { generateStatement, review } from "./statements"
 
-const perform = (ctx: Desk, command: PayoutCommand, scheduled: boolean) => {
+const perform = (ctx: Desk, command: PayoutCommand) => {
   switch (command["_tag"]) {
     case "configureSchedule":
     case "changeSchedule":
@@ -26,7 +26,7 @@ const perform = (ctx: Desk, command: PayoutCommand, scheduled: boolean) => {
     case "reviewDeduction":
       return reviewDeduction(ctx, command)
     case "generateStatement":
-      return generateStatement(ctx, command, scheduled)
+      return generateStatement(ctx, command)
     case "releaseStatementHold":
     case "deleteDraftStatement":
     case "finalizeStatement":
@@ -52,7 +52,6 @@ const perform = (ctx: Desk, command: PayoutCommand, scheduled: boolean) => {
 export const payoutAction = Effect.fn("Payout.action")(function* (
   actor: StaffActor,
   input: PayoutRequest,
-  scheduled = false,
 ) {
   if (!Schema.is(Schema.toType(PayoutRequest))(input))
     return yield* invalid("Check the action fields and idempotency key.")
@@ -61,14 +60,7 @@ export const payoutAction = Effect.fn("Payout.action")(function* (
   return yield* tx.run(
     Effect.gen(function* () {
       const { key, branchId, command } = input
-      const [branch] = yield* db
-        .select({ id: branches.id })
-        .from(branches)
-        .where(and(eq(branches.id, branchId), eq(branches.organisationId, actor.organisationId)))
-        .for("no key update")
-        .pipe(Effect.orDie)
-      if (!branch) return yield* missing()
-      const ctx = yield* contextFor(actor, branchId)
+      const ctx = yield* lockedContext(actor, branchId)
       const where = { ...ctx.scope, key }
       const old = yield* db.query.payoutCommands.findFirst({ where }).pipe(Effect.orDie)
       const encoded = yield* Schema.encodeEffect(PayoutRequest)(input).pipe(
@@ -85,7 +77,7 @@ export const payoutAction = Effect.fn("Payout.action")(function* (
           Effect.mapError(invalidStored),
         )
       }
-      const result = yield* perform(ctx, command, scheduled)
+      const result = yield* perform(ctx, command)
       const record = { actorId: actor.userId, digest, createdAt: ctx.at, result }
       yield* db
         .insert(payoutCommands)

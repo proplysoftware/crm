@@ -267,6 +267,7 @@ const plan = Schema.Struct({
   retention: amount,
   due: nullable(BusinessDate),
   completed: Schema.Boolean,
+  emitZero: Schema.Boolean,
 })
 const runView = Schema.Struct({
   id,
@@ -275,6 +276,7 @@ const runView = Schema.Struct({
   maker: id,
   checker: nullable(id),
   senior: Schema.Boolean,
+  automatic: Schema.Boolean,
   total: amount,
   sha256: nullable(hash),
   createdAt: Schema.String,
@@ -309,6 +311,7 @@ export const PayoutDesk = Schema.Struct({
       cooldownUntil: nullable(Schema.String),
       maker: nullable(id),
       portalUser: nullable(id),
+      isOwner: Schema.Boolean,
     }),
   ),
   deductions: Schema.Array(

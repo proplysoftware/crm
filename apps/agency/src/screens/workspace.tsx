@@ -866,11 +866,10 @@ export function AccountsOverviewRouteView() {
 }
 
 export function LandlordPayoutsRouteView() {
-  const { branchId } = useAgencyState()
   return (
     <>
       <SectionPanel />
-      <LandlordPayoutsScreen branchId={branchId} />
+      <LandlordPayoutsScreen />
     </>
   )
 }

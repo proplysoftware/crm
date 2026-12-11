@@ -397,7 +397,8 @@ export const dispatchStatement = Effect.fn("Payout.dispatch")(function* (
     subject,
     subject +
       " is ready. Sign in to your landlord portal to view your statement and payment details. " +
-      links.residentUrl,
+      links.residentUrl +
+      "/#landlord-statements",
   )
 })
 

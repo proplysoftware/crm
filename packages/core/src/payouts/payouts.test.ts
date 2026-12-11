@@ -3,9 +3,23 @@ import { Effect, Schema } from "effect"
 import { PDFDocument } from "pdf-lib"
 import { OrganisationId, type StaffActor } from "@proply/contracts/appraisal"
 import { PayoutDesk, type PayoutCommand } from "@proply/contracts/payouts"
-import { Database, eq, instructions, parties, payoutBanks, user, verifications } from "@proply/db"
+import {
+  Database,
+  eq,
+  instructions,
+  parties,
+  payoutBanks,
+  payoutCommands,
+  payoutLimits,
+  user,
+  verifications,
+} from "@proply/db"
 import { hasDatabase } from "../appraisal/services/test-fixtures"
-import { ScenarioServices, staffActor } from "../appraisal/services/test-scenarios"
+import {
+  ScenarioServices,
+  staffActor,
+  withScenarioOrganisation,
+} from "../appraisal/services/test-scenarios"
 import { envLayer } from "../integrations/testing"
 import { withBooks } from "../accounting/fixtures"
 import {
@@ -25,6 +39,8 @@ import {
   myStatements,
   myStatementPdf,
 } from "./index"
+import { Audit } from "../platform"
+import { draftDue, prepareSweep } from "./jobs"
 import { ledger, transfer } from "./ledger"
 import { makeId } from "./shared"
 
@@ -37,6 +53,59 @@ const send =
 
 describe.skipIf(!hasDatabase)("property disbursements", () =>
   layer(ScenarioServices(), { excludeTestServices: true })("client account", (test) => {
+    test.effect(
+      "serializes concurrent replays and rejects key substitution across transactions",
+      () =>
+        withScenarioOrganisation((b) =>
+          Effect.gen(function* () {
+            const db = yield* Database
+            const checker = yield* staffActor(b, "reviewer", "manager")
+            const audits: string[] = []
+            const act = send(b.branchId, b.actor)
+            const key = makeId()
+            const limit: PayoutCommand = {
+              _tag: "setApprovalLimit",
+              userId: checker.userId,
+              limit: 99n,
+            }
+            yield* Effect.gen(function* () {
+              const results = yield* Effect.all([act(limit, key), act(limit, key)], {
+                concurrency: 2,
+              })
+              assert.deepEqual(results[0], results[1])
+              const where = { organisationId: b.organisationId }
+              assert.equal(
+                (yield* db.query.payoutCommands.findMany({ where }).pipe(Effect.orDie)).length,
+                1,
+              )
+              assert.deepEqual(audits, ["accounts.approval_limit.changed"])
+              assert.match(
+                (yield* Effect.flip(act({ ...limit, limit: 101n }, key))).message,
+                /different request/,
+              )
+            }).pipe(
+              Effect.provideService(Audit, {
+                record: (entry) =>
+                  Effect.sync(() => {
+                    audits.push(entry.action)
+                  }),
+              }),
+              Effect.ensuring(
+                Effect.gen(function* () {
+                  yield* db
+                    .delete(payoutCommands)
+                    .where(eq(payoutCommands.organisationId, b.organisationId))
+                    .pipe(Effect.orDie)
+                  yield* db
+                    .delete(payoutLimits)
+                    .where(eq(payoutLimits.organisationId, b.organisationId))
+                    .pipe(Effect.orDie)
+                }),
+              ),
+            )
+          }),
+        ),
+    )
     test.effect(
       "locks the exact four-week rent with a vacant period cost, pays through accounting, and quarantines a returned payment",
       () =>
@@ -87,7 +156,7 @@ describe.skipIf(!hasDatabase)("property disbursements", () =>
               .pipe(Effect.orDie)
             const config: PayoutCommand = {
               _tag: "configureSchedule",
-              cadence: "monthly_eom",
+              cadence: "on_receipt",
               firstDue: today.slice(0, 8) + "01",
               region: "england-and-wales",
               minimumBalance: 20000n,
@@ -176,7 +245,13 @@ describe.skipIf(!hasDatabase)("property disbursements", () =>
               idempotencyKey: "recon",
               zeroMovement: false,
             })
-            const { id: statementId } = yield* act(generate)
+            const plan = yield* db.query.payoutSchedules
+              .findFirst({ where: { propertyId } })
+              .pipe(Effect.orDie)
+            if (!plan) return yield* Effect.die("Missing plan")
+            assert.equal(yield* draftDue(plan, null), 1)
+            assert.equal(yield* draftDue(plan, null), 0)
+            const statementId = (yield* statement()).id
             assert.equal((yield* statement()).hold, "aml_missing")
             const release = () => act({ _tag: "releaseStatementHold", statementId })
             yield* db
@@ -332,7 +407,11 @@ describe.skipIf(!hasDatabase)("property disbursements", () =>
               bankReference: string,
               initial = false,
             ) {
-              const { id: runId } = yield* act(command)
+              const runId =
+                command["_tag"] === "createFeeSweepRun"
+                  ? (yield* statement()).sweepId
+                  : (yield* act(command)).id
+              if (!runId) return yield* Effect.die("Missing sweep")
               yield* act({ _tag: "submitPaymentRun", runId })
               const approve: PayoutCommand = { _tag: "approveAndExportBacs", runId }
               if (initial) {
@@ -362,6 +441,8 @@ describe.skipIf(!hasDatabase)("property disbursements", () =>
               assert.deepEqual(yield* act(confirm, ack), completed)
             })
             yield* process(payment, "BANK ONE", true)
+            assert.equal(yield* prepareSweep(plan), 1)
+            assert.equal(yield* prepareSweep(plan), 0)
             yield* process({ _tag: "createFeeSweepRun", statementIds: [statementId] }, "OFFICE")
             const paid = yield* statement()
             if (!paid.paymentId) return yield* Effect.die("Missing payment")

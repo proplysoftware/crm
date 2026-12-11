@@ -119,6 +119,7 @@ export const payoutDesk = Effect.fn("Payout.desk")(function* (
         retention: plan?.retention ?? 0n,
         due: plan?.due ?? null,
         completed: plan?.due === null,
+        emitZero: plan?.emitZero ?? false,
       }
     }),
   )
@@ -153,12 +154,18 @@ export const payoutDesk = Effect.fn("Payout.desk")(function* (
     })
     .pipe(Effect.orDie)
   const bankById = new Map(banks.map((b) => [b.id, b]))
+  const owners = new Set(
+    (yield* db.query.payoutOwners
+      .findMany({ where: scope, columns: { partyId: true } })
+      .pipe(Effect.orDie)).map((o) => o.partyId),
+  )
   const payees = recipients.map((r) => {
     const bank = bankById.get(r.bankId ?? "")
     return {
       id: r.partyId,
       name: r.name,
       portalUser: r.portalUser,
+      isOwner: owners.has(r.partyId),
       bankId: r.bankId,
       status: bank?.status ?? null,
       lastFour: bank?.lastFour ?? null,
@@ -178,6 +185,7 @@ export const payoutDesk = Effect.fn("Payout.desk")(function* (
     maker: run.maker,
     checker: run.checker,
     senior: run.senior,
+    automatic: run.maker === C.scheduledMaker,
     sha256: run.sha256,
     createdAt: run.createdAt.toISOString(),
     items: entries

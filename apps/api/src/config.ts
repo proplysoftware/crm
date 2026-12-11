@@ -3,6 +3,8 @@ import { Config, Effect } from "effect"
 export const API = {
   defaultPort: 4000,
   rpcPaths: {
+    payouts: "/rpc/payouts",
+    ownerPayouts: "/rpc/owner-payouts",
     agency: "/rpc/agency",
     setup: "/rpc/setup",
     public: "/rpc/public",

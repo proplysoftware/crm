@@ -160,7 +160,7 @@ export const configure = Effect.fn("Payout.configure")(function* (
       return yield* conflict("Resolve the open statements before changing the agreement.")
     yield* ctx.db
       .update(payoutSchedules)
-      .set({ ...fields, retention: input.retention })
+      .set({ ...fields, retention: input.retention, createdBy: ctx.actor.userId })
       .where(eq(payoutSchedules.propertyId, propertyId))
       .pipe(Effect.orDie)
     yield* signal(ctx, "accounts.payout_schedule.changed", {
