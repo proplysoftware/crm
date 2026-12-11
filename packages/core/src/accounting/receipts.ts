@@ -79,7 +79,7 @@ export const payment = Effect.fn(function* (ctx: Scope, paymentId: string, forRe
   }
   return { ...row, tenancyId: row.tenancyId }
 })
-const priority = ["rent_demand", "tenant_invoice", "late_interest"]
+const priority = ["rent_demand", "late_interest", "tenant_invoice"]
 const eligible = (deposit: boolean, bill: Invoice) =>
   bill.balancePence > 0n &&
   (deposit ? bill.kind === "deposit_invoice" : priority.includes(bill.kind))
@@ -233,7 +233,10 @@ export const record = Effect.fn("Accounts.record")(function* (ctx: Context, inpu
       .update(tenancies)
       .set({
         depositReceivedAt: new Date(paymentDate),
-        tdpDeadlineAt: addLondonDays(paymentDate, LETTINGS.protectionDays),
+        tdpDeadlineAt:
+          t.tenancyType === "company_let"
+            ? null
+            : addLondonDays(paymentDate, LETTINGS.protectionDays - 1),
         version: t.version + 1,
       })
       .where(eq(tenancies.id, t.id))
