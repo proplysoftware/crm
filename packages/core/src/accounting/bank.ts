@@ -5,6 +5,7 @@ import {
   Database,
   eq,
   and,
+  bankAccounts,
   bankPayments,
   bankReconciliations,
   paymentAllocations,
@@ -17,6 +18,7 @@ import {
   billingAccounts,
   sql,
 } from "@proply/db"
+import { addLondonDays, londonDayStart } from "../appraisal/domain/dates"
 import { now } from "../platform"
 import { outstandingRent } from "./invoices"
 import { bankId, total } from "./ledger"
@@ -139,6 +141,28 @@ export const reconcileStatement = (actor: StaffActor, input: typeof Reconcile.Ty
           .update(bankPayments)
           .set({ reconciliationId, reconciledAt })
           .where(inArray(bankPayments.id, [...paymentIds]))
+          .pipe(Effect.orDie)
+      const pending = yield* db.query.bankPayments
+        .findFirst({
+          where: {
+            bankAccountId,
+            reconciliationId: { isNull: true },
+            paymentDate: { lte: statementDate },
+          },
+        })
+        .pipe(Effect.orDie)
+      if (!pending)
+        yield* db
+          .update(bankAccounts)
+          .set({
+            latestFeedAt: new Date(
+              Math.min(
+                reconciledAt.getTime(),
+                londonDayStart(addLondonDays(statementDate, 1)).getTime() - 1,
+              ),
+            ),
+          })
+          .where(eq(bankAccounts.id, bankAccountId))
           .pipe(Effect.orDie)
       yield* emit(ctx, "ledger", reconciliationId, "accounts.bank.reconciled", statementDate)
       return reconciliationId
