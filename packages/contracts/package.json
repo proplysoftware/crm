@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./accounting": "./src/accounting/index.ts",
+    "./viewing": "./src/viewing/index.ts",
     ".": "./src/index.ts",
     "./compliance": "./src/compliance/index.ts",
     "./events": "./src/events.ts",
