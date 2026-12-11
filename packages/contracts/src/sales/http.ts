@@ -75,9 +75,17 @@ export const decodeSalesHttp = (
   body: unknown,
   key?: string,
   version?: string,
-) =>
-  Schema.decodeUnknownEffect(SalesRequest, { onExcessProperty: "error" })({
-    command: { ...httpFields(tag, body), ...params, _tag: tag },
+) => {
+  const operation =
+    tag === "updateMilestones" &&
+    body !== null &&
+    typeof body === "object" &&
+    "contractsExchangedAt" in body
+      ? "exchangeContracts"
+      : tag
+  return Schema.decodeUnknownEffect(SalesRequest, { onExcessProperty: "error" })({
+    command: { ...httpFields(operation, body), ...params, _tag: operation },
     ...(key ? { idempotencyKey: key } : {}),
     ...(version ? { expectedVersion: Number(version.replaceAll('"', "")) } : {}),
   })
+}

@@ -4,7 +4,7 @@ import { PDFDocument, PDFRawStream } from "pdf-lib"
 import { inflateSync } from "node:zlib"
 import { dispatchSalesDelivery } from "./delivery"
 import { OutboundMessaging, type OutboundEmail } from "../integrations/messaging"
-import { Database, tenancies, parties } from "@proply/db"
+import { Database, tenancies, parties, instructions, listings, complianceHolds } from "@proply/db"
 import { SalesError, type SalesCommand, type ChainDetails } from "@proply/contracts/sales"
 import { ScenarioServices } from "../appraisal/services/test-scenarios"
 import { hasDatabase } from "../appraisal/services/test-fixtures"
@@ -21,7 +21,7 @@ import {
   salesReports,
 } from "./index"
 import { reconcileStatement, reverseJournal } from "../accounting"
-import { Transaction } from "../platform"
+import { Tasks, Transaction } from "../platform"
 import { instructionRecordSigned } from "../appraisal/services/instructions"
 import { listingGet, listingUpdateMaterialInfo } from "../appraisal/services/listings"
 import { Forbidden, PreconditionFailed, Pence } from "@proply/contracts/appraisal"
@@ -809,6 +809,87 @@ describe.skipIf(!hasDatabase)("sales on PostgreSQL", () => {
             }),
           ),
         ),
+    )
+    it.effect("shows sales follow-ups only in authorised branch queues", () =>
+      scenario((s) =>
+        Effect.gen(function* () {
+          const { id: offerId } = yield* create(s)
+          const title = "Check the written relay"
+          yield* run(s, { _tag: "createTask", offerId, title, dueDate: "2026-12-16" })
+          const tasks = yield* Tasks
+          for (const queue of ["all_open", "follow_ups"] as const) {
+            const query = {
+              organisationId: s.organisationId,
+              queue,
+              assigneeUserId: s.actor.userId,
+            }
+            const found = yield* tasks.listQueue({ ...query, branchIds: [s.branchId] })
+            assert.isTrue(
+              found.some(({ task }) => task.kind === "sales_follow_up" && task.title === title),
+            )
+            const hidden = yield* tasks.listQueue({ ...query, branchIds: [] })
+            assert.isFalse(hidden.some(({ task }) => task.title === title))
+          }
+        }),
+      ),
+    )
+    it.effect("requires a decision on a sibling letting and preserves an active hold", () =>
+      scenario((s) =>
+        Effect.gen(function* () {
+          const db = yield* Database
+          const id = "let_" + s.organisationId
+          const instructionId = "let_ins_" + s.organisationId
+          yield* db.insert(instructions).values({
+            id: instructionId,
+            organisationId: s.organisationId,
+            branchId: s.branchId,
+            brandId: s.brandId,
+            propertyId: s.input.propertyId,
+            reference: "L-01",
+            kind: "lettings",
+            ownerPartyIds: [s.vendorId],
+            terms: {},
+            status: "active",
+          })
+          yield* db.insert(listings).values({
+            id,
+            organisationId: s.organisationId,
+            propertyId: s.input.propertyId,
+            instructionId,
+            kind: "letting",
+            status: "available",
+            onMarket: true,
+            materialInfo: {},
+          })
+          const { id: offerId } = yield* create(s)
+          yield* qualify(s, offerId)
+          yield* reject(run(s, { _tag: "acceptOffer", offerId }), "LETTING_DECISION_REQUIRED")
+          yield* db.insert(complianceHolds).values({
+            id,
+            organisationId: s.organisationId,
+            instructionId,
+            reportedByUserId: s.actor.userId,
+            reportText: "Check instruction",
+          })
+          const accept = run(
+            s,
+            { _tag: "acceptOffer", offerId, siblingLettingAction: "suspend" },
+            "dual",
+          )
+          const denied = yield* Effect.flip(accept)
+          assert.instanceOf(denied, PreconditionFailed)
+          assert.strictEqual(
+            (yield* db.query.listings.findFirst({ where: { id } }))?.status,
+            "available",
+          )
+          yield* db.$client`update compliance_holds set status='released' where id=${id}`
+          yield* accept
+          assert.strictEqual(
+            (yield* db.query.listings.findFirst({ where: { id } }))?.status,
+            "suspended",
+          )
+        }),
+      ),
     )
     it.effect("direct intake, revision, branch-scoped pages, conflict and atomic acceptance", () =>
       scenario((s) =>

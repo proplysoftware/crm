@@ -1,4 +1,5 @@
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
+import { decodeSalesHttp } from "@proply/contracts/sales/http"
 import { describe, it, expect } from "vitest"
 import { SaleDate, SalesRequest, type ChainMember, type SaleFee } from "@proply/contracts/sales"
 import {
@@ -35,6 +36,26 @@ const fee: SaleFee = {
   vatRateBps: 2000,
 }
 describe("sales contracts", () => {
+  it("routes an exchange patch through the dedicated command and rejects forced state", async () => {
+    const params = { saleId: "sale" }
+    const dates = { contractsExchangedAt: "2026-04-21", targetCompletionDate: "2026-04-22" }
+    const request = await Effect.runPromise(
+      decodeSalesHttp("updateMilestones", params, dates, "payment", "3"),
+    )
+    expect(request).toEqual({
+      command: { _tag: "exchangeContracts", ...params, ...dates },
+      expectedVersion: 3,
+      idempotencyKey: "payment",
+    })
+    await Effect.runPromise(
+      Effect.flip(decodeSalesHttp("updateMilestones", params, { status: "completed" })),
+    )
+    await Effect.runPromise(
+      Effect.flip(
+        decodeSalesHttp("updateMilestones", params, { ...dates, completedAt: "2026-04-22" }),
+      ),
+    )
+  })
   it("checks the calendar without rollover", () => {
     for (const d of ["2025-02-29", "2026-02-31", "2026-13-01", "26/10/26", "2027-1-5"])
       expect(Schema.is(SaleDate)(d)).toBe(false)

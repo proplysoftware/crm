@@ -7,9 +7,22 @@ import {
   type SalesOffer,
   type Solicitors,
 } from "@proply/contracts/sales"
-import { Database, propertySales, saleChainMembers, solicitorContacts } from "@proply/db"
+import {
+  Database,
+  propertySales,
+  saleChainMembers,
+  solicitorContacts,
+  eq,
+  and,
+  instructions,
+  listings,
+} from "@proply/db"
 import { Audit, Ids, Outbox, requireBranchAccess } from "../platform"
-import { writeListingState } from "../appraisal/services/instruction-state"
+import {
+  writeListingState,
+  requireNoHold,
+  requireOpenInstruction,
+} from "../appraisal/services/instruction-state"
 import { verificationRecordManual, verificationResolve } from "../appraisal/services/verifications"
 import { addLondonDays } from "../appraisal/domain/dates"
 import {
@@ -472,20 +485,37 @@ export const accept = Effect.fn("Sales.accept")(function* (
         412,
       )
     if (c.siblingLettingAction !== "keep") {
-      const sibling = yield* db.query.instructions
-        .findFirst({
-          where: { organisationId: ctx.scope.organisationId, id: ctx.sibling.instructionId },
-        })
+      const [pair] = yield* db
+        .select({ instruction: instructions, listing: listings })
+        .from(listings)
+        .innerJoin(instructions, eq(instructions.id, listings.instructionId))
+        .where(
+          and(
+            eq(listings.id, ctx.sibling.id),
+            eq(listings.organisationId, ctx.scope.organisationId),
+            eq(listings.kind, "letting"),
+            eq(listings.status, ctx.sibling.status),
+            eq(listings.propertyId, ctx.property.id),
+            eq(instructions.organisationId, ctx.scope.organisationId),
+            eq(instructions.propertyId, ctx.property.id),
+            eq(instructions.kind, "lettings"),
+            eq(instructions.id, ctx.sibling.instructionId),
+          ),
+        )
+        .for("update")
         .pipe(Effect.orDie)
-      if (!sibling) return yield* invalid("The letting instruction is missing.")
+      if (!pair) return yield* invalid("The letting instruction has changed. Reload the case.")
+      const sibling = pair.instruction
       yield* requireBranchAccess(ctx.actor, sibling.branchId)
+      yield* requireOpenInstruction(sibling)
+      yield* requireNoHold(sibling)
       yield* writeListingState(
-        ctx.sibling,
+        pair.listing,
         {
           status: c.siblingLettingAction === "suspend" ? "suspended" : "withdrawn",
           onMarket: false,
-          marketFrom: ctx.sibling.marketFrom,
-          marketTo: ctx.sibling.marketTo,
+          marketFrom: pair.listing.marketFrom,
+          marketTo: pair.listing.marketTo,
         },
         ctx.actor.userId,
         sibling.branchId,
