@@ -515,7 +515,7 @@ const rentAdjustment = Effect.fn(function* (ctx: Context, change: RentChange) {
             ctx,
             {
               ...location,
-              kind: "tenant_invoice",
+              kind: "rent_demand",
               linkedId: bill.id,
               description,
               dueDate: bill.dueDate,
@@ -527,9 +527,25 @@ const rentAdjustment = Effect.fn(function* (ctx: Context, change: RentChange) {
           entry = (yield* invoice(ctx, additional)).journalEntryId
         } else {
           const creditAmount = -diff
-          const reduction = creditAmount > bill.balancePence ? bill.balancePence : creditAmount
-          const extra = creditAmount - reduction
-          if (reduction) yield* setBalance(bill, bill.balancePence - reduction)
+          const supplements = yield* db.query.lettingInvoices
+            .findMany({
+              where: {
+                ...scope(ctx),
+                linkedId: bill.id,
+                kind: "rent_demand",
+                status: { ne: "cancelled" },
+              },
+              orderBy: { createdAt: "desc" },
+            })
+            .pipe(Effect.orDie)
+          let extra = creditAmount
+          for (const candidate of [...supplements, bill]) {
+            if (!extra) break
+            const portion = extra < candidate.balancePence ? extra : candidate.balancePence
+            if (portion) yield* setBalance(candidate, candidate.balancePence - portion)
+            extra -= portion
+          }
+          const reduction = creditAmount - extra
           entry = yield* post(ctx, {
             ...location,
             entryDate: yield* today,

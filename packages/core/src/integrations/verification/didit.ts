@@ -218,6 +218,7 @@ export const verifyDiditWebhook = (
         provider: "didit",
         providerReference: envelope.session_id,
         verificationId: envelope.vendor_data ?? null,
+        attempt: null,
         final: sessionStateOf(envelope.status) !== "open",
       }),
   })

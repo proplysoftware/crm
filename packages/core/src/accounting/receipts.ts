@@ -7,6 +7,9 @@ import {
   Database,
   bankPayments,
   paymentAllocations,
+  esignEnvelopes,
+  documents,
+  isNotNull,
   lettingInvoices,
   sql,
   statementItems,
@@ -197,6 +200,32 @@ export const record = Effect.fn("Accounts.record")(function* (ctx: Context, inpu
   const t = yield* tenancy(ctx, input.tenancyId)
   const { kind, paymentDate, amountPence, reference } = input
   if (paymentDate > (yield* today)) return yield* fail("Only cleared payments can be recorded.")
+  if (kind === "rent_receipt" && t.status === "open" && t.applicationId) {
+    const db = yield* Database
+    const agreement = yield* db
+      .select({ id: esignEnvelopes.id })
+      .from(esignEnvelopes)
+      .innerJoin(documents, eq(documents.id, esignEnvelopes.documentId))
+      .where(
+        and(
+          eq(documents.linkedEntityId, t.id),
+          eq(documents.category, "tenancy_agreement_ast"),
+          eq(documents.organisationId, ctx.organisationId),
+          eq(documents.branchId, ctx.branchId),
+          eq(esignEnvelopes.status, "completed"),
+          isNotNull(esignEnvelopes.signedKey),
+          isNotNull(esignEnvelopes.auditKey),
+        ),
+      )
+      .limit(1)
+      .pipe(Effect.orDie)
+    if (!agreement.length)
+      return yield* fail(
+        "Complete the tenancy agreement before receiving rent.",
+        "AGREEMENT_REQUIRED",
+        412,
+      )
+  }
   const deposit = kind === "deposit_receipt"
   const landlord = kind === "landlord_receipt"
   const paymentId = id()
