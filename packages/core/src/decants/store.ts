@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 import { Effect, Schema } from "effect"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import {
+  LinkKind,
   DecantAbatement,
   DecantCase,
   DecantError,
@@ -14,6 +15,8 @@ import {
   and,
   Database,
   decantCases,
+  documents,
+  esignEnvelopes,
   decantChanges,
   decantHandoffs,
   desc,
@@ -30,7 +33,7 @@ import {
 } from "@proply/db"
 import { Audit, decodeStored, Ids, now, Outbox, Tasks, Transaction } from "../platform"
 import { queueMessages } from "../appraisal/services/messages"
-import { canAccess, choices, fail, limits, terminal } from "./rules"
+import { activeLink, senior, canAccess, choices, fail, limits, terminal } from "./rules"
 
 export const atomic = <A, E, R>(program: Effect.Effect<A, E, R>) =>
   Effect.flatMap(Effect.service(Transaction), (tx) => tx.run(program))
@@ -175,8 +178,44 @@ export const getCase = Effect.fn("Decants.get")(function* (actor: StaffActor, id
       orderBy: { version: "desc" },
     })
     .pipe(Effect.orDie)
+  const files = yield* db
+    .select({
+      id: documents.id,
+      title: documents.title,
+      category: documents.category,
+      createdAt: documents.createdAt,
+      envelopeId: esignEnvelopes.id,
+      status: esignEnvelopes.status,
+    })
+    .from(documents)
+    .leftJoin(
+      esignEnvelopes,
+      and(
+        eq(esignEnvelopes.documentId, documents.id),
+        eq(esignEnvelopes.organisationId, actor.organisationId),
+        eq(esignEnvelopes.branchId, item.branchId),
+      ),
+    )
+    .where(
+      and(
+        eq(documents.linkedEntityId, id),
+        eq(documents.branchId, item.branchId),
+        eq(documents.organisationId, actor.organisationId),
+        inArray(documents.category, [
+          "decant_receipt",
+          "decant_evidence",
+          "decant_agreement",
+          "mutual_surrender",
+          "loss_adjuster_pack",
+        ]),
+      ),
+    )
+    .orderBy(desc(documents.createdAt))
+    .pipe(Effect.orDie)
   return {
     item,
+    links: senior(actor) ? LinkKind.literals.filter((kind) => activeLink(item, kind)) : [],
+    files: files.map((file) => ({ ...file, createdAt: file.createdAt.toISOString() })),
     allowed: choices(item, actor.role),
     history: rows.map((r) => ({
       version: r.version,

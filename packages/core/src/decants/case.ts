@@ -30,7 +30,6 @@ import {
   later,
   limits,
   nextWeekday,
-  rentCredit,
   requiresWatch,
   schedule,
   selfArranged,
@@ -139,21 +138,19 @@ function activate(item: Draft, from: string, percentBps: number) {
   }
   item.arrearsHeld = true
 }
-function endStay(item: Draft, at: Date, book: ReturnType<typeof journal>, permanent: boolean) {
+function endStay(item: Draft, at: Date, permanent: boolean) {
   const today = londonDate(at)
   const until = permanent ? null : later(at, timing.postReturnArrearsGraceMs)
   if (item.abatement && !item.abatement.endDate) {
-    const { startDate, percentBps } = item.abatement
+    const { startDate } = item.abatement
     if (today < startDate) throw fail("INVALID_INPUT", "Displacement has not started.")
     item.abatement = { ...item.abatement, endDate: today, resumeAfter: until, permanent }
-    item.creditPence = rentCredit(item.tenancy, startDate, today, percentBps)
-    book.credit(item.creditPence)
   }
   item.placements = item.placements.map((p) =>
     p.status === "ended" ? p : { ...p, status: "ended" },
   )
   item.extension = null
-  item.arrearsHeld = !permanent
+  item.arrearsHeld = true
   finish(item, "inspection", "extension", "escalation", "remedial", "placement", "transfer")
   if (until) schedule(item, "grace", "Review arrears before resuming contact", until)
 }
@@ -581,15 +578,14 @@ export function changeCase(before: DecantCase, action: Action, at: Date) {
       item.signOff = Schema.decodeUnknownSync(SignOff)(action)
       if (
         item.vacate &&
-        ["electric", "gas", "water"].some((m) => {
-          const k = m as "gas" | "electric" | "water"
+        (["electric", "gas", "water"] as const).some((k) => {
           return (action[k] ?? 0) > (item.vacate?.[k] ?? 0)
         })
       )
         schedule(item, "utilities", "Reimburse works-period utility usage", stamp)
       item.returnDate = today
       item.returnedAt = stamp
-      endStay(item, at, book, false)
+      endStay(item, at, false)
       item.status = "ReturnedToProperty"
       topics.push("decant.habitability_signoff.recorded")
       break
@@ -617,9 +613,9 @@ export function changeCase(before: DecantCase, action: Action, at: Date) {
       if (item.checkoutDate && today > item.checkoutDate)
         throw fail("GAP_NIGHTS", "Resolve the gap in temporary accommodation.")
       item.replacementTenancyId = action.replacementTenancyId
-      endStay(item, at, book, true)
+      endStay(item, at, true)
       item.status = "SurrenderAndNewTenancy"
-      topics.push("tenancy.terminated")
+      topics.push("decant.permanent_rehousing.completed")
       break
     }
     case "logExpense": {
@@ -655,6 +651,11 @@ export function changeCase(before: DecantCase, action: Action, at: Date) {
       }
       if (action._tag === "reimburse" && !expense.tenantReimbursement)
         throw fail("INVALID_INPUT", "Select a tenant reimbursement.")
+      if (action._tag === "reimburse") {
+        if (item.expenses.some((e) => e.paymentRef === action.paymentRef))
+          throw fail("IDEMPOTENCY_CONFLICT", "This payment reference is already in use.")
+        book.reimburse(expense)
+      }
       item.expenses = item.expenses.map((e) =>
         e.id !== expense.id
           ? e

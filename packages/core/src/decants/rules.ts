@@ -1,9 +1,9 @@
+import type { LinkKind } from "@proply/contracts/decants"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import {
   DecantError,
   type ActionName,
   type DecantCase,
-  type DecantTenancy,
   type Due,
   type Intake,
   type Offer,
@@ -25,20 +25,21 @@ export const nextWeekday = (at: Date) => {
   return londonDayStart(addLondonDays(date, 1)).toISOString()
 }
 export const rentCredit = (
-  tenancy: Pick<DecantTenancy, "rentPence" | "rentFrequency" | "rentFrequencyCount">,
+  bill: { totalPence: bigint; periodStartDate: string; periodEndDate: string },
   from: string,
   until: string,
   bps: number,
 ) => {
-  const period = tenancy.rentFrequency === "weekly" ? 7n : 365n
-  const annual = tenancy.rentFrequency === "weekly" ? 1n : 12n
-  const duration = BigInt(Math.max(0, days(from, until)))
+  const next = addLondonDays(bill.periodEndDate, 1)
+  const start = from > bill.periodStartDate ? from : bill.periodStartDate
+  const end = until < next ? until : next
+  const periodDays = days(bill.periodStartDate, next)
+  if (periodDays <= 0) throw fail("LEDGER_BLOCKED", "Invalid rent period.")
   return (
-    (tenancy.rentPence * annual * duration * BigInt(bps)) /
-    (period * BigInt(tenancy.rentFrequencyCount) * BigInt(limits.fullRentAbatementBps))
+    (bill.totalPence * BigInt(Math.max(0, days(start, end))) * BigInt(bps)) /
+    (BigInt(periodDays) * BigInt(limits.fullRentAbatementBps))
   )
 }
-
 type Plan = NonNullable<DecantCase["request"]>
 export const selfArranged = (item: DecantCase) =>
   item.request?.rentTreatmentModel === "model_a_full_abatement"
@@ -141,6 +142,8 @@ export const managerActions = new Set<ActionName>([
   "authoriseEmergencyOverride",
   "recordMandate",
   "ratify",
+  "confirmPlacement",
+  "confirmTransfer",
   "decideExtension",
   "transferAccommodation",
   "escalateToPermanent",
@@ -264,4 +267,25 @@ export function summarise(item: Draft) {
   item.nextDue = item.tasks.toSorted((a, b) => a.dueAt.localeCompare(b.dueAt))[0] ?? null
   item.checkoutDate = currentPlacement(item)?.checkoutDate ?? null
   return item
+}
+
+export const pendingOffer = (item: DecantCase) =>
+  item.offers.findLast((o) => o.status === "pending")
+export const activeLink = (item: DecantCase, kind: LinkKind) => {
+  if (terminal(item)) return false
+  switch (kind) {
+    case "authorisation":
+      return item.status === "AwaitingAuthorisation"
+    case "extension":
+      return !!item.extension
+    case "offer":
+      return item.status === "SourcingAccommodation" && !!pendingOffer(item)
+    case "consent":
+      return (
+        item.status === "SourcingAccommodation" &&
+        emergency(item) &&
+        !item.agreementRef &&
+        !item.interimConsent
+      )
+  }
 }

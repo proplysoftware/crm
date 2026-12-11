@@ -5,19 +5,23 @@ import { rentCredit, checkPlan } from "./rules"
 
 describe("decant calculations", () => {
   it("uses the entire four-week interval without rounding to weekly rent", () => {
-    const tenancy = { rentPence: 100001n, rentFrequency: "weekly" as const, rentFrequencyCount: 4 }
+    const tenancy = {
+      totalPence: 100001n,
+      periodStartDate: "2026-03-15",
+      periodEndDate: "2026-04-11",
+    }
     expect(rentCredit(tenancy, "2026-03-15", "2026-04-12", 10000)).toBe(100001n)
     expect(rentCredit(tenancy, "2026-03-15", "2026-04-12", 2500)).toBe(25000n)
   })
   it("prorates monthly rent exactly once", () => {
     expect(
       rentCredit(
-        { rentFrequency: "monthly", rentPence: 150000n, rentFrequencyCount: 1 },
+        { totalPence: 150000n, periodStartDate: "2026-01-01", periodEndDate: "2026-01-31" },
         "2026-01-01",
         "2026-01-15",
         10000,
       ),
-    ).toBe(69041n)
+    ).toBe(67741n)
   })
   it("rejects rolled dates, fractions and unsafe JSON numbers", () => {
     expect(Schema.is(Day)("2027-02-29")).toBe(false)

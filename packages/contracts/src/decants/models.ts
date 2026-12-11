@@ -178,16 +178,27 @@ export const Timeline = S.Struct({
   by: Ref,
   detail: opt(Text),
 })
+export const LinkKind = S.Literals(["authorisation", "extension", "consent", "offer"])
+export type LinkKind = typeof LinkKind.Type
 export const Detail = S.Struct({
   item: DecantCase,
   allowed: S.Array(ActionName),
   history: S.Array(Timeline),
+  links: S.Array(LinkKind),
+  files: S.Array(
+    S.Struct({
+      id: Ref,
+      title: Text,
+      category: Ref,
+      createdAt: Instant,
+      envelopeId: opt(Ref),
+      status: opt(Ref),
+    }),
+  ),
 })
 export type Detail = typeof Detail.Type
 export const Receipt = S.Struct({ id: Ref, version: S.Int })
 export const CasePage = S.Struct({ items: S.Array(Summary), nextCursor: opt(Ref) })
-export const LinkKind = S.Literals(["authorisation", "extension", "consent", "offer"])
-export type LinkKind = typeof LinkKind.Type
 export const LinkRequest = S.Struct({ id: Ref, expectedVersion: S.Int, kind: LinkKind })
 export type LinkRequest = typeof LinkRequest.Type
 export const PublicView = S.Struct({
@@ -211,6 +222,7 @@ export const ResidentView = S.Struct({
   status: DecantStatus,
   version: S.Int,
   agreementSigned: S.Boolean,
+  canClaim: S.Boolean,
   unit: opt(Text),
   checkInDate: opt(Day),
   checkoutDate: opt(Day),
@@ -254,3 +266,20 @@ export class DecantError extends S.TaggedError<DecantError>()("DecantError", {
   ]),
   message: S.String,
 }) {}
+
+export const attachmentLimit = 8 * 1024 * 1024
+export const Attachment = S.Struct({
+  id: Ref,
+  name: Ref,
+  mediaType: S.Literals(["application/pdf", "image/png", "image/jpeg"]),
+  base64: S.NonEmptyString.check(
+    S.isMaxLength(4 * Math.ceil(attachmentLimit / 3)),
+    S.isPattern(/^[A-Za-z0-9+/]+={0,2}$/),
+  ),
+})
+export type Attachment = typeof Attachment.Type
+export const CaseDocument = S.Struct({
+  id: Ref,
+  category: S.Literals(["decant_agreement", "mutual_surrender", "loss_adjuster_pack"]),
+})
+export type CaseDocument = typeof CaseDocument.Type
