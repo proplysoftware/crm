@@ -1,4 +1,4 @@
-import { Effect, Layer, Schema } from "effect"
+import { Effect, Schema } from "effect"
 import { HttpMiddleware, HttpRouter, HttpServerResponse, type HttpServerRequest } from "effect/http"
 import {
   DatePreview,
@@ -161,7 +161,7 @@ const reviews = "/api/v1/rent-increases"
 const tenancy = "/api/v1/tenancies/:tenancyId/rent-increases"
 const portal = "/public/v1/rent-increases/:token"
 type ReviewServices = Exclude<Effect.Services<ReturnType<typeof handler>>, HttpRouter.Provided>
-const routes = HttpRouter.use((router) =>
+export const RentIncreaseRoutes = HttpRouter.use((router) =>
   Effect.gen(function* () {
     const services = yield* Effect.context<ReviewServices>()
     const serve = (route: Parameters<typeof handler>[1]) => (req: Request) =>
@@ -181,10 +181,4 @@ const routes = HttpRouter.use((router) =>
       HttpMiddleware.withLoggerDisabled(serve("accept")(req)),
     )
   }),
-)
-export const RentIncreaseRoutes = Layer.merge(
-  routes,
-  Layer.succeed(HttpMiddleware.TracerDisabledWhen)((req) =>
-    req.url.startsWith("/public/v1/rent-increases/"),
-  ),
 )

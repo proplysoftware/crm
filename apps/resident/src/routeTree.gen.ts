@@ -10,13 +10,20 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DocTokenRouteImport } from './routes/doc.$token'
 import { Route as PackTokenRouteImport } from './routes/pack.$token'
 import { Route as ProposalTokenRouteImport } from './routes/proposal.$token'
 import { Route as RentIncreasesTokenRouteImport } from './routes/rent-increases.$token'
+import { Route as SignTokenRouteImport } from './routes/sign.$token'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocTokenRoute = DocTokenRouteImport.update({
+  id: '/doc/$token',
+  path: '/doc/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PackTokenRoute = PackTokenRouteImport.update({
@@ -34,45 +41,71 @@ const RentIncreasesTokenRoute = RentIncreasesTokenRouteImport.update({
   path: '/rent-increases/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignTokenRoute = SignTokenRouteImport.update({
+  id: '/sign/$token',
+  path: '/sign/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/doc/$token': typeof DocTokenRoute
   '/pack/$token': typeof PackTokenRoute
   '/proposal/$token': typeof ProposalTokenRoute
   '/rent-increases/$token': typeof RentIncreasesTokenRoute
+  '/sign/$token': typeof SignTokenRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/doc/$token': typeof DocTokenRoute
   '/pack/$token': typeof PackTokenRoute
   '/proposal/$token': typeof ProposalTokenRoute
   '/rent-increases/$token': typeof RentIncreasesTokenRoute
+  '/sign/$token': typeof SignTokenRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/doc/$token': typeof DocTokenRoute
   '/pack/$token': typeof PackTokenRoute
   '/proposal/$token': typeof ProposalTokenRoute
   '/rent-increases/$token': typeof RentIncreasesTokenRoute
+  '/sign/$token': typeof SignTokenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/pack/$token' | '/proposal/$token' | '/rent-increases/$token'
-  fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/pack/$token' | '/proposal/$token' | '/rent-increases/$token'
-  id:
-    | '__root__'
     | '/'
+    | '/doc/$token'
     | '/pack/$token'
     | '/proposal/$token'
     | '/rent-increases/$token'
+    | '/sign/$token'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/doc/$token'
+    | '/pack/$token'
+    | '/proposal/$token'
+    | '/rent-increases/$token'
+    | '/sign/$token'
+  id:
+    | '__root__'
+    | '/'
+    | '/doc/$token'
+    | '/pack/$token'
+    | '/proposal/$token'
+    | '/rent-increases/$token'
+    | '/sign/$token'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DocTokenRoute: typeof DocTokenRoute
   PackTokenRoute: typeof PackTokenRoute
   ProposalTokenRoute: typeof ProposalTokenRoute
   RentIncreasesTokenRoute: typeof RentIncreasesTokenRoute
+  SignTokenRoute: typeof SignTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -82,6 +115,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/doc/$token': {
+      id: '/doc/$token'
+      path: '/doc/$token'
+      fullPath: '/doc/$token'
+      preLoaderRoute: typeof DocTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pack/$token': {
@@ -105,14 +145,23 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RentIncreasesTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sign/$token': {
+      id: '/sign/$token'
+      path: '/sign/$token'
+      fullPath: '/sign/$token'
+      preLoaderRoute: typeof SignTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DocTokenRoute: DocTokenRoute,
   PackTokenRoute: PackTokenRoute,
   ProposalTokenRoute: ProposalTokenRoute,
   RentIncreasesTokenRoute: RentIncreasesTokenRoute,
+  SignTokenRoute: SignTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

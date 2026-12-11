@@ -458,3 +458,39 @@ export const rentAbatements = pgTable(
     ),
   ],
 )
+
+export const invoiceLinks = pgTable(
+  "accounting_invoice_links",
+  {
+    id: id(),
+    ...scope(),
+    invoiceId: text("invoice_id")
+      .notNull()
+      .references(() => lettingInvoices.id),
+    tokenHash: text("token_hash").notNull().unique(),
+    storageKey: text("storage_key").notNull(),
+    sha256: text("sha256").notNull(),
+    createdAt: created(),
+    expiresAt: at("expires_at").notNull(),
+    revokedAt: at("revoked_at"),
+  },
+  (t) => [index().on(t.invoiceId)],
+)
+export const demandPricing = pgTable(
+  "accounting_demand_pricing",
+  {
+    invoiceId: text("invoice_id")
+      .primaryKey()
+      .references(() => lettingInvoices.id),
+    revisionId: text("revision_id").notNull(),
+    effectivePence: pence("effective_pence"),
+    feePence: pence("fee_pence"),
+    vatPence: pence("vat_pence"),
+  },
+  (t) => [
+    check(
+      "demand_pricing_nonnegative",
+      sql`${t.effectivePence}>=0 and ${t.feePence}>=0 and ${t.vatPence}>=0`,
+    ),
+  ],
+)

@@ -23,3 +23,8 @@ export const trustedOrigins: Effect.Effect<ReadonlyArray<string>> = Config.Strin
   ),
   Effect.orElseSucceed(() => []),
 )
+
+export const privatePath = (path: string) =>
+  path.startsWith("/public/v1/sign/") ||
+  path.startsWith("/public/v1/doc/") ||
+  path.startsWith("/public/v1/rent-increases/")

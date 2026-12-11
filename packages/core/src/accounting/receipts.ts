@@ -1,5 +1,12 @@
 import { Effect } from "effect"
-import { Allocate, Receipt, Refund, Reverse, type Split } from "@proply/contracts/accounting"
+import {
+  Allocate,
+  PostedReceipt,
+  type Receipt,
+  Refund,
+  Reverse,
+  type Split,
+} from "@proply/contracts/accounting"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import {
   and,
@@ -62,7 +69,7 @@ export const payment = Effect.fn(function* (ctx: Scope, paymentId: string, forRe
   if (
     !row ||
     !["rent_receipt", "deposit_receipt", "landlord_receipt"].includes(row.kind) ||
-    !row.tenancyId
+    (!row.tenancyId && !(forReversal && row.kind === "landlord_receipt" && row.propertyId))
   )
     return yield* missing("Receipt")
   if (
@@ -119,6 +126,7 @@ export const allocate = Effect.fn("Accounts.allocate")(function* (
 ) {
   const db = yield* Database
   const row = yield* payment(ctx, paymentId)
+  if (!row.tenancyId) return yield* missing("Tenancy")
   const t = yield* tenancy(ctx, row.tenancyId)
   const deposit = row.kind === "deposit_receipt"
   if (row.kind === "landlord_receipt")
@@ -282,8 +290,38 @@ export const record = Effect.fn("Accounts.record")(function* (ctx: Context, inpu
   yield* emit(ctx, "ledger", paymentId, "accounts.receipt.recorded")
   return paymentId
 })
-export const recordReceipt = (actor: StaffActor, input: Receipt) =>
-  financial(actor, Receipt, input, "receive", (ctx) => record(ctx, input))
+export const recordReceipt = (actor: StaffActor, input: typeof PostedReceipt.Type) =>
+  financial(actor, PostedReceipt, input, "receive", (ctx) =>
+    Effect.gen(function* () {
+      if (input.tenancyId !== null) return yield* record(ctx, input)
+      if (input.paymentDate > (yield* today))
+        return yield* fail("Only cleared payments can be recorded.")
+      const paymentId = id()
+      const location = { propertyId: input.propertyId, tenancyId: null }
+      yield* post(ctx, {
+        ...location,
+        paymentId,
+        sourceId: paymentId,
+        sourceType: input.kind,
+        entryDate: input.paymentDate,
+        description: input.reference,
+        lines: [
+          cash("client_account", input.amountPence),
+          credit("landlord_payable", input.amountPence),
+        ],
+      })
+      yield* item(ctx, {
+        ...location,
+        id: paymentId,
+        kind: "landlord_receipt",
+        amountPence: input.amountPence,
+        vatPence: 0n,
+        date: input.paymentDate,
+      })
+      yield* emit(ctx, "ledger", paymentId, "accounts.receipt.recorded")
+      return paymentId
+    }),
+  )
 export const allocatePayment = (actor: StaffActor, input: typeof Allocate.Type) =>
   financial(actor, Allocate, input, "allocate", (ctx) =>
     allocate(ctx, input.paymentId, input.allocations),
@@ -375,7 +413,7 @@ export const refund = (actor: StaffActor, input: typeof Refund.Type) =>
       if (!manager(actor)) return yield* denied()
       const db = yield* Database
       const row = yield* payment(ctx, input.paymentId)
-      if (row.unallocatedPence < input.amountPence)
+      if (!row.tenancyId || row.unallocatedPence < input.amountPence)
         return yield* fail("Refund exceeds remaining credit.")
       const deposit = row.kind === "deposit_receipt"
       const location = { tenancyId: row.tenancyId, propertyId: row.propertyId }
