@@ -1,3 +1,4 @@
+import type { RentChange as AccountingRentChange } from "@proply/contracts/accounting"
 import { Context, Effect } from "effect"
 
 import type { StaffActor } from "@proply/contracts/appraisal"
@@ -128,7 +129,7 @@ export const buildChange = (
           },
   }
 }
-export const accountingChange = (change: RentChange) => {
+export const accountingChange = (change: RentChange): AccountingRentChange | null => {
   const b = change.billing
   if (!b) return null
   return {
@@ -149,7 +150,7 @@ export const accountingChange = (change: RentChange) => {
     reverses: change.reverses,
   }
 }
-export type BillingInput = NonNullable<ReturnType<typeof accountingChange>>
+export type BillingInput = AccountingRentChange
 interface Acknowledgement {
   readonly revisionId: string
 }
