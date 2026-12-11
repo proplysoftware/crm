@@ -19,9 +19,29 @@ const text = S.String.check(S.isMaxLength(VIEWING_LIMITS.feedbackChars))
 const reason = text.check(S.isPattern(/\S/u))
 const count = S.Int.check(S.isGreaterThan(0))
 const amount = S.Int.check(S.isGreaterThanOrEqualTo(0))
-const tags = S.Array(S.NonEmptyString.check(S.isMaxLength(VIEWING_LIMITS.tagChars))).check(
-  S.isMaxLength(VIEWING_LIMITS.tags),
-)
+export const feedbackTags = [
+  "price_too_high",
+  "value_for_money",
+  "needs_modernisation",
+  "condition",
+  "room_sizes",
+  "layout",
+  "natural_light",
+  "outdoor_space",
+  "garden_size",
+  "parking",
+  "lease_length",
+  "service_charge",
+  "location",
+  "location_noise",
+  "transport",
+  "schools",
+  "availability",
+  "storage",
+  "energy_efficiency",
+  "size",
+] as const
+const tags = S.Array(S.Literals(feedbackTags)).check(S.isMaxLength(VIEWING_LIMITS.tags))
 const instant = S.String
 export const ViewingStatus = S.Literals([
   "provisional",
@@ -207,6 +227,14 @@ const ratings = {
 }
 const comments = { ...ratings, applicantComments: opt(text) }
 export const ApplicantFeedback = S.Struct(comments)
+export type ApplicantFeedback = typeof ApplicantFeedback.Type
+export const feedbackOptions = {
+  overallRating: OverallRating.literals,
+  pricePerception: PricePerception.literals,
+  conditionRating: ConditionRating.literals,
+  tags: feedbackTags,
+  limit: VIEWING_LIMITS.feedbackChars,
+}
 export const StaffViewingFeedback = S.Struct({
   ...comments,
   internalNotes: opt(text),

@@ -1,7 +1,7 @@
 import { assert, describe, layer } from "@effect/vitest"
 import { Effect, Result, Schema } from "effect"
 import { OrganisationId, BranchId, MaterialInfoPartA } from "@proply/contracts/appraisal"
-import type { Access, Booking } from "@proply/contracts/viewing"
+import { PublicAction, type Access, type Booking } from "@proply/contracts/viewing"
 import { branches, Database, eq, listings, tenancies } from "@proply/db"
 import { hasDatabase } from "../appraisal/services/test-fixtures"
 import { ScenarioServices } from "../appraisal/services/test-scenarios"
@@ -79,6 +79,12 @@ describe.skipIf(!hasDatabase)("viewing workflow", () => {
           yield* attendance(actor, { viewingId }, true)
           yield* Effect.flip(publicViewingGet(token))
           const feedback = yield* link("feedback")
+          assert.isFalse(
+            Schema.is(PublicAction)({
+              action: "submit_feedback",
+              feedback: { objections: ["private contact detail"] },
+            }),
+          )
           yield* publicViewingRespond(feedback, {
             action: "submit_feedback",
             feedback: { applicantComments: "Private comment", pricePerception: "overpriced" },

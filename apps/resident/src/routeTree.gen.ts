@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as PackTokenRouteImport } from './routes/pack.$token'
 import { Route as ProposalTokenRouteImport } from './routes/proposal.$token'
+import { Route as ViewingTokenRouteImport } from './routes/viewing.$token'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -28,35 +29,44 @@ const ProposalTokenRoute = ProposalTokenRouteImport.update({
   path: '/proposal/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ViewingTokenRoute = ViewingTokenRouteImport.update({
+  id: '/viewing/$token',
+  path: '/viewing/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/pack/$token': typeof PackTokenRoute
   '/proposal/$token': typeof ProposalTokenRoute
+  '/viewing/$token': typeof ViewingTokenRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/pack/$token': typeof PackTokenRoute
   '/proposal/$token': typeof ProposalTokenRoute
+  '/viewing/$token': typeof ViewingTokenRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/pack/$token': typeof PackTokenRoute
   '/proposal/$token': typeof ProposalTokenRoute
+  '/viewing/$token': typeof ViewingTokenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/pack/$token' | '/proposal/$token'
+  fullPaths: '/' | '/pack/$token' | '/proposal/$token' | '/viewing/$token'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/pack/$token' | '/proposal/$token'
-  id: '__root__' | '/' | '/pack/$token' | '/proposal/$token'
+  to: '/' | '/pack/$token' | '/proposal/$token' | '/viewing/$token'
+  id: '__root__' | '/' | '/pack/$token' | '/proposal/$token' | '/viewing/$token'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   PackTokenRoute: typeof PackTokenRoute
   ProposalTokenRoute: typeof ProposalTokenRoute
+  ViewingTokenRoute: typeof ViewingTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -82,6 +92,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProposalTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/viewing/$token': {
+      id: '/viewing/$token'
+      path: '/viewing/$token'
+      fullPath: '/viewing/$token'
+      preLoaderRoute: typeof ViewingTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -89,6 +106,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   PackTokenRoute: PackTokenRoute,
   ProposalTokenRoute: ProposalTokenRoute,
+  ViewingTokenRoute: ViewingTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

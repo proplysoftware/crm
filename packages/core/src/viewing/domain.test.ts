@@ -93,7 +93,7 @@ describe("viewing rules", () => {
       parentViewingId: null,
       cancelledBy: null,
       convertedOfferId: null,
-      feedback: { pricePerception: "overpriced" as const, objections: ["size", "size"] },
+      feedback: { pricePerception: "overpriced" as const, objections: ["size", "size"] as const },
       ownerReport: null,
     }
     const rollup = summarize("l", [
