@@ -5,6 +5,12 @@ import { DISPLAY, TIME } from "../instructions/shared/config"
 import { describeError } from "../instructions/shared/errors"
 import { penceToPoundsInput } from "../instructions/shared/format"
 
+export const deskQuery = (filters: typeof V.DeskFilters.Type) => ({
+  queryKey: ["viewing", "desk", filters],
+  queryFn: () => rpc.agency((c) => c.ViewingDesk(filters)),
+  retry: false,
+})
+
 export const titles = {
   enquiry: "Log enquiry",
   book: "Book viewing",

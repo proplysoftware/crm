@@ -603,6 +603,7 @@ export function PropertyDetailRouteView({ propertyId }: { propertyId: string }) 
       <SectionPanel />
       <PropertyDetailScreen
         key={propertyId}
+        propertyId={propertyId}
         onBack={() =>
           void navigate({ to: property ? listRouteFor(property) : "/sales/properties" })
         }
@@ -885,8 +886,20 @@ export function RentArrearsRouteView() {
   )
 }
 
-export function ViewingsHubRouteView({ start }: { start?: "follow" | "diary" }) {
-  return <ViewingsHubScreen start={start} key={start} />
+export function ViewingsHubRouteView({
+  start,
+  postcode,
+}: {
+  start?: "follow" | "diary"
+  postcode?: string
+}) {
+  return (
+    <ViewingsHubScreen
+      start={start}
+      initialSearch={postcode}
+      key={JSON.stringify([start, postcode])}
+    />
+  )
 }
 
 export function ReportsAnalyticsRouteView() {

@@ -19,11 +19,11 @@ import {
   UsersIcon,
   XIcon,
 } from "lucide-react"
+import { useNavigate } from "@tanstack/react-router"
 import type React from "react"
 import { useMemo, useState } from "react"
 import { Badge } from "@proply/ui/components/badge"
 import { Button } from "@proply/ui/components/button"
-import { Checkbox } from "@proply/ui/components/checkbox"
 import { ConfirmDialog } from "@proply/ui/components/confirm-dialog"
 import {
   Dialog,
@@ -68,7 +68,6 @@ import { Textarea } from "@proply/ui/components/textarea"
 import { toastManager } from "@proply/ui/components/toast"
 import { formatPence, INITIAL_PROPERTIES, type PropertyRecord } from "../data/properties"
 import {
-  AGENCY_STAFF,
   AML_STATUS_META,
   type AmlStatus,
   BUYING_POSITION_META,
@@ -98,8 +97,6 @@ const APPLICANT_DETAIL_CONFIG = {
   maxBedroomsInput: 10,
   offerReferenceBase: 4030,
   todayLabel: "09 Dec 2026",
-  defaultViewingDate: "12 Dec 2026",
-  defaultViewingTime: "14:00",
   defaultTargetCompletion: "26 Mar 2027",
 } as const
 
@@ -449,13 +446,7 @@ function SalesApplicantDetailContent({
     SALE_PROPERTIES[0]?.id ??
     "prop-01"
 
-  const [viewingDialogOpen, setViewingDialogOpen] = useState(false)
-  const [viewingPropertyId, setViewingPropertyId] = useState(defaultPropertyId)
-  const [viewingDate, setViewingDate] = useState<string>(APPLICANT_DETAIL_CONFIG.defaultViewingDate)
-  const [viewingTime, setViewingTime] = useState<string>(APPLICANT_DETAIL_CONFIG.defaultViewingTime)
-  const [viewingNegotiator, setViewingNegotiator] = useState(applicant.assignedUser.name)
-  const [viewingAccompanied, setViewingAccompanied] = useState(true)
-
+  const navigate = useNavigate()
   const [offerDialogOpen, setOfferDialogOpen] = useState(false)
   const [offerPropertyId, setOfferPropertyId] = useState(defaultPropertyId)
   const [offerAmountInput, setOfferAmountInput] = useState(() => {
@@ -504,13 +495,6 @@ function SalesApplicantDetailContent({
     financingStatusInput !== applicant.financingStatus ||
     financingDetailInput !== applicant.financingDetail ||
     notesInput !== applicant.notes
-
-  function openBookViewingForProperty(propertyId?: string): void {
-    if (propertyId) {
-      setViewingPropertyId(propertyId)
-    }
-    setViewingDialogOpen(true)
-  }
 
   function handlePropertyChangeForOffer(propertyId: string): void {
     setOfferPropertyId(propertyId)
@@ -576,47 +560,6 @@ function SalesApplicantDetailContent({
     setFinancingStatusInput(applicant.financingStatus)
     setFinancingDetailInput(applicant.financingDetail)
     setNotesInput(applicant.notes)
-  }
-
-  function handleBookViewing(event: React.FormEvent<HTMLFormElement>): void {
-    event.preventDefault()
-    const property = findPropertyById(viewingPropertyId)
-    const address = property?.displayAddress ?? viewingPropertyId
-    const dateLabel = viewingDate.trim() || APPLICANT_DETAIL_CONFIG.defaultViewingDate
-    const timeLabel = viewingTime.trim() || APPLICANT_DETAIL_CONFIG.defaultViewingTime
-
-    onUpdateApplicant((current) => {
-      const hasMatch = current.matches.some((match) => match.propertyId === viewingPropertyId)
-      const nextMatches = hasMatch
-        ? current.matches.map((match) =>
-            match.propertyId === viewingPropertyId && match.matchState === "new"
-              ? {
-                  ...match,
-                  matchState: "sent" as const,
-                  sentAt: APPLICANT_DETAIL_CONFIG.todayLabel,
-                }
-              : match,
-          )
-        : current.matches
-
-      return {
-        ...current,
-        matches: nextMatches,
-        lastContactedAt: "Just now",
-        timeline: [
-          {
-            id: `at-view-${Date.now()}`,
-            summary: `Viewing booked at ${address}`,
-            detail: `${dateLabel} at ${timeLabel}, ${viewingAccompanied ? "accompanied" : "unaccompanied"} (${viewingNegotiator})`,
-            user: viewingNegotiator,
-            when: "Just now",
-          },
-          ...current.timeline,
-        ],
-      }
-    })
-    showApplicantToast("Viewing booked", `${address} on ${dateLabel} at ${timeLabel}`)
-    setViewingDialogOpen(false)
   }
 
   function handleLogOffer(event: React.FormEvent<HTMLFormElement>): void {
@@ -955,9 +898,9 @@ function SalesApplicantDetailContent({
       <RecordOverview
         actions={
           <>
-            <Button onClick={() => openBookViewingForProperty()} size="sm" variant="outline">
+            <Button onClick={() => void navigate({ to: "/viewings" })} size="sm" variant="outline">
               <CalendarDaysIcon />
-              Book viewing
+              Open viewings
             </Button>
             <Button onClick={() => setOfferDialogOpen(true)} size="sm">
               <HandshakeIcon />
@@ -1362,12 +1305,17 @@ function SalesApplicantDetailContent({
                         )}
                         {match.matchState !== "dismissed" && (
                           <Button
-                            onClick={() => openBookViewingForProperty(match.propertyId)}
+                            onClick={() =>
+                              void navigate({
+                                to: "/viewings",
+                                search: property ? { postcode: property.postcode } : {},
+                              })
+                            }
                             size="xs"
                             variant="outline"
                           >
                             <CalendarDaysIcon />
-                            Book viewing
+                            {property ? "Viewings by postcode" : "Open viewings"}
                           </Button>
                         )}
                         {match.matchState === "dismissed" ? (
@@ -1536,90 +1484,6 @@ function SalesApplicantDetailContent({
           </div>
         )}
       </RecordOverview>
-
-      <Dialog onOpenChange={setViewingDialogOpen} open={viewingDialogOpen}>
-        <DialogPopup>
-          <DialogHeader>
-            <DialogTitle>Book viewing</DialogTitle>
-            <DialogDescription>
-              Schedule a property viewing for {applicant.fullName}.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleBookViewing}>
-            <DialogPanel className="flex flex-col gap-4">
-              <Field>
-                <FieldLabel>Property</FieldLabel>
-                <Select
-                  onValueChange={(value) => {
-                    if (value) setViewingPropertyId(value)
-                  }}
-                  value={viewingPropertyId}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectPopup>
-                    {SALE_PROPERTIES.map((property) => (
-                      <SelectItem key={property.id} value={property.id}>
-                        {property.displayAddress} ({formatPence(property.pricePence)})
-                      </SelectItem>
-                    ))}
-                  </SelectPopup>
-                </Select>
-              </Field>
-              <div className="grid grid-cols-2 gap-3">
-                <Field>
-                  <FieldLabel>Date</FieldLabel>
-                  <Input
-                    onChange={(event) => setViewingDate(event.target.value)}
-                    required
-                    value={viewingDate}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel>Time</FieldLabel>
-                  <Input
-                    onChange={(event) => setViewingTime(event.target.value)}
-                    required
-                    value={viewingTime}
-                  />
-                </Field>
-              </div>
-              <Field>
-                <FieldLabel>Negotiator</FieldLabel>
-                <Select
-                  onValueChange={(value) => {
-                    if (value) setViewingNegotiator(value)
-                  }}
-                  value={viewingNegotiator}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectPopup>
-                    {AGENCY_STAFF.map((member) => (
-                      <SelectItem key={member.name} value={member.name}>
-                        {member.name}
-                      </SelectItem>
-                    ))}
-                  </SelectPopup>
-                </Select>
-              </Field>
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
-                <Checkbox
-                  checked={viewingAccompanied}
-                  onCheckedChange={(checked) => setViewingAccompanied(Boolean(checked))}
-                />
-                <span>Accompanied viewing by negotiator</span>
-              </label>
-            </DialogPanel>
-            <DialogFooter>
-              <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
-              <Button type="submit">Book viewing</Button>
-            </DialogFooter>
-          </form>
-        </DialogPopup>
-      </Dialog>
 
       <Dialog onOpenChange={setOfferDialogOpen} open={offerDialogOpen}>
         <DialogPopup>
