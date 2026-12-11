@@ -28,9 +28,10 @@ export const signed = Effect.fn("WF05.sign")(function* (
   branchId: string,
   linkedEntityId: string,
   category: "tenancy_renewal_addendum" | "mutual_surrender",
+  tenancyId = linkedEntityId,
 ) {
   const db = yield* Database
-  const t = yield* db.query.tenancies.findFirst({ where: { id: linkedEntityId } })
+  const t = yield* db.query.tenancies.findFirst({ where: { id: tenancyId } })
   if (!t) return yield* Effect.die("Missing tenancy")
   yield* db
     .update(parties)

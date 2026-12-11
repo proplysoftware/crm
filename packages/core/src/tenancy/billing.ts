@@ -14,7 +14,12 @@ export const reconcileRent = Effect.fn("Tenancy.reconcileRent")(function* (
   step: Step,
   actor: StaffActor | null,
 ) {
-  if (s.serviceLevel === "let_only" || step.state.stage === "holdover_possession") return
+  if (
+    step.state.permanentDecant ||
+    s.serviceLevel === "let_only" ||
+    step.state.stage === "holdover_possession"
+  )
+    return
   const renewal = step.renewedTerm
   const end = vacateDate(step.state)
   if (!renewal && end === s.vacateDate) return

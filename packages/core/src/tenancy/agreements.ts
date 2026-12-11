@@ -10,6 +10,7 @@ export const checkAgreement = Effect.fn("Tenancy.agreement")(function* (
   s: Source,
   envelopeId: string | null,
   category: "mutual_surrender" | "tenancy_renewal_addendum",
+  linkedEntityId = s.tenancyId,
 ) {
   const invalid = () =>
     evidence(
@@ -18,7 +19,7 @@ export const checkAgreement = Effect.fn("Tenancy.agreement")(function* (
   if (!envelopeId) return yield* invalid()
   const complete = yield* isEnvelopeCompleted(actor, {
     branchId: s.branchId,
-    linkedEntityId: s.tenancyId,
+    linkedEntityId,
     category,
     envelopeId,
   }).pipe(Effect.mapError(invalid))

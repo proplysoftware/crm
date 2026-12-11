@@ -121,6 +121,7 @@ export const load = Effect.fn("Tenancy.load")(function* (
 })
 
 export const vacateDate = (state: State) =>
+  state.permanentDecant?.vacateDate ??
   state.checkout?.vacatedAt ??
   (state.stage === "holdover_possession"
     ? null

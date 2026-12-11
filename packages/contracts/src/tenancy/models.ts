@@ -239,7 +239,17 @@ export const UtilityHandover = S.Struct({
   meters: list(Meter),
 })
 export type UtilityHandover = typeof UtilityHandover.Type
+export const PermanentDecantSurrender = S.Struct({
+  branchId: Id,
+  tenancyId: Id,
+  decantId: Id,
+  envelopeId: Id,
+  vacateDate: DateOnly,
+  depositSettlement: Evidence,
+})
+export type PermanentDecantSurrender = typeof PermanentDecantSurrender.Type
 export const State = S.Struct({
+  permanentDecant: S.optional(PermanentDecantSurrender),
   utilityHandover: S.optional(UtilityHandover),
   stage: Stage,
   handover: opt(Handover),

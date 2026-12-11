@@ -1,3 +1,4 @@
+import { permanentDecantSurrender } from "./decant"
 import { lifecyclePack } from "./reports"
 import { PDFDocument } from "pdf-lib"
 import { signed, signing } from "./evidence-fixture"
@@ -178,6 +179,58 @@ describe.skipIf(!hasDatabase)("WF05 lifecycle", () => {
               PDFDocument.load(Buffer.from(packed.pdf, "base64")),
             )
             assert.isAbove(doc.getPageCount(), 0)
+          }),
+        ),
+    )
+    test.effect(
+      "terminates a verified permanent decant once and denies changed, wrong branch and open balance cases",
+      () =>
+        withBooks(({ actor, branchId, tenancyId }) =>
+          Effect.gen(function* () {
+            const { db, view } = yield* open(actor, tenancyId)
+            const decantId = "dec_" + tenancyId
+            const envelopeId = yield* signed(
+              actor,
+              branchId,
+              decantId,
+              "mutual_surrender",
+              tenancyId,
+            )
+            const input = {
+              tenancyId,
+              branchId,
+              decantId,
+              envelopeId,
+              vacateDate: today,
+              depositSettlement: "No deposit",
+            }
+            yield* Effect.flip(permanentDecantSurrender(actor, { ...input, branchId: "wrong" }))
+            yield* Effect.flip(permanentDecantSurrender(actor, { ...input, decantId: "other" }))
+            const deps = yield* LifecycleDependencies
+            yield* Effect.flip(
+              permanentDecantSurrender(actor, input).pipe(
+                Effect.provideService(LifecycleDependencies, {
+                  ...deps,
+                  countPendingRecharges: () => Effect.succeed(1),
+                }),
+              ),
+            )
+            assert.equal((yield* view()).state.stage, "active")
+            const result = yield* permanentDecantSurrender(actor, input)
+            assert.deepEqual(yield* permanentDecantSurrender(actor, input), result)
+            yield* Effect.flip(
+              permanentDecantSurrender(actor, { ...input, depositSettlement: "changed" }),
+            )
+            const t = yield* view()
+            assert.equal(t.state.stage, "terminated")
+            assert.equal(t.source.vacateDate, today)
+            assert.isTrue(t.source.parties.every((p) => p.movedOutDate === today))
+            assert.lengthOf(
+              yield* db.query.outboxEvents.findMany({
+                where: { entityId: tenancyId, topic: "tenancy.terminated" },
+              }),
+              1,
+            )
           }),
         ),
     )
