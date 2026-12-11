@@ -1,6 +1,8 @@
 import { Layer } from "effect"
 import { RpcServer } from "effect/rpc"
 
+import { PublicViewingRpcs } from "@proply/contracts/viewing"
+import { publicViewingHandlers } from "./handlers/viewings"
 import { PublicAppraisalRpcs } from "@proply/contracts/appraisal"
 import {
   publicPackGet,
@@ -24,10 +26,11 @@ const publicHandlers = {
   PublicReportRespond: (input) => publicReportRespond(input),
 } satisfies PublicHandlers
 
-const PublicHandlersLive = PublicAppraisalRpcs.toLayer(publicHandlers)
+const PublicGroup = PublicAppraisalRpcs.merge(PublicViewingRpcs)
+const PublicHandlersLive = PublicGroup.toLayer({ ...publicHandlers, ...publicViewingHandlers })
 
 export const PublicRpcLive = RpcServer.layerHttp({
-  group: PublicAppraisalRpcs,
+  group: PublicGroup,
   path: API.rpcPaths.public,
   protocol: "http",
 }).pipe(Layer.provide(PublicHandlersLive))

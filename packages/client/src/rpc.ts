@@ -9,9 +9,12 @@ import {
   WorkspaceSetupRpcs,
 } from "@proply/contracts/appraisal"
 
-export type AgencyClient = RpcClient.FromGroup<typeof AgencyAppraisalRpcs, RpcClientError>
+import { ViewingRpcs, PublicViewingRpcs } from "@proply/contracts/viewing"
+const AgencyGroup = AgencyAppraisalRpcs.merge(ViewingRpcs)
+const PublicGroup = PublicAppraisalRpcs.merge(PublicViewingRpcs)
+export type AgencyClient = RpcClient.FromGroup<typeof AgencyGroup, RpcClientError>
 export type SetupClient = RpcClient.FromGroup<typeof WorkspaceSetupRpcs, RpcClientError>
-export type PublicClient = RpcClient.FromGroup<typeof PublicAppraisalRpcs, RpcClientError>
+export type PublicClient = RpcClient.FromGroup<typeof PublicGroup, RpcClientError>
 
 class Agency extends Context.Service<Agency, AgencyClient>()("@proply/client/Agency") {}
 class Setup extends Context.Service<Setup, SetupClient>()("@proply/client/Setup") {}
@@ -32,7 +35,7 @@ export interface RpcRunners {
 
 export const makeRpcRunners = (apiOrigin: string): RpcRunners => {
   const agencyRuntime = ManagedRuntime.make(
-    Layer.effect(Agency, RpcClient.make(AgencyAppraisalRpcs)).pipe(
+    Layer.effect(Agency, RpcClient.make(AgencyGroup)).pipe(
       Layer.provide(protocol(`${apiOrigin}/rpc/agency`)),
     ),
   )
@@ -42,7 +45,7 @@ export const makeRpcRunners = (apiOrigin: string): RpcRunners => {
     ),
   )
   const publicRuntime = ManagedRuntime.make(
-    Layer.effect(Public, RpcClient.make(PublicAppraisalRpcs)).pipe(
+    Layer.effect(Public, RpcClient.make(PublicGroup)).pipe(
       Layer.provide(protocol(`${apiOrigin}/rpc/public`)),
     ),
   )

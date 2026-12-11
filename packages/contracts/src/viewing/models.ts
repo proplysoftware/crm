@@ -417,3 +417,8 @@ export class ViewingError extends S.TaggedError<ViewingError>()("ViewingError", 
   message: S.String,
   details: S.Array(S.String),
 }) {}
+export const FollowUpQuery = S.Struct({
+  ...FollowUpFilters.fields,
+  allUsers: opt(S.Literals(["true", "false"])),
+  dashboard: opt(S.Literals(["true", "false"])),
+})

@@ -1,5 +1,5 @@
-import { Context, Effect, Schema } from "effect"
-import type { Forbidden, NotFound, StaffActor } from "@proply/contracts/appraisal"
+import { Effect, Schema } from "effect"
+import type { StaffActor } from "@proply/contracts/appraisal"
 import {
   type Convert,
   OfferTerms,
@@ -11,6 +11,7 @@ import {
 } from "@proply/contracts/viewing"
 import { and, asc, Database, eq, gt, isNull, listings, viewingFeedback } from "@proply/db"
 import { addLondonDays, londonDate } from "../appraisal/domain"
+import { createLettingsOfferFromViewing } from "../lettings"
 import { createSalesOfferFromViewing } from "../sales"
 import { DAY_MS } from "../units"
 import { blocked, conflict, followUpDueAt, invalid, shouldReview } from "./domain"
@@ -214,24 +215,6 @@ export const shareFeedback = (actor: StaffActor, input: typeof ShareFeedback.Typ
     }),
   )
 
-type RentalInput = Omit<Extract<OfferTerms, { listingKind: "letting" }>, "rentAmountPence"> & {
-  organisationId: string
-  branchId: string
-  propertyId: string
-  listingId: string
-  applicantPartyId: string
-  viewingId: string
-  rentAmountPence: bigint
-}
-export class ViewingLettings extends Context.Service<
-  ViewingLettings,
-  {
-    readonly create: (
-      actor: StaffActor,
-      input: RentalInput,
-    ) => Effect.Effect<{ offerId: string }, ViewingError | Forbidden | NotFound, Database>
-  }
->()("@proply/core/ViewingLettings") {}
 export const convertToOffer = (actor: StaffActor, input: typeof Convert.Type) =>
   transaction(
     Effect.gen(function* () {
@@ -307,11 +290,22 @@ export const convertToOffer = (actor: StaffActor, input: typeof Convert.Type) =>
                 ),
               ),
             )
-          : yield* (yield* ViewingLettings).create(actor, {
+          : yield* createLettingsOfferFromViewing(actor, {
               ...terms,
               ...trusted,
               rentAmountPence: BigInt(terms.rentAmountPence),
-            })
+            }).pipe(
+              Effect.catchTag("LettingsError", (e) =>
+                Effect.fail(
+                  e.code === "INVALID"
+                    ? invalid(e.message)
+                    : e.code === "CONFLICT"
+                      ? conflict(e.code, e.message)
+                      : blocked(e.code, e.message),
+                ),
+              ),
+              Effect.catchTag("PreconditionFailed", (e) => Effect.fail(blocked(e.code, e.message))),
+            )
       yield* updateRow(v.id, {
         outcome: "made_offer",
         convertedOfferId: offerId,

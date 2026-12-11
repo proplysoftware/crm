@@ -1,15 +1,17 @@
 import { assert, describe, layer } from "@effect/vitest"
-import { Effect, Result } from "effect"
-import { OrganisationId } from "@proply/contracts/appraisal"
+import { Effect, Result, Schema } from "effect"
+import { OrganisationId, BranchId, MaterialInfoPartA } from "@proply/contracts/appraisal"
 import type { Access, Booking } from "@proply/contracts/viewing"
-import { Database, eq, listings } from "@proply/db"
+import { branches, Database, eq, listings, tenancies } from "@proply/db"
 import { hasDatabase } from "../appraisal/services/test-fixtures"
 import { ScenarioServices } from "../appraisal/services/test-scenarios"
 import { Transaction } from "../platform"
+import { ensureOpen, loadMarket } from "./state"
+import { londonDate } from "../appraisal/domain"
 import { HOUR_MS } from "../units"
 import { attendance, cancel, confirmParty, custody } from "./access"
 import { book, bookFollowOn, reschedule, updateViewing } from "./booking"
-import { convertToOffer, recordFeedback, shareFeedback, ViewingLettings } from "./feedback"
+import { convertToOffer, recordFeedback, shareFeedback } from "./feedback"
 import { withViewings, type Fixture } from "./fixtures"
 import { issueLink } from "./links"
 import { publicViewingGet, publicViewingRespond } from "./public"
@@ -49,7 +51,6 @@ const sales = {
   amountPence: 48500000,
   fundingType: "cash",
 } as const
-const neverLet = ViewingLettings.of({ create: () => Effect.die("A sale must not call lettings") })
 describe.skipIf(!hasDatabase)("viewing workflow", () => {
   layer(ScenarioServices(), { excludeTestServices: true })("listing lifecycle", (test) => {
     test.effect("keeps applicant, tenant and owner links scoped, revocable and privacy safe", () =>
@@ -168,37 +169,59 @@ describe.skipIf(!hasDatabase)("viewing workflow", () => {
       withViewings((f) =>
         Effect.gen(function* () {
           const v = yield* attend(f, { ...booking(f), listingId: f.letting.id })
-          let calls = 0
-          const convert = convertToOffer(f.actor, {
-            viewingId: v.id,
-            terms: {
-              listingKind: "letting",
-              rentAmountPence: "100001",
-              desiredMoveInDate: "2027-01-01",
-              termMonths: null,
-              conditions: null,
-              pets: false,
-              smokers: false,
-              roomId: null,
-            },
-          }).pipe(
-            Effect.provideService(
-              ViewingLettings,
-              ViewingLettings.of({
-                create: (_actor, input) =>
-                  Effect.sync(() => {
-                    calls++
-                    assert.equal(input.rentAmountPence, 100001n)
-                    assert.equal(input.applicantPartyId, f.applicantPartyId)
-                    assert.equal(input.listingId, f.letting.id)
-                    assert.equal(input.organisationId, f.organisationId)
-                    return { offerId: "lettings-offer" }
-                  }),
-              }),
-            ),
+          const db = yield* Database
+          const material = yield* Schema.decodeUnknownEffect(MaterialInfoPartA)(
+            f.letting.materialInfo,
           )
-          assert.deepEqual(yield* convert, yield* convert)
-          assert.equal(calls, 1)
+          yield* db
+            .update(listings)
+            .set({
+              pricePence: 100001,
+              materialInfo: { ...material, rentFrequency: "four_weekly", priceOrRentPence: 100001 },
+            })
+            .where(eq(listings.id, f.letting.id))
+          const terms = {
+            listingKind: "letting",
+            rentAmountPence: "100001",
+            desiredMoveInDate: londonDate(new Date()),
+            termMonths: null,
+            conditions: null,
+            pets: false,
+            smokers: false,
+            roomId: null,
+          } as const
+          const input = { viewingId: v.id, terms }
+          const convert = convertToOffer(f.actor, input)
+          const offers = db.query.lettingsOffers.findMany({ where: { viewingId: v.id } })
+          yield* Effect.flip(
+            convertToOffer(f.actor, { ...input, terms: { ...terms, rentAmountPence: "100002" } }),
+          )
+          yield* Effect.flip(convertToOffer({ ...f.actor, branchIds: [] }, input))
+          assert.isEmpty(yield* offers)
+          assert.isNull((yield* getViewing(f.actor, input)).convertedOfferId)
+          const tx = yield* Transaction
+          yield* Effect.flip(tx.run(convert.pipe(Effect.andThen(Effect.fail("rollback")))))
+          const events = db.query.outboxEvents.findMany({
+            where: { entityId: v.id, topic: "viewing.converted_to_offer" },
+          })
+          assert.isEmpty(yield* offers)
+          assert.isEmpty(yield* events)
+          assert.isNull((yield* getViewing(f.actor, input)).convertedOfferId)
+          const [first, replay] = yield* Effect.all([convert, convert], { concurrency: 2 })
+          assert.deepEqual(first, replay)
+          assert.lengthOf(yield* events, 1)
+          yield* Effect.flip(
+            convertToOffer({ ...f.actor, organisationId: OrganisationId.make("other") }, input),
+          )
+          const rows = yield* offers
+          assert.lengthOf(rows, 1)
+          assert.equal(rows[0]?.id, first.offerId)
+          assert.equal(rows[0]?.rentPence, 100001n)
+          assert.equal(rows[0]?.rentFrequencyCount, 4)
+          assert.equal(rows[0]?.rentFrequencyUnit, "weekly")
+          assert.equal(rows[0]?.applicantPartyId, f.applicantPartyId)
+          assert.equal(rows[0]?.branchId, f.branchId)
+          yield* Effect.flip(convertToOffer(f.actor, { ...input, terms: { ...terms, pets: true } }))
         }),
       ),
     )
@@ -246,7 +269,68 @@ describe.skipIf(!hasDatabase)("viewing workflow", () => {
               (yield* listingSummary(actor, { listingId: f.letting.id })).attendedCount,
               0,
             )
-          }).pipe(Effect.provideService(ViewingLettings, neverLet)),
+          }),
+        ),
+    )
+    test.effect(
+      "rejects a changed tenancy and property hold on reschedule without moving the visit",
+      () =>
+        withViewings((f) =>
+          Effect.gen(function* () {
+            const db = yield* Database,
+              sql = db.$client
+            const { actor } = f
+            const listingId = f.sale.id
+            const v = yield* book(actor, booking(f, 4))
+            const move = {
+              viewingId: v.id,
+              newStartAt: time(72),
+              newEndAt: time(73),
+              rescheduleReason: "New date",
+            }
+            yield* f.occupy
+            const otherBranch = BranchId.make("br_b_" + f.organisationId)
+            yield* db.insert(branches).values({
+              id: otherBranch,
+              organisationId: f.organisationId,
+              name: "Property management",
+              phone: "020 7946 0000",
+              email: "service@example.test",
+            })
+            yield* db
+              .update(tenancies)
+              .set({ branchId: otherBranch, startDate: londonDate(new Date(time(48))) })
+              .where(eq(tenancies.id, f.tenancyId))
+            const denial = yield* Effect.flip(reschedule(actor, move))
+            assert.equal(denial["_tag"], "Forbidden")
+            assert.notInclude(JSON.stringify(denial), f.tenant)
+            const multi = { ...actor, branchIds: [...actor.branchIds, otherBranch] }
+            const result = yield* Effect.flip(reschedule(multi, move))
+            assert.equal(result["_tag"], "ViewingError")
+            yield* Effect.flip(book(multi, booking(f, 72)))
+            const beforeMove = yield* getViewing(actor, move)
+            assert.equal(beforeMove.startAt, v.startAt)
+            assert.equal(beforeMove.version, v.version)
+            const earlier = { ...move, newStartAt: time(8), newEndAt: time(9) }
+            const market = yield* loadMarket(f.organisationId, listingId, actor, false)
+            assert.equal(
+              (yield* Effect.flip(ensureOpen({ ...market, hold: true }))).code,
+              "DECANT_HOLD",
+            )
+            const columns =
+              yield* sql`select 1 from information_schema.columns where table_schema=current_schema() and table_name='properties' and column_name='decant_hold'`
+            if (columns.length) {
+              yield* sql`update properties set decant_hold=true where id=${f.propertyId}`
+              for (const rejected of [reschedule(actor, earlier), book(actor, booking(f, 16))]) {
+                const err = yield* Effect.flip(rejected)
+                assert.equal(err["_tag"] === "ViewingError" && err.code, "DECANT_HOLD")
+              }
+              assert.equal((yield* getViewing(actor, move)).version, v.version)
+              yield* sql`update properties set decant_hold=false where id=${f.propertyId}`
+            }
+            const moved = yield* reschedule(actor, earlier)
+            assert.equal(moved.startAt, earlier.newStartAt)
+          }),
         ),
     )
     test.effect("honours market and overlap guards and rolls back failed demand", () =>
