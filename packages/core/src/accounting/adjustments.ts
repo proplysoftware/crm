@@ -13,10 +13,11 @@ import {
   SalesDue,
 } from "@proply/contracts/accounting"
 import type { StaffActor } from "@proply/contracts/appraisal"
-import { Database, and, eq, inArray, lt, ne, sql, lettingInvoices } from "@proply/db"
+import { Database, demandPricing, and, eq, inArray, lt, ne, sql, lettingInvoices } from "@proply/db"
 import {
   adjustment,
   clearedFee,
+  reconcilePricing,
   creditFee,
   type Invoice,
   feeLines,
@@ -530,9 +531,10 @@ const surplus = Effect.fn(function* (
   amount: bigint,
   entry: string,
   sourceId: string,
+  reprice = false,
 ) {
   const location = { propertyId: bill.propertyId, tenancyId: bill.tenancyId }
-  if (amount > 0n) yield* reduceFees(ctx, bill, amount, sourceId)
+  if (amount > 0n && !reprice) yield* reduceFees(ctx, bill, amount, sourceId)
   yield* adjustment(ctx, {
     ...location,
     invoiceId: bill.id,
@@ -588,7 +590,30 @@ const rentAdjustment = Effect.fn(function* (ctx: Context, change: RentChange) {
           .findMany({ where: { invoiceId: bill.id, kind: "rent_change" } })
           .pipe(Effect.orDie)
         const diff = target - bill.totalPence - previous.reduce((n, r) => n + r.amountPence, 0n)
-        if (!diff) continue
+        const priced =
+          change.previousFeePence + change.previousVatPence + change.feePence + change.vatPence > 0n
+        const revise = Effect.gen(function* () {
+          if (!priced) return
+          const scale = (n: bigint) =>
+            change.newRentPence > 0n ? halfUp(n * target, change.newRentPence) : 0n
+          const pricing = {
+            invoiceId: bill.id,
+            revisionId: change.revisionId,
+            effectivePence: target,
+            feePence: scale(change.feePence),
+            vatPence: scale(change.vatPence),
+          }
+          yield* db
+            .insert(demandPricing)
+            .values(pricing)
+            .onConflictDoUpdate({ target: demandPricing.invoiceId, set: pricing })
+            .pipe(Effect.orDie)
+          yield* reconcilePricing(ctx, pricing, change.revisionId)
+        })
+        if (!diff) {
+          yield* revise
+          continue
+        }
         const description = "Rent adjustment for " + bill.invoiceNumber
         let entry: string
         if (diff > 0n) {
@@ -611,8 +636,9 @@ const rentAdjustment = Effect.fn(function* (ctx: Context, change: RentChange) {
             ]),
           })
           if (applied) {
-            yield* surplus(ctx, bill, -applied, entry, change.revisionId)
-            yield* clearedFee(ctx, { ...bill, balancePence: available }, applied, entry)
+            yield* surplus(ctx, bill, -applied, entry, change.revisionId, priced)
+            if (!priced)
+              yield* clearedFee(ctx, { ...bill, balancePence: available }, applied, entry)
           }
           if (open)
             yield* issue(
@@ -663,8 +689,9 @@ const rentAdjustment = Effect.fn(function* (ctx: Context, change: RentChange) {
               credit("suspense", extra, "unallocated_receipt"),
             ]),
           })
-          if (extra) yield* surplus(ctx, bill, extra, entry, change.revisionId)
+          if (extra) yield* surplus(ctx, bill, extra, entry, change.revisionId, priced)
         }
+        yield* revise
         yield* adjustment(ctx, {
           ...location,
           invoiceId: bill.id,
