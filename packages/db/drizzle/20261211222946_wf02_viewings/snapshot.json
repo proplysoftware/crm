@@ -1,0 +1,4833 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "d05d3937-281d-49a9-9b06-51e89af077ac",
+  "prevIds": [
+    "70e414da-deea-48e5-859f-cc927893117a"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "diary_events"
+      ],
+      "writes": [
+        "s|tbl|public.diary_events",
+        "n|tbl|public.diary_events",
+        "e|tbl|public.diary_events",
+        "n|rel|public.diary_events",
+        "n|type|public.diary_events",
+        "n|rel|public.diary_events_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "interested_applicants"
+      ],
+      "writes": [
+        "s|tbl|public.interested_applicants",
+        "n|tbl|public.interested_applicants",
+        "e|tbl|public.interested_applicants",
+        "n|rel|public.interested_applicants",
+        "n|type|public.interested_applicants",
+        "n|rel|public.interested_applicants_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "key_checkouts"
+      ],
+      "writes": [
+        "s|tbl|public.key_checkouts",
+        "n|tbl|public.key_checkouts",
+        "e|tbl|public.key_checkouts",
+        "n|rel|public.key_checkouts",
+        "n|type|public.key_checkouts",
+        "n|rel|public.key_checkouts_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "key_sets"
+      ],
+      "writes": [
+        "s|tbl|public.key_sets",
+        "n|tbl|public.key_sets",
+        "e|tbl|public.key_sets",
+        "n|rel|public.key_sets",
+        "n|type|public.key_sets",
+        "n|rel|public.key_sets_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "property_matches"
+      ],
+      "writes": [
+        "s|tbl|public.property_matches",
+        "n|tbl|public.property_matches",
+        "e|tbl|public.property_matches",
+        "n|rel|public.property_matches",
+        "n|type|public.property_matches",
+        "n|rel|public.property_matches_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "requirements"
+      ],
+      "writes": [
+        "s|tbl|public.requirements",
+        "n|tbl|public.requirements",
+        "e|tbl|public.requirements",
+        "n|rel|public.requirements",
+        "n|type|public.requirements",
+        "n|rel|public.requirements_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "viewing_defaults"
+      ],
+      "writes": [
+        "s|tbl|public.viewing_defaults",
+        "n|tbl|public.viewing_defaults",
+        "e|tbl|public.viewing_defaults",
+        "n|rel|public.viewing_defaults",
+        "n|type|public.viewing_defaults",
+        "n|rel|public.viewing_defaults_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "viewing_feedback"
+      ],
+      "writes": [
+        "s|tbl|public.viewing_feedback",
+        "n|tbl|public.viewing_feedback",
+        "e|tbl|public.viewing_feedback",
+        "n|rel|public.viewing_feedback",
+        "n|type|public.viewing_feedback",
+        "n|rel|public.viewing_feedback_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "viewing_site_visits"
+      ],
+      "writes": [
+        "s|tbl|public.viewing_site_visits",
+        "n|tbl|public.viewing_site_visits",
+        "e|tbl|public.viewing_site_visits",
+        "n|rel|public.viewing_site_visits",
+        "n|type|public.viewing_site_visits",
+        "n|rel|public.viewing_site_visits_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "viewing_tokens"
+      ],
+      "writes": [
+        "s|tbl|public.viewing_tokens",
+        "n|tbl|public.viewing_tokens",
+        "e|tbl|public.viewing_tokens",
+        "n|rel|public.viewing_tokens",
+        "n|type|public.viewing_tokens",
+        "n|rel|public.viewing_tokens_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "viewings"
+      ],
+      "writes": [
+        "s|tbl|public.viewings",
+        "n|tbl|public.viewings",
+        "e|tbl|public.viewings",
+        "n|rel|public.viewings",
+        "n|type|public.viewings",
+        "n|rel|public.viewings_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "branches",
+        "strict_diary_overlap_block"
+      ],
+      "writes": [
+        "s|col|public.branches.strict_diary_overlap_block",
+        "n|col|public.branches.strict_diary_overlap_block",
+        "e|col|public.branches.strict_diary_overlap_block"
+      ],
+      "reads": [
+        "n|tbl|public.branches",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "branches",
+        "allow_unaccompanied_viewings"
+      ],
+      "writes": [
+        "s|col|public.branches.allow_unaccompanied_viewings",
+        "n|col|public.branches.allow_unaccompanied_viewings",
+        "e|col|public.branches.allow_unaccompanied_viewings"
+      ],
+      "reads": [
+        "n|tbl|public.branches",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "branches",
+        "manager_viewing_override"
+      ],
+      "writes": [
+        "s|col|public.branches.manager_viewing_override",
+        "n|col|public.branches.manager_viewing_override",
+        "e|col|public.branches.manager_viewing_override"
+      ],
+      "reads": [
+        "n|tbl|public.branches",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "listings",
+        "archived_at"
+      ],
+      "writes": [
+        "s|col|public.listings.archived_at",
+        "n|col|public.listings.archived_at",
+        "e|col|public.listings.archived_at"
+      ],
+      "reads": [
+        "n|tbl|public.listings",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "diary_events",
+        "diary_events_organisation_id_assigned_user_id_start_at_index"
+      ],
+      "writes": [
+        "s|idx|public.diary_events_organisation_id_assigned_user_id_start_at_index",
+        "n|idx|public.diary_events_organisation_id_assigned_user_id_start_at_index",
+        "e|idx|public.diary_events_organisation_id_assigned_user_id_start_at_index",
+        "n|rel|public.diary_events_organisation_id_assigned_user_id_start_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.diary_events",
+        "n|sch|public",
+        "n|col|public.diary_events.organisation_id",
+        "n|col|public.diary_events.assigned_user_id",
+        "n|col|public.diary_events.start_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "diary_events",
+        "diary_events_property_id_start_at_index"
+      ],
+      "writes": [
+        "s|idx|public.diary_events_property_id_start_at_index",
+        "n|idx|public.diary_events_property_id_start_at_index",
+        "e|idx|public.diary_events_property_id_start_at_index",
+        "n|rel|public.diary_events_property_id_start_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.diary_events",
+        "n|sch|public",
+        "n|col|public.diary_events.property_id",
+        "n|col|public.diary_events.start_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "diary_events",
+        "diary_events_key_set_id_start_at_index"
+      ],
+      "writes": [
+        "s|idx|public.diary_events_key_set_id_start_at_index",
+        "n|idx|public.diary_events_key_set_id_start_at_index",
+        "e|idx|public.diary_events_key_set_id_start_at_index",
+        "n|rel|public.diary_events_key_set_id_start_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.diary_events",
+        "n|sch|public",
+        "n|col|public.diary_events.key_set_id",
+        "n|col|public.diary_events.start_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "key_checkouts",
+        "key_checkouts_key_set_id_index"
+      ],
+      "writes": [
+        "s|idx|public.key_checkouts_key_set_id_index",
+        "n|idx|public.key_checkouts_key_set_id_index",
+        "e|idx|public.key_checkouts_key_set_id_index",
+        "n|rel|public.key_checkouts_key_set_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.key_checkouts",
+        "n|sch|public",
+        "n|col|public.key_checkouts.key_set_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "key_checkouts",
+        "key_checkouts_diary_event_id_index"
+      ],
+      "writes": [
+        "s|idx|public.key_checkouts_diary_event_id_index",
+        "n|idx|public.key_checkouts_diary_event_id_index",
+        "e|idx|public.key_checkouts_diary_event_id_index",
+        "n|rel|public.key_checkouts_diary_event_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.key_checkouts",
+        "n|sch|public",
+        "n|col|public.key_checkouts.diary_event_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "key_sets",
+        "key_sets_organisation_id_branch_id_tag_index"
+      ],
+      "writes": [
+        "s|idx|public.key_sets_organisation_id_branch_id_tag_index",
+        "n|idx|public.key_sets_organisation_id_branch_id_tag_index",
+        "e|idx|public.key_sets_organisation_id_branch_id_tag_index",
+        "n|rel|public.key_sets_organisation_id_branch_id_tag_index"
+      ],
+      "reads": [
+        "n|tbl|public.key_sets",
+        "n|sch|public",
+        "n|col|public.key_sets.organisation_id",
+        "n|col|public.key_sets.branch_id",
+        "n|col|public.key_sets.tag"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "key_sets",
+        "key_sets_property_id_index"
+      ],
+      "writes": [
+        "s|idx|public.key_sets_property_id_index",
+        "n|idx|public.key_sets_property_id_index",
+        "e|idx|public.key_sets_property_id_index",
+        "n|rel|public.key_sets_property_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.key_sets",
+        "n|sch|public",
+        "n|col|public.key_sets.property_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "property_matches",
+        "property_matches_listing_id_requirement_id_index"
+      ],
+      "writes": [
+        "s|idx|public.property_matches_listing_id_requirement_id_index",
+        "n|idx|public.property_matches_listing_id_requirement_id_index",
+        "e|idx|public.property_matches_listing_id_requirement_id_index",
+        "n|rel|public.property_matches_listing_id_requirement_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.property_matches",
+        "n|sch|public",
+        "n|col|public.property_matches.listing_id",
+        "n|col|public.property_matches.requirement_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "requirements",
+        "requirements_organisation_id_applicant_party_id_kind_index"
+      ],
+      "writes": [
+        "s|idx|public.requirements_organisation_id_applicant_party_id_kind_index",
+        "n|idx|public.requirements_organisation_id_applicant_party_id_kind_index",
+        "e|idx|public.requirements_organisation_id_applicant_party_id_kind_index",
+        "n|rel|public.requirements_organisation_id_applicant_party_id_kind_index"
+      ],
+      "reads": [
+        "n|tbl|public.requirements",
+        "n|sch|public",
+        "n|col|public.requirements.organisation_id",
+        "n|col|public.requirements.applicant_party_id",
+        "n|col|public.requirements.kind"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "viewing_site_visits",
+        "viewing_site_visits_listing_id_index"
+      ],
+      "writes": [
+        "s|idx|public.viewing_site_visits_listing_id_index",
+        "n|idx|public.viewing_site_visits_listing_id_index",
+        "e|idx|public.viewing_site_visits_listing_id_index",
+        "n|rel|public.viewing_site_visits_listing_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.viewing_site_visits",
+        "n|sch|public",
+        "n|col|public.viewing_site_visits.listing_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "viewing_site_visits",
+        "viewing_site_visits_tenancy_id_index"
+      ],
+      "writes": [
+        "s|idx|public.viewing_site_visits_tenancy_id_index",
+        "n|idx|public.viewing_site_visits_tenancy_id_index",
+        "e|idx|public.viewing_site_visits_tenancy_id_index",
+        "n|rel|public.viewing_site_visits_tenancy_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.viewing_site_visits",
+        "n|sch|public",
+        "n|col|public.viewing_site_visits.tenancy_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "viewing_tokens",
+        "viewing_tokens_viewing_id_role_index"
+      ],
+      "writes": [
+        "s|idx|public.viewing_tokens_viewing_id_role_index",
+        "n|idx|public.viewing_tokens_viewing_id_role_index",
+        "e|idx|public.viewing_tokens_viewing_id_role_index",
+        "n|rel|public.viewing_tokens_viewing_id_role_index"
+      ],
+      "reads": [
+        "n|tbl|public.viewing_tokens",
+        "n|sch|public",
+        "n|col|public.viewing_tokens.viewing_id",
+        "n|col|public.viewing_tokens.role"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "viewing_tokens",
+        "viewing_tokens_diary_event_id_role_index"
+      ],
+      "writes": [
+        "s|idx|public.viewing_tokens_diary_event_id_role_index",
+        "n|idx|public.viewing_tokens_diary_event_id_role_index",
+        "e|idx|public.viewing_tokens_diary_event_id_role_index",
+        "n|rel|public.viewing_tokens_diary_event_id_role_index"
+      ],
+      "reads": [
+        "n|tbl|public.viewing_tokens",
+        "n|sch|public",
+        "n|col|public.viewing_tokens.diary_event_id",
+        "n|col|public.viewing_tokens.role"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "viewings",
+        "viewings_organisation_id_branch_id_start_at_index"
+      ],
+      "writes": [
+        "s|idx|public.viewings_organisation_id_branch_id_start_at_index",
+        "n|idx|public.viewings_organisation_id_branch_id_start_at_index",
+        "e|idx|public.viewings_organisation_id_branch_id_start_at_index",
+        "n|rel|public.viewings_organisation_id_branch_id_start_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.viewings",
+        "n|sch|public",
+        "n|col|public.viewings.organisation_id",
+        "n|col|public.viewings.branch_id",
+        "n|col|public.viewings.start_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "viewings",
+        "viewings_listing_id_start_at_index"
+      ],
+      "writes": [
+        "s|idx|public.viewings_listing_id_start_at_index",
+        "n|idx|public.viewings_listing_id_start_at_index",
+        "e|idx|public.viewings_listing_id_start_at_index",
+        "n|rel|public.viewings_listing_id_start_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.viewings",
+        "n|sch|public",
+        "n|col|public.viewings.listing_id",
+        "n|col|public.viewings.start_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "viewings",
+        "viewings_diary_event_id_index"
+      ],
+      "writes": [
+        "s|idx|public.viewings_diary_event_id_index",
+        "n|idx|public.viewings_diary_event_id_index",
+        "e|idx|public.viewings_diary_event_id_index",
+        "n|rel|public.viewings_diary_event_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.viewings",
+        "n|sch|public",
+        "n|col|public.viewings.diary_event_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "viewings",
+        "viewings_applicant_party_id_no_show_at_index"
+      ],
+      "writes": [
+        "s|idx|public.viewings_applicant_party_id_no_show_at_index",
+        "n|idx|public.viewings_applicant_party_id_no_show_at_index",
+        "e|idx|public.viewings_applicant_party_id_no_show_at_index",
+        "n|rel|public.viewings_applicant_party_id_no_show_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.viewings",
+        "n|sch|public",
+        "n|col|public.viewings.applicant_party_id",
+        "n|col|public.viewings.no_show_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "viewings",
+        "viewings_organisation_id_branch_id_follow_up_due_at_index"
+      ],
+      "writes": [
+        "s|idx|public.viewings_organisation_id_branch_id_follow_up_due_at_index",
+        "n|idx|public.viewings_organisation_id_branch_id_follow_up_due_at_index",
+        "e|idx|public.viewings_organisation_id_branch_id_follow_up_due_at_index",
+        "n|rel|public.viewings_organisation_id_branch_id_follow_up_due_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.viewings",
+        "n|sch|public",
+        "n|col|public.viewings.organisation_id",
+        "n|col|public.viewings.branch_id",
+        "n|col|public.viewings.follow_up_due_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "viewings",
+        "viewings_organisation_id_enquiry_id_index"
+      ],
+      "writes": [
+        "s|idx|public.viewings_organisation_id_enquiry_id_index",
+        "n|idx|public.viewings_organisation_id_enquiry_id_index",
+        "e|idx|public.viewings_organisation_id_enquiry_id_index",
+        "n|rel|public.viewings_organisation_id_enquiry_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.viewings",
+        "n|sch|public",
+        "n|col|public.viewings.organisation_id",
+        "n|col|public.viewings.enquiry_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "viewings",
+        "viewings_organisation_id_listing_kind_converted_offer_id_index"
+      ],
+      "writes": [
+        "s|idx|public.viewings_organisation_id_listing_kind_converted_offer_id_index",
+        "n|idx|public.viewings_organisation_id_listing_kind_converted_offer_id_index",
+        "e|idx|public.viewings_organisation_id_listing_kind_converted_offer_id_index",
+        "n|rel|public.viewings_organisation_id_listing_kind_converted_offer_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.viewings",
+        "n|sch|public",
+        "n|col|public.viewings.organisation_id",
+        "n|col|public.viewings.listing_kind",
+        "n|col|public.viewings.converted_offer_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "diary_events"
+      ],
+      "writes": [
+        "s|fk|public.diary_events.diary_events_property_id_properties_id_fkey",
+        "n|fk|public.diary_events.diary_events_property_id_properties_id_fkey",
+        "e|fk|public.diary_events.diary_events_property_id_properties_id_fkey",
+        "n|con|public.diary_events.diary_events_property_id_properties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.diary_events",
+        "n|sch|public",
+        "n|tbl|public.properties",
+        "n|sch|public",
+        "n|col|public.diary_events.property_id",
+        "n|col|public.properties.id",
+        "e|uniqueness|public.properties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "diary_events"
+      ],
+      "writes": [
+        "s|fk|public.diary_events.diary_events_key_set_id_key_sets_id_fkey",
+        "n|fk|public.diary_events.diary_events_key_set_id_key_sets_id_fkey",
+        "e|fk|public.diary_events.diary_events_key_set_id_key_sets_id_fkey",
+        "n|con|public.diary_events.diary_events_key_set_id_key_sets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.diary_events",
+        "n|sch|public",
+        "n|tbl|public.key_sets",
+        "n|sch|public",
+        "n|col|public.diary_events.key_set_id",
+        "n|col|public.key_sets.id",
+        "e|uniqueness|public.key_sets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "interested_applicants"
+      ],
+      "writes": [
+        "s|fk|public.interested_applicants.interested_applicants_listing_id_listings_id_fkey",
+        "n|fk|public.interested_applicants.interested_applicants_listing_id_listings_id_fkey",
+        "e|fk|public.interested_applicants.interested_applicants_listing_id_listings_id_fkey",
+        "n|con|public.interested_applicants.interested_applicants_listing_id_listings_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.interested_applicants",
+        "n|sch|public",
+        "n|tbl|public.listings",
+        "n|sch|public",
+        "n|col|public.interested_applicants.listing_id",
+        "n|col|public.listings.id",
+        "e|uniqueness|public.listings.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "interested_applicants"
+      ],
+      "writes": [
+        "s|fk|public.interested_applicants.interested_applicants_applicant_party_id_parties_id_fkey",
+        "n|fk|public.interested_applicants.interested_applicants_applicant_party_id_parties_id_fkey",
+        "e|fk|public.interested_applicants.interested_applicants_applicant_party_id_parties_id_fkey",
+        "n|con|public.interested_applicants.interested_applicants_applicant_party_id_parties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.interested_applicants",
+        "n|sch|public",
+        "n|tbl|public.parties",
+        "n|sch|public",
+        "n|col|public.interested_applicants.applicant_party_id",
+        "n|col|public.parties.id",
+        "e|uniqueness|public.parties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "key_checkouts"
+      ],
+      "writes": [
+        "s|fk|public.key_checkouts.key_checkouts_key_set_id_key_sets_id_fkey",
+        "n|fk|public.key_checkouts.key_checkouts_key_set_id_key_sets_id_fkey",
+        "e|fk|public.key_checkouts.key_checkouts_key_set_id_key_sets_id_fkey",
+        "n|con|public.key_checkouts.key_checkouts_key_set_id_key_sets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.key_checkouts",
+        "n|sch|public",
+        "n|tbl|public.key_sets",
+        "n|sch|public",
+        "n|col|public.key_checkouts.key_set_id",
+        "n|col|public.key_sets.id",
+        "e|uniqueness|public.key_sets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "key_checkouts"
+      ],
+      "writes": [
+        "s|fk|public.key_checkouts.key_checkouts_diary_event_id_diary_events_id_fkey",
+        "n|fk|public.key_checkouts.key_checkouts_diary_event_id_diary_events_id_fkey",
+        "e|fk|public.key_checkouts.key_checkouts_diary_event_id_diary_events_id_fkey",
+        "n|con|public.key_checkouts.key_checkouts_diary_event_id_diary_events_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.key_checkouts",
+        "n|sch|public",
+        "n|tbl|public.diary_events",
+        "n|sch|public",
+        "n|col|public.key_checkouts.diary_event_id",
+        "n|col|public.diary_events.id",
+        "e|uniqueness|public.diary_events.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "key_checkouts"
+      ],
+      "writes": [
+        "s|fk|public.key_checkouts.key_checkouts_viewing_id_viewings_id_fkey",
+        "n|fk|public.key_checkouts.key_checkouts_viewing_id_viewings_id_fkey",
+        "e|fk|public.key_checkouts.key_checkouts_viewing_id_viewings_id_fkey",
+        "n|con|public.key_checkouts.key_checkouts_viewing_id_viewings_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.key_checkouts",
+        "n|sch|public",
+        "n|tbl|public.viewings",
+        "n|sch|public",
+        "n|col|public.key_checkouts.viewing_id",
+        "n|col|public.viewings.id",
+        "e|uniqueness|public.viewings.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "key_sets"
+      ],
+      "writes": [
+        "s|fk|public.key_sets.key_sets_property_id_properties_id_fkey",
+        "n|fk|public.key_sets.key_sets_property_id_properties_id_fkey",
+        "e|fk|public.key_sets.key_sets_property_id_properties_id_fkey",
+        "n|con|public.key_sets.key_sets_property_id_properties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.key_sets",
+        "n|sch|public",
+        "n|tbl|public.properties",
+        "n|sch|public",
+        "n|col|public.key_sets.property_id",
+        "n|col|public.properties.id",
+        "e|uniqueness|public.properties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "property_matches"
+      ],
+      "writes": [
+        "s|fk|public.property_matches.property_matches_listing_id_listings_id_fkey",
+        "n|fk|public.property_matches.property_matches_listing_id_listings_id_fkey",
+        "e|fk|public.property_matches.property_matches_listing_id_listings_id_fkey",
+        "n|con|public.property_matches.property_matches_listing_id_listings_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.property_matches",
+        "n|sch|public",
+        "n|tbl|public.listings",
+        "n|sch|public",
+        "n|col|public.property_matches.listing_id",
+        "n|col|public.listings.id",
+        "e|uniqueness|public.listings.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "property_matches"
+      ],
+      "writes": [
+        "s|fk|public.property_matches.property_matches_requirement_id_requirements_id_fkey",
+        "n|fk|public.property_matches.property_matches_requirement_id_requirements_id_fkey",
+        "e|fk|public.property_matches.property_matches_requirement_id_requirements_id_fkey",
+        "n|con|public.property_matches.property_matches_requirement_id_requirements_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.property_matches",
+        "n|sch|public",
+        "n|tbl|public.requirements",
+        "n|sch|public",
+        "n|col|public.property_matches.requirement_id",
+        "n|col|public.requirements.id",
+        "e|uniqueness|public.requirements.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "requirements"
+      ],
+      "writes": [
+        "s|fk|public.requirements.requirements_applicant_party_id_parties_id_fkey",
+        "n|fk|public.requirements.requirements_applicant_party_id_parties_id_fkey",
+        "e|fk|public.requirements.requirements_applicant_party_id_parties_id_fkey",
+        "n|con|public.requirements.requirements_applicant_party_id_parties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.requirements",
+        "n|sch|public",
+        "n|tbl|public.parties",
+        "n|sch|public",
+        "n|col|public.requirements.applicant_party_id",
+        "n|col|public.parties.id",
+        "e|uniqueness|public.parties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "viewing_defaults"
+      ],
+      "writes": [
+        "s|fk|public.viewing_defaults.viewing_defaults_listing_id_listings_id_fkey",
+        "n|fk|public.viewing_defaults.viewing_defaults_listing_id_listings_id_fkey",
+        "e|fk|public.viewing_defaults.viewing_defaults_listing_id_listings_id_fkey",
+        "n|con|public.viewing_defaults.viewing_defaults_listing_id_listings_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.viewing_defaults",
+        "n|sch|public",
+        "n|tbl|public.listings",
+        "n|sch|public",
+        "n|col|public.viewing_defaults.listing_id",
+        "n|col|public.listings.id",
+        "e|uniqueness|public.listings.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "viewing_feedback"
+      ],
+      "writes": [
+        "s|fk|public.viewing_feedback.viewing_feedback_viewing_id_viewings_id_fkey",
+        "n|fk|public.viewing_feedback.viewing_feedback_viewing_id_viewings_id_fkey",
+        "e|fk|public.viewing_feedback.viewing_feedback_viewing_id_viewings_id_fkey",
+        "n|con|public.viewing_feedback.viewing_feedback_viewing_id_viewings_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.viewing_feedback",
+        "n|sch|public",
+        "n|tbl|public.viewings",
+        "n|sch|public",
+        "n|col|public.viewing_feedback.viewing_id",
+        "n|col|public.viewings.id",
+        "e|uniqueness|public.viewings.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "viewing_site_visits"
+      ],
+      "writes": [
+        "s|fk|public.viewing_site_visits.viewing_site_visits_id_diary_events_id_fkey",
+        "n|fk|public.viewing_site_visits.viewing_site_visits_id_diary_events_id_fkey",
+        "e|fk|public.viewing_site_visits.viewing_site_visits_id_diary_events_id_fkey",
+        "n|con|public.viewing_site_visits.viewing_site_visits_id_diary_events_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.viewing_site_visits",
+        "n|sch|public",
+        "n|tbl|public.diary_events",
+        "n|sch|public",
+        "n|col|public.viewing_site_visits.id",
+        "n|col|public.diary_events.id",
+        "e|uniqueness|public.diary_events.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "viewing_site_visits"
+      ],
+      "writes": [
+        "s|fk|public.viewing_site_visits.viewing_site_visits_listing_id_listings_id_fkey",
+        "n|fk|public.viewing_site_visits.viewing_site_visits_listing_id_listings_id_fkey",
+        "e|fk|public.viewing_site_visits.viewing_site_visits_listing_id_listings_id_fkey",
+        "n|con|public.viewing_site_visits.viewing_site_visits_listing_id_listings_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.viewing_site_visits",
+        "n|sch|public",
+        "n|tbl|public.listings",
+        "n|sch|public",
+        "n|col|public.viewing_site_visits.listing_id",
+        "n|col|public.listings.id",
+        "e|uniqueness|public.listings.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "viewing_tokens"
+      ],
+      "writes": [
+        "s|fk|public.viewing_tokens.viewing_tokens_viewing_id_viewings_id_fkey",
+        "n|fk|public.viewing_tokens.viewing_tokens_viewing_id_viewings_id_fkey",
+        "e|fk|public.viewing_tokens.viewing_tokens_viewing_id_viewings_id_fkey",
+        "n|con|public.viewing_tokens.viewing_tokens_viewing_id_viewings_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.viewing_tokens",
+        "n|sch|public",
+        "n|tbl|public.viewings",
+        "n|sch|public",
+        "n|col|public.viewing_tokens.viewing_id",
+        "n|col|public.viewings.id",
+        "e|uniqueness|public.viewings.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "viewing_tokens"
+      ],
+      "writes": [
+        "s|fk|public.viewing_tokens.viewing_tokens_diary_event_id_diary_events_id_fkey",
+        "n|fk|public.viewing_tokens.viewing_tokens_diary_event_id_diary_events_id_fkey",
+        "e|fk|public.viewing_tokens.viewing_tokens_diary_event_id_diary_events_id_fkey",
+        "n|con|public.viewing_tokens.viewing_tokens_diary_event_id_diary_events_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.viewing_tokens",
+        "n|sch|public",
+        "n|tbl|public.diary_events",
+        "n|sch|public",
+        "n|col|public.viewing_tokens.diary_event_id",
+        "n|col|public.diary_events.id",
+        "e|uniqueness|public.diary_events.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "viewing_tokens"
+      ],
+      "writes": [
+        "s|fk|public.viewing_tokens.viewing_tokens_party_id_parties_id_fkey",
+        "n|fk|public.viewing_tokens.viewing_tokens_party_id_parties_id_fkey",
+        "e|fk|public.viewing_tokens.viewing_tokens_party_id_parties_id_fkey",
+        "n|con|public.viewing_tokens.viewing_tokens_party_id_parties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.viewing_tokens",
+        "n|sch|public",
+        "n|tbl|public.parties",
+        "n|sch|public",
+        "n|col|public.viewing_tokens.party_id",
+        "n|col|public.parties.id",
+        "e|uniqueness|public.parties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "viewings"
+      ],
+      "writes": [
+        "s|fk|public.viewings.viewings_listing_id_listings_id_fkey",
+        "n|fk|public.viewings.viewings_listing_id_listings_id_fkey",
+        "e|fk|public.viewings.viewings_listing_id_listings_id_fkey",
+        "n|con|public.viewings.viewings_listing_id_listings_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.viewings",
+        "n|sch|public",
+        "n|tbl|public.listings",
+        "n|sch|public",
+        "n|col|public.viewings.listing_id",
+        "n|col|public.listings.id",
+        "e|uniqueness|public.listings.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "viewings"
+      ],
+      "writes": [
+        "s|fk|public.viewings.viewings_property_id_properties_id_fkey",
+        "n|fk|public.viewings.viewings_property_id_properties_id_fkey",
+        "e|fk|public.viewings.viewings_property_id_properties_id_fkey",
+        "n|con|public.viewings.viewings_property_id_properties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.viewings",
+        "n|sch|public",
+        "n|tbl|public.properties",
+        "n|sch|public",
+        "n|col|public.viewings.property_id",
+        "n|col|public.properties.id",
+        "e|uniqueness|public.properties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "viewings"
+      ],
+      "writes": [
+        "s|fk|public.viewings.viewings_applicant_party_id_parties_id_fkey",
+        "n|fk|public.viewings.viewings_applicant_party_id_parties_id_fkey",
+        "e|fk|public.viewings.viewings_applicant_party_id_parties_id_fkey",
+        "n|con|public.viewings.viewings_applicant_party_id_parties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.viewings",
+        "n|sch|public",
+        "n|tbl|public.parties",
+        "n|sch|public",
+        "n|col|public.viewings.applicant_party_id",
+        "n|col|public.parties.id",
+        "e|uniqueness|public.parties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "viewings"
+      ],
+      "writes": [
+        "s|fk|public.viewings.viewings_requirement_id_requirements_id_fkey",
+        "n|fk|public.viewings.viewings_requirement_id_requirements_id_fkey",
+        "e|fk|public.viewings.viewings_requirement_id_requirements_id_fkey",
+        "n|con|public.viewings.viewings_requirement_id_requirements_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.viewings",
+        "n|sch|public",
+        "n|tbl|public.requirements",
+        "n|sch|public",
+        "n|col|public.viewings.requirement_id",
+        "n|col|public.requirements.id",
+        "e|uniqueness|public.requirements.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "viewings"
+      ],
+      "writes": [
+        "s|fk|public.viewings.viewings_match_id_property_matches_id_fkey",
+        "n|fk|public.viewings.viewings_match_id_property_matches_id_fkey",
+        "e|fk|public.viewings.viewings_match_id_property_matches_id_fkey",
+        "n|con|public.viewings.viewings_match_id_property_matches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.viewings",
+        "n|sch|public",
+        "n|tbl|public.property_matches",
+        "n|sch|public",
+        "n|col|public.viewings.match_id",
+        "n|col|public.property_matches.id",
+        "e|uniqueness|public.property_matches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "viewings"
+      ],
+      "writes": [
+        "s|fk|public.viewings.viewings_diary_event_id_viewing_site_visits_id_fkey",
+        "n|fk|public.viewings.viewings_diary_event_id_viewing_site_visits_id_fkey",
+        "e|fk|public.viewings.viewings_diary_event_id_viewing_site_visits_id_fkey",
+        "n|con|public.viewings.viewings_diary_event_id_viewing_site_visits_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.viewings",
+        "n|sch|public",
+        "n|tbl|public.viewing_site_visits",
+        "n|sch|public",
+        "n|col|public.viewings.diary_event_id",
+        "n|col|public.viewing_site_visits.id",
+        "e|uniqueness|public.viewing_site_visits.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "diary_events",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "interested_applicants",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "key_checkouts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "key_sets",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "property_matches",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "requirements",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "viewing_defaults",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "viewing_feedback",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "viewing_site_visits",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "viewing_tokens",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "viewings",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "branches",
+        "name": "strict_diary_overlap_block",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "branches",
+        "name": "allow_unaccompanied_viewings",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "branches",
+        "name": "manager_viewing_override",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "listings",
+        "name": "archived_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "diary_events",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "diary_events",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "diary_events",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "diary_events",
+        "name": "property_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "diary_events",
+        "name": "assigned_user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "diary_events",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "diary_events",
+        "name": "start_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "diary_events",
+        "name": "end_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "diary_events",
+        "name": "busy",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "diary_events",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "diary_events",
+        "name": "key_set_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "diary_events",
+        "name": "access_blocked_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "interested_applicants",
+        "name": "listing_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "interested_applicants",
+        "name": "applicant_party_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "interested_applicants",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_checkouts",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_checkouts",
+        "name": "key_set_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_checkouts",
+        "name": "diary_event_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_checkouts",
+        "name": "viewing_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_checkouts",
+        "name": "holder_user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_checkouts",
+        "name": "work_order_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_checkouts",
+        "name": "contractor_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_checkouts",
+        "name": "decant_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_checkouts",
+        "name": "holder_party_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_checkouts",
+        "name": "expected_return_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_checkouts",
+        "name": "checked_out_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_checkouts",
+        "name": "closed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_checkouts",
+        "name": "closed_by_user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_checkouts",
+        "name": "lost",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_sets",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_sets",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_sets",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_sets",
+        "name": "property_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_sets",
+        "name": "block_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_sets",
+        "name": "tag",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_sets",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'checked_in'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_sets",
+        "name": "lost_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_sets",
+        "name": "reported_by_user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_sets",
+        "name": "last_holder_user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_sets",
+        "name": "incident_viewing_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_sets",
+        "name": "incident_notes",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_sets",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_matches",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_matches",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_matches",
+        "name": "listing_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_matches",
+        "name": "requirement_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_matches",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_matches",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "requirements",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "requirements",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "requirements",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "requirements",
+        "name": "applicant_party_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "requirements",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "requirements",
+        "name": "qualification",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "requirements",
+        "name": "active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "requirements",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_defaults",
+        "name": "listing_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_defaults",
+        "name": "access",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_feedback",
+        "name": "viewing_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_feedback",
+        "name": "feedback",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_feedback",
+        "name": "owner_report",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_feedback",
+        "name": "shared_with_owner_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_feedback",
+        "name": "shared_by_user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_feedback",
+        "name": "owner_viewed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_feedback",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_site_visits",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_site_visits",
+        "name": "listing_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_site_visits",
+        "name": "viewing_mode",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_site_visits",
+        "name": "max_capacity",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_site_visits",
+        "name": "access",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_site_visits",
+        "name": "tenancy_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_site_visits",
+        "name": "affected_occupier_party_ids",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_site_visits",
+        "name": "occupant_notice_sent_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_site_visits",
+        "name": "occupant_notice_channel",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_site_visits",
+        "name": "notice_proof",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_site_visits",
+        "name": "notice_waiver_party_ids",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_site_visits",
+        "name": "occupant_confirmed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_site_visits",
+        "name": "occupant_confirmed_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_site_visits",
+        "name": "occupant_access_mode",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_site_visits",
+        "name": "occupant_access_refused",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_site_visits",
+        "name": "agent_confirmed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_site_visits",
+        "name": "agent_confirmed_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_site_visits",
+        "name": "reschedule_request",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_site_visits",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_tokens",
+        "name": "digest",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_tokens",
+        "name": "viewing_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_tokens",
+        "name": "diary_event_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_tokens",
+        "name": "party_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_tokens",
+        "name": "role",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_tokens",
+        "name": "expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_tokens",
+        "name": "revoked_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_tokens",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "listing_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "property_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "listing_kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "applicant_party_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "requirement_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "match_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "source",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "enquiry_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "diary_event_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "parent_viewing_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "start_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "end_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "provisional",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "listing_status_at_booking",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "guard_overridden_by_user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "guard_override_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "notify_applicant",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "notify_property_owner",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "applicant_confirmed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "applicant_confirmed_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "reschedule_request",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "attended_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "no_show_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "recorded_by_user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "cancelled_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "cancelled_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "cancellation_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "follow_up_days",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "follow_up_due_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "outcome",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'awaiting_follow_up'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "converted_offer_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "conversion_fingerprint",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "diary_events",
+        "name": "diary_events_organisation_id_assigned_user_id_start_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "assigned_user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "start_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "diary_events",
+        "name": "diary_events_property_id_start_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "property_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "start_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "diary_events",
+        "name": "diary_events_key_set_id_start_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "key_set_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "start_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_checkouts",
+        "name": "key_checkouts_key_set_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "key_set_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"closed_at\" is null",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_checkouts",
+        "name": "key_checkouts_diary_event_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "diary_event_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_sets",
+        "name": "key_sets_organisation_id_branch_id_tag_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "branch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "tag",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_sets",
+        "name": "key_sets_property_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "property_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_matches",
+        "name": "property_matches_listing_id_requirement_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "listing_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "requirement_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "requirements",
+        "name": "requirements_organisation_id_applicant_party_id_kind_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "applicant_party_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "kind",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_site_visits",
+        "name": "viewing_site_visits_listing_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "listing_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_site_visits",
+        "name": "viewing_site_visits_tenancy_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "tenancy_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_tokens",
+        "name": "viewing_tokens_viewing_id_role_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "viewing_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "role",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_tokens",
+        "name": "viewing_tokens_diary_event_id_role_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "diary_event_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "role",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "viewings_organisation_id_branch_id_start_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "branch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "start_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "viewings_listing_id_start_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "listing_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "start_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "viewings_diary_event_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "diary_event_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "viewings_applicant_party_id_no_show_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "applicant_party_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "no_show_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "viewings_organisation_id_branch_id_follow_up_due_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "branch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "follow_up_due_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "viewings_organisation_id_enquiry_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "enquiry_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "viewings_organisation_id_listing_kind_converted_offer_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "listing_kind",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "converted_offer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "diary_events",
+        "name": "diary_events_property_id_properties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "property_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "properties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "diary_events",
+        "name": "diary_events_key_set_id_key_sets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "key_set_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "key_sets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "interested_applicants",
+        "name": "interested_applicants_listing_id_listings_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "listing_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "listings",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "interested_applicants",
+        "name": "interested_applicants_applicant_party_id_parties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "applicant_party_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "parties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_checkouts",
+        "name": "key_checkouts_key_set_id_key_sets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "key_set_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "key_sets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_checkouts",
+        "name": "key_checkouts_diary_event_id_diary_events_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "diary_event_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "diary_events",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_checkouts",
+        "name": "key_checkouts_viewing_id_viewings_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "viewing_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "viewings",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_sets",
+        "name": "key_sets_property_id_properties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "property_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "properties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_matches",
+        "name": "property_matches_listing_id_listings_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "listing_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "listings",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_matches",
+        "name": "property_matches_requirement_id_requirements_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "requirement_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "requirements",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "requirements",
+        "name": "requirements_applicant_party_id_parties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "applicant_party_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "parties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_defaults",
+        "name": "viewing_defaults_listing_id_listings_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "listing_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "listings",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_feedback",
+        "name": "viewing_feedback_viewing_id_viewings_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "viewing_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "viewings",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_site_visits",
+        "name": "viewing_site_visits_id_diary_events_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "diary_events",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_site_visits",
+        "name": "viewing_site_visits_listing_id_listings_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "listing_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "listings",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_tokens",
+        "name": "viewing_tokens_viewing_id_viewings_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "viewing_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "viewings",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_tokens",
+        "name": "viewing_tokens_diary_event_id_diary_events_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "diary_event_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "diary_events",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_tokens",
+        "name": "viewing_tokens_party_id_parties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "party_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "parties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "viewings_listing_id_listings_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "listing_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "listings",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "viewings_property_id_properties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "property_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "properties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "viewings_applicant_party_id_parties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "applicant_party_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "parties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "viewings_requirement_id_requirements_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "requirement_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "requirements",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "viewings_match_id_property_matches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "match_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "property_matches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "viewings_diary_event_id_viewing_site_visits_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "diary_event_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "viewing_site_visits",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "interested_applicants",
+        "name": "interested_applicants_pkey",
+        "columns": [
+          "listing_id",
+          "applicant_party_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "diary_events",
+        "name": "diary_events_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_checkouts",
+        "name": "key_checkouts_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_sets",
+        "name": "key_sets_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_matches",
+        "name": "property_matches_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "requirements",
+        "name": "requirements_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_defaults",
+        "name": "viewing_defaults_pkey",
+        "columns": [
+          "listing_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_feedback",
+        "name": "viewing_feedback_pkey",
+        "columns": [
+          "viewing_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_site_visits",
+        "name": "viewing_site_visits_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_tokens",
+        "name": "viewing_tokens_pkey",
+        "columns": [
+          "digest"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "viewings_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "diary_events",
+        "name": "diary_slot",
+        "value": "\"end_at\" > \"start_at\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_checkouts",
+        "name": "custody_source",
+        "value": "num_nonnulls(\"viewing_id\",\"work_order_id\",\"decant_id\") = 1 and (\"viewing_id\" is null) = (\"diary_event_id\" is null) and (\"viewing_id\" is null) = (\"holder_user_id\" is null) and (\"work_order_id\" is null) = (\"contractor_id\" is null) and (\"decant_id\" is null) = (\"holder_party_id\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_sets",
+        "name": "key_target",
+        "value": "num_nonnulls(\"property_id\", \"block_id\") = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_sets",
+        "name": "key_status",
+        "value": "\"status\" in ('checked_in','checked_out','lost')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "viewing_slot",
+        "value": "\"end_at\" > \"start_at\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "viewing_outcome",
+        "value": "\"outcome\" IN ('awaiting_follow_up','not_known','further_viewing','made_offer','not_interested','no_show','requested_more_info','under_consideration','consulting_with_partner','shortlisted','left_message')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "viewing_status",
+        "value": "\"status\" IN ('provisional','awaiting_tenant_notice','awaiting_confirmation','confirmed','attended','no_show','cancelled')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewings",
+        "name": "viewing_converted",
+        "value": "\"converted_offer_id\" IS NULL OR (\"status\"='attended' AND \"outcome\"='made_offer' AND \"conversion_fingerprint\" IS NOT NULL)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}
