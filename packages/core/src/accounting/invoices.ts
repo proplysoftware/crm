@@ -277,6 +277,8 @@ export const raiseCharge = Effect.fn("Accounts.charge")(function* (
       return yield* fail("Deposit exceeds the agreed or permitted amount.", "DEPOSIT_CAP", 412)
   }
   if (rent) {
+    if (t.status === "ending" && !t.vacateDate)
+      return yield* locked("Use a separate occupation charge during holdover.", "HOLDOVER")
     if (
       yield* db.query.lettingInvoices
         .findFirst({

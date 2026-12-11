@@ -153,7 +153,11 @@ export const dispatchQueuedMessages = Effect.fn("Messages.dispatch")(function* (
       : { status: "failed", lastError: describeFailure(result.failure) }
     yield* db
       .update(outboundMessages)
-      .set(changes)
+      .set(
+        message.relatedEntity === "esign_signer"
+          ? { ...changes, body: "Private link removed" }
+          : changes,
+      )
       .where(eq(outboundMessages.id, message.id))
       .pipe(Effect.orDie)
     if (Result.isSuccess(result)) sent += 1

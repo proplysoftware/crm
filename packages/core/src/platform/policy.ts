@@ -49,6 +49,9 @@ export const eventVisibleTo = (actor: StaffActor, event: DomainEvent): boolean =
       return false
     case "entity.changed": {
       if (event.organisationId !== actor.organisationId) return false
+      if (event.entity === "ledger" && !hasRole(actor, ["accounts", "manager", "admin"]))
+        return false
+      if (event.entity === "complaint" && !hasRole(actor, ["manager", "admin"])) return false
       if (event.audience === "restricted") return hasPermission(actor, "nominated_officer")
       return event.branchId === null || hasBranchAccess(actor, event.branchId)
     }
