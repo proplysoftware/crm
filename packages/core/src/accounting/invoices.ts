@@ -216,7 +216,7 @@ export const raiseCharge = Effect.fn("Accounts.charge")(function* (
         .pipe(Effect.orDie)
     )
       return yield* locked("A demand already exists for this period.")
-    if (dueDate < t.firstRentDueDate || (t.vacateDate && dueDate >= t.vacateDate))
+    if (dueDate < t.firstRentDueDate || (t.vacateDate && dueDate > t.vacateDate))
       return yield* fail("Demand is outside the tenancy.")
   }
   const next = nextRentDate(dueDate, terms)

@@ -273,7 +273,12 @@ export const Debt = Schema.Struct({
   invoiceId: Name,
   amountPence: Positive,
   reason: Notes,
-  kind: Schema.Literals(["bad_debt_write_off", "former_tenant_debt_recovery", "interest_waiver"]),
+  kind: Schema.Literals([
+    "former_tenant_transfer",
+    "bad_debt_write_off",
+    "former_tenant_debt_recovery",
+    "interest_waiver",
+  ]),
 })
 export const SalesCharge = Schema.Struct({
   ...Request,
@@ -321,6 +326,14 @@ export const MaintenanceInvoice = Schema.Struct({
   costCodeId: nullable(Name),
   markupNetPence: Amount,
   markupVatPence: Amount,
+})
+export const MaintenanceDispute = Schema.Struct({
+  ...Request,
+  organisationId: Name,
+  partyId: Name,
+  tenancyId: Name,
+  tenantInvoiceId: Name,
+  reason: Notes,
 })
 export const MaintenanceAdjustment = Schema.Struct({
   ...Request,
