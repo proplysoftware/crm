@@ -4,10 +4,36 @@ import type { Action, Source, State } from "@proply/contracts/tenancy"
 import { and, Database, eq, isNull, ne, tenancies, tenancyParties } from "@proply/db"
 import { addLondonDays as days } from "../appraisal/domain/dates"
 import { requireRole } from "../platform"
+import { checkoutTenancyKeys, returnTenancyKeys } from "../viewing"
+import { checkAgreement } from "./agreements"
+import { finishChecks } from "./checks"
+import { issuedKeys } from "./move"
 import { TENANCY_LIFECYCLE_CONFIG as C } from "./lifecycle-config"
 import { LifecycleDependencies, scopeOf } from "./ports"
 import { evidence, failure, invalid } from "./rules"
 import { cancelPrompts, digest, prompt } from "./store"
+
+export const piRoster = Effect.fn("Tenancy.piRoster")(function* (s: Source, state: State) {
+  if (!state.piDue) return []
+  const ids = new Set(
+    state.piTenantIds ??
+      s.parties
+        .filter((p) => !p.movedOutDate && (p.role === "lead_tenant" || p.role === "tenant"))
+        .map((p) => p.partyId),
+  )
+  if (!ids.size) return yield* evidence("Reconcile the tenant roster for prescribed information.")
+  if (s.depositPayerPartyId) ids.add(s.depositPayerPartyId)
+  const db = yield* Database
+  const rows = yield* db.query.parties
+    .findMany({
+      where: { organisationId: s.organisationId, id: { in: [...ids] } },
+      orderBy: { id: "asc" },
+    })
+    .pipe(Effect.orDie)
+  if (rows.length !== ids.size)
+    return yield* evidence("Verify the deposit payer and tenant roster.")
+  return rows.map((p) => ({ partyId: p.id, name: p.displayName }))
+})
 
 export const fee = Effect.fn("Tenancy.charge")(function* (
   actor: StaffActor,
@@ -107,6 +133,8 @@ export const completeSwap = Effect.fn("Tenancy.completeSwap")(function* (
     return yield* evidence("Record the share transfer and notify the scheme.")
   if (c.expiresOn && c.expiresOn <= today)
     return yield* evidence("The incoming person's Right to Rent has expired.")
+  yield* checkAgreement(actor, s, c.deed, "tenancy_assignment_deed", s.tenancyId, swap)
+  const entrant = yield* finishChecks(actor, s, swap, c, today)
   yield* fee(actor, s, swap.feePence, false, today)
   const member = (partyId: string) =>
     and(
@@ -132,12 +160,28 @@ export const completeSwap = Effect.fn("Tenancy.completeSwap")(function* (
     .insert(tenancyParties)
     .values({
       tenancyId: s.tenancyId,
-      partyId: swap.incomingId,
-      role: s.tenancyType === "company_let" ? "permitted_occupier" : "tenant",
+      ...entrant,
       movedInDate: today,
       shareBps: outgoing.shareBps,
     })
     .pipe(Effect.orDie)
+  const keys = (yield* issuedKeys(actor, s.tenancyId)).filter(
+    (k) => k.holderPartyId === swap.outgoingId,
+  )
+  if (keys.length !== c.keyTransfers.length)
+    return yield* evidence("Confirm the handover of each key set held by the departing sharer.")
+  for (const key of keys) {
+    const item = c.keyTransfers.find((i) => i.keySetId === key.keySetId)
+    if (!item)
+      return yield* evidence("The outgoing key register has changed. Verify each handover.")
+    const details = { ...key, blockId: null, tenancyId: s.tenancyId }
+    yield* returnTenancyKeys(actor, { ...details, lost: false, reason: item.proof }).pipe(
+      Effect.mapError(() => invalid("Check the departing sharer’s key record.")),
+    )
+    yield* checkoutTenancyKeys(actor, { ...details, holderPartyId: swap.incomingId }).pipe(
+      Effect.mapError(() => invalid("Cannot issue the keys to the incoming sharer.")),
+    )
+  }
   yield* db
     .update(tenancies)
     .set({
@@ -161,17 +205,21 @@ export const completeSwap = Effect.fn("Tenancy.completeSwap")(function* (
   if (active.length !== 1 || active[0]?.partyId !== swap.leadTenantId)
     return yield* evidence("A single current lead tenant is required.")
   yield* cancelPrompts(s, ["swap"])
-  if (c.expiresOn)
-    yield* prompt(
-      s,
-      "right-to-rent",
-      "Recheck Right to Rent for " + swap.incomingId,
-      c.expiresOn,
-      true,
-    )
   const piDue = needsPI ? days(today, C.piDays) : null
   if (piDue)
     yield* prompt(s, "pi", "Update the scheme roster and serve prescribed information", piDue, true)
-  yield* prompt(s, "portal", "Verify access removal and invite the incoming occupier", today, true)
-  return piDue
+  const piTenantIds = piDue
+    ? [
+        ...s.parties
+          .filter(
+            (p) =>
+              !p.movedOutDate &&
+              p.partyId !== swap.outgoingId &&
+              (p.role === "lead_tenant" || p.role === "tenant"),
+          )
+          .map((p) => p.partyId),
+        swap.incomingId,
+      ]
+    : []
+  return { piDue, piTenantIds }
 })

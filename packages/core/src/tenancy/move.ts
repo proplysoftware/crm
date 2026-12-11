@@ -296,7 +296,7 @@ export const utilityHandover = Effect.fn("Tenancy.utilityHandover")(function* (
   if (!branch) return yield* invalid("Verify the billing branch.")
   const incoming = (yield* replacement(s, true))
     .filter((t) => t.start >= c.vacatedAt && t.start <= addLondonDays(c.vacatedAt, 1))
-    .sort((a, b) => a.start.localeCompare(b.start))[0]
+    .toSorted((a, b) => a.start.localeCompare(b.start))[0]
   return {
     address: s.address,
     uprn: s.uprn,

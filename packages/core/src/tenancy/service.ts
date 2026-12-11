@@ -27,6 +27,7 @@ import { TENANCY_LIFECYCLE_CONFIG as C } from "./lifecycle-config"
 import { notifyRepairs, unpaidRent, readBalances, syncRent } from "./ports"
 import { depositCap, claimable, failure } from "./rules"
 import { issuedKeys } from "./move"
+import { piRoster } from "./parties"
 import { nextAction } from "./schedule"
 import { releasePlan } from "./settlement"
 import { cancelPrompts, digest, load, prompt, scope, updateMaster } from "./store"
@@ -61,6 +62,7 @@ export const loadLifecycle = Effect.fn("Tenancy.get")(function* (actor: StaffAct
     source,
     state,
     keys: yield* issuedKeys(actor, id),
+    piRecipients: yield* piRoster(source, state),
     agreements: manager(actor) && !state.checkout ? yield* signedDocuments(source) : [],
     history: history.map((e) => ({
       version: e.version,
@@ -71,8 +73,8 @@ export const loadLifecycle = Effect.fn("Tenancy.get")(function* (actor: StaffAct
     })),
     today,
     nextTermStart: source.endDate ? addLondonDays(source.endDate, 1) : null,
-    unpaidRent: invoices.map(({ id, invoiceNumber, dueDate, balancePence }) => ({
-      id,
+    unpaidRent: invoices.map(({ id: invoiceId, invoiceNumber, dueDate, balancePence }) => ({
+      id: invoiceId,
       invoiceNumber,
       dueDate,
       balancePence,

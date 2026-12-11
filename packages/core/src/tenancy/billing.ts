@@ -26,7 +26,9 @@ export const reconcileRent = Effect.fn("Tenancy.reconcileRent")(function* (
   const renewal = step.renewedTerm
   const end = vacateDate(step.state)
   if (!renewal && end === s.vacateDate) return
-  const earliest = [s.vacateDate, end, renewal?.startDate].filter((v): v is string => !!v).sort()[0]
+  const earliest = [s.vacateDate, end, renewal?.startDate]
+    .filter((v): v is string => !!v)
+    .toSorted()[0]
   if (!earliest) return
   const effectiveDate = periodStart(s, earliest)
   const db = yield* Database

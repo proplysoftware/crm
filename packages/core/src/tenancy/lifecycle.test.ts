@@ -625,15 +625,30 @@ describe.skipIf(!hasDatabase)("WF05 lifecycle", () => {
               run({ ...checkout, meters: [], keys: [{ id: keySetId, status: "lost" }] }),
             )
             assert.lengthOf(yield* listTenancyKeys(actor, tenancyId), 1)
-            yield* run({ ...checkout, keys: [{ id: keySetId, status: "lost" }] })
+            const deps = yield* LifecycleDependencies
+            const offline = {
+              ...deps,
+              intakeMaintenance: () => Effect.fail(failure("UNAVAILABLE", "Offline")),
+            }
+            yield* run({ ...checkout, keys: [{ id: keySetId, status: "lost" }] }).pipe(
+              Effect.provideService(LifecycleDependencies, offline),
+            )
             assert.isEmpty(yield* listTenancyKeys(actor, tenancyId))
+            assert.isTrue((yield* view()).state.maintenanceDue)
+            assert.isFalse(
+              yield* sweepTenancy(actor, tenancyId).pipe(
+                Effect.provideService(LifecycleDependencies, offline),
+              ),
+            )
+            assert.isTrue(yield* sweepTenancy(actor, tenancyId))
+            assert.isFalse(yield* sweepTenancy(actor, tenancyId))
+            assert.isFalse((yield* view()).state.maintenanceDue)
             assert.lengthOf(
               yield* db.query.maintenanceIssues.findMany({ where: { organisationId } }),
               1,
             )
             yield* run({ _tag: "propose", lines: [], authority: "landlord" })
             assert.equal((yield* view()).state.settlement?.stage, "released")
-            const deps = yield* LifecycleDependencies
             yield* Effect.flip(
               run({ _tag: "terminate" }).pipe(
                 Effect.provideService(LifecycleDependencies, {
@@ -764,26 +779,44 @@ describe.skipIf(!hasDatabase)("WF05 lifecycle", () => {
         ),
     )
     test.effect("enforces the continuing lead, retains party history and withdraws notice", () =>
-      withBooks(({ actor, lead, organisationId, tenancyId }) =>
+      withBooks(({ actor, lead, organisationId, tenancyId, branchId, propertyId }) =>
         Effect.gen(function* () {
-          const { run, db, view } = yield* open(actor, tenancyId)
+          const { run, db, view } = yield* open(actor, tenancyId, 100001n)
           const other = "other_" + tenancyId,
             incoming = "new_" + tenancyId
+          yield* db
+            .update(tenancies)
+            .set({ depositPayerPartyId: lead })
+            .where(eq(tenancies.id, tenancyId))
           yield* db.insert(parties).values(
             [other, incoming].map((id) => ({
               id,
               organisationId,
               displayName: id,
+              email: id === incoming ? "incoming@example.test" : "continuing@example.test",
               kind: "person",
             })),
           )
           yield* db.insert(tenancyParties).values({ tenancyId, partyId: other, role: "tenant" })
+          const keySetId = "front_" + tenancyId
+          yield* db
+            .insert(keySets)
+            .values({ id: keySetId, branchId, organisationId, propertyId, tag: "Front" })
+          yield* checkoutTenancyKeys(actor, {
+            branchId,
+            propertyId,
+            tenancyId,
+            keySetId,
+            holderPartyId: lead,
+            blockId: null,
+          })
           const swap: Action<"sharerSwap"> = {
             _tag: "sharerSwap",
             outgoingId: lead,
             incomingId: incoming,
             leadTenantId: other,
             consent: "letter",
+            contactProof: "Contact verified",
             households: 2,
             feePence: 0n,
             reasonableCost: null,
@@ -793,17 +826,89 @@ describe.skipIf(!hasDatabase)("WF05 lifecycle", () => {
           yield* Effect.flip(run({ ...swap, feePence: 5001n, tenantRequest: "letter" }))
           yield* run(swap)
           assert.equal((yield* view()).state.stage, "sharer_swap_in_progress")
-          yield* run({
+          const complete: Action<"completeSwap"> = {
             _tag: "completeSwap",
-            rightToRent: "verified passport",
+            dateOfBirth: "1990-05-14",
+            method: "home_office_share_code",
+            checkedOn: today,
+            rightToRent: "verified status",
             referencing: "approved",
+            annualIncomePence: 4000000n,
+            keyTransfers: [{ keySetId, proof: "Signed handover" }],
             deed: "signed",
-            expiresOn: null,
-            depositTransfer: null,
-          })
+            expiresOn: days(today, 150),
+            depositTransfer: "Scheme has accepted the transfer",
+          }
+          yield* Effect.flip(run(complete))
+          yield* run({ _tag: "cancelSwap", reason: "Changed request" })
+          yield* run(swap)
+          const deed = yield* signed(
+            actor,
+            branchId,
+            tenancyId,
+            "tenancy_assignment_deed",
+            tenancyId,
+            ["continuing@example.test", "incoming@example.test"],
+          )
+          const ready = { ...complete, deed }
+          yield* Effect.flip(run({ ...ready, keyTransfers: [] }))
+          assert.equal((yield* listTenancyKeys(actor, tenancyId))[0]?.holderPartyId, lead)
+          yield* Effect.flip(run({ ...ready, annualIncomePence: 1n }))
+          yield* Effect.flip(run({ ...ready, depositTransfer: null }))
+          yield* Effect.flip(run({ ...ready, dateOfBirth: today }))
+          yield* Effect.flip(run({ ...ready, checkedOn: days(today, -29) }))
+          yield* Effect.flip(run({ ...ready, expiresOn: days(today, -1) }))
+          yield* db
+            .update(parties)
+            .set({ email: "unrelated@example.test" })
+            .where(eq(parties.id, incoming))
+          yield* Effect.flip(run(ready))
+          yield* db
+            .update(parties)
+            .set({ email: "incoming@example.test" })
+            .where(eq(parties.id, incoming))
+          assert.equal((yield* getTenancy(actor, tenancyId)).leadTenantId, lead)
+          yield* run(ready)
+          assert.equal((yield* listTenancyKeys(actor, tenancyId))[0]?.holderPartyId, incoming)
           const t = yield* getTenancy(actor, tenancyId)
           assert.equal(t.leadTenantId, other)
           assert.equal(t.parties.find((p) => p.partyId === lead)?.movedOutDate, today)
+          assert.equal(
+            t.parties.find((p) => p.partyId === incoming)?.dateOfBirth,
+            complete.dateOfBirth,
+          )
+          const checks = yield* db.query.lettingChecks.findMany({
+            where: { subjectId: tenancyId, partyId: incoming, current: true },
+          })
+          assert.sameMembers(
+            checks.map((c) => c.result),
+            ["passed", "time_limited"],
+          )
+          assert.isNotEmpty(
+            yield* db.query.lettingReminders.findMany({
+              where: { subjectId: tenancyId, kind: "right:" + incoming },
+            }),
+          )
+          const messages = yield* db.query.outboundMessages.findMany({
+            where: {
+              organisationId,
+              relatedId: tenancyId,
+              template: "lettings",
+              relatedEntity: "tenancy",
+            },
+          })
+          assert.equal(messages[0]?.toAddress, "incoming@example.test")
+          assert.equal((yield* view()).state.piDue, days(today, 30))
+          const serve: Action<"servePI"> = {
+            _tag: "servePI",
+            certificate: "Signed certificate",
+            roster: "Updated roster",
+            recipients: [other, incoming, lead],
+          }
+          yield* Effect.flip(run({ ...serve, recipients: [other, incoming] }))
+          yield* Effect.flip(run({ ...serve, recipients: [other, lead, lead] }))
+          yield* run(serve)
+          assert.isNull((yield* view()).state.piDue)
           yield* run(notice)
           yield* run({ _tag: "withdrawNotice", mutualConsent: "both signatures" })
           assert.equal((yield* view()).state.stage, "active")

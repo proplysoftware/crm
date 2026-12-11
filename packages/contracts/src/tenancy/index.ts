@@ -1,6 +1,7 @@
 import { Schema as S } from "effect"
 import { Rpc, RpcGroup } from "effect/rpc"
 import { Forbidden, StaffSession } from "../appraisal"
+import { Amount, LIMITS, RightToRentMethod } from "../lettings"
 import {
   Award,
   Checkout,
@@ -26,16 +27,25 @@ export const Command = S.Union([
   S.TaggedStruct("commitRenewal", { signedAgreement: Evidence }),
   S.TaggedStruct("cancelRenewal", { reason: Evidence }),
   S.TaggedStruct("rollPeriodic", {}),
-  S.TaggedStruct("sharerSwap", Swap.fields),
+  S.TaggedStruct("sharerSwap", { ...Swap.fields, contactProof: Evidence }),
   S.TaggedStruct("completeSwap", {
+    dateOfBirth: DateOnly,
+    method: RightToRentMethod,
+    checkedOn: DateOnly,
     rightToRent: Evidence,
-    referencing: Evidence,
-    deed: Evidence,
+    referencing: opt(Evidence),
+    annualIncomePence: opt(Amount),
+    keyTransfers: S.Array(S.Struct({ keySetId: Id, proof: Evidence })).check(S.isMaxLength(100)),
+    deed: Id,
     depositTransfer: opt(Evidence),
     expiresOn: opt(DateOnly),
   }),
   S.TaggedStruct("cancelSwap", { reason: Evidence }),
-  S.TaggedStruct("servePI", { certificate: Evidence, roster: Evidence }),
+  S.TaggedStruct("servePI", {
+    certificate: Evidence,
+    roster: Evidence,
+    recipients: S.Array(Id).check(S.isMaxLength(LIMITS.maxRoster + 1)),
+  }),
   S.TaggedStruct("notice", Notice.fields),
   S.TaggedStruct("withdrawNotice", { mutualConsent: Evidence }),
   S.TaggedStruct("moveOut", {
@@ -66,7 +76,7 @@ export const Command = S.Union([
 export type Command = typeof Command.Type
 export const LifecycleView = S.Struct({
   ...LifecycleData.fields,
-  actions: S.Array(S.Union(Command.members.map((c) => c.fields._tag))),
+  actions: S.Array(S.Union(Command.members.map((c) => c.fields["_tag"]))),
 })
 export type LifecycleView = typeof LifecycleView.Type
 export type Action<T extends Command["_tag"]> = Extract<Command, { _tag: T }>

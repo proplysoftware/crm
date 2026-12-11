@@ -86,6 +86,7 @@ export const readAction = (
             "incomingId",
             "leadTenantId",
             "consent",
+            "contactProof",
             "reasonableCost",
             "tenantRequest",
           ),
@@ -93,9 +94,29 @@ export const readAction = (
           feePence: amount("feePence"),
         }
       case "completeSwap":
-        return fields("rightToRent", "referencing", "deed", "depositTransfer", "expiresOn")
+        return {
+          ...fields(
+            "dateOfBirth",
+            "method",
+            "checkedOn",
+            "rightToRent",
+            "referencing",
+            "deed",
+            "depositTransfer",
+            "expiresOn",
+          ),
+          annualIncomePence: maybe("annualIncomePence") ? amount("annualIncomePence") : null,
+          keyTransfers: data.keys
+            .filter((k) => k.holderPartyId === data.state.swap?.outgoingId)
+            .map((k) => ({ keySetId: k.keySetId, proof: value("transfer." + k.keySetId) })),
+        }
       case "servePI":
-        return fields("certificate", "roster")
+        return {
+          ...fields("certificate", "roster"),
+          recipients: data.piRecipients
+            .filter((p) => tick("pi." + p.partyId))
+            .map((p) => p.partyId),
+        }
       case "notice":
         return {
           ...fields(
@@ -203,7 +224,7 @@ export const readAction = (
     }
   }
   const command = Schema.decodeUnknownOption(Command)({ _tag: tag, ...body() })
-  if (command._tag === "None")
+  if (command["_tag"] === "None")
     throw new Error("Check the required fields, references, dates and amounts.")
   return command.value
 }

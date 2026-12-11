@@ -51,6 +51,7 @@ const rentCheck = {
   outcome: Schema.Literals(["unlimited", "time_limited", "failed"]),
   expiresOn: maybe(Day),
 }
+export const RightToRentMethod = rentCheck.method
 const edit = { id: Id, version: Schema.Int }
 const application = { ...edit, kind: Schema.Literals(["application", "tenancy"]) }
 const holdingAction = Schema.Literals(["refund", "apply_to_rent", "apply_to_deposit"])

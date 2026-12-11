@@ -73,7 +73,7 @@ const fail = (
     | Effect.Error<ReturnType<typeof executeLifecycle>>
     | Effect.Error<ReturnType<typeof resolveStaffActor>>,
 ) => {
-  switch (e._tag) {
+  switch (e["_tag"]) {
     case "Unauthenticated":
       return error(401, "UNAUTHENTICATED", "Sign in to continue.")
     case "Forbidden":
@@ -110,7 +110,7 @@ const rest = HttpRouter.use((router) =>
         return HttpServerResponse.jsonUnsafe(body, { headers: { "cache-control": "no-store" } })
       }).pipe(
         Effect.provideContext(ctx),
-        Effect.catch((e) => Effect.succeed(e._tag === "SchemaError" ? invalid() : fail(e))),
+        Effect.catch((e) => Effect.succeed(e["_tag"] === "SchemaError" ? invalid() : fail(e))),
       ),
     )
     for (const [segment, tag] of actions) {
@@ -130,7 +130,7 @@ const rest = HttpRouter.use((router) =>
               command: { ...json, _tag: tag },
             })
             if (
-              input.command._tag === "recordResponse" &&
+              input.command["_tag"] === "recordResponse" &&
               (segment === "deposit/dispute") !== input.command.disputed.length > 0
             )
               return invalid()
@@ -143,7 +143,9 @@ const rest = HttpRouter.use((router) =>
             Effect.provideContext(ctx),
             Effect.catch((e) =>
               Effect.succeed(
-                e._tag === "SchemaError" || e._tag === "HttpServerError" ? invalid() : fail(e),
+                e["_tag"] === "SchemaError" || e["_tag"] === "HttpServerError"
+                  ? invalid()
+                  : fail(e),
               ),
             ),
           ),
