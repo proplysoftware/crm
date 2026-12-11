@@ -1,7 +1,8 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http"
 import { Cause, Effect, Exit, Fiber } from "effect"
-import { HttpRouter } from "effect/http"
+import { HttpRouter, HttpMiddleware, HttpServerRequest } from "effect/http"
 
+import { limits } from "@proply/contracts/accounting"
 import { pool as authPool } from "@proply/db/client"
 
 import { AppLive } from "./app"
@@ -9,9 +10,25 @@ import { apiPort } from "./config"
 
 type WebHandler = (request: Request) => Promise<Response>
 
-async function readBody(req: IncomingMessage): Promise<Uint8Array<ArrayBuffer>> {
+class BodyTooLarge extends Error {}
+const privatePath = (path: string) =>
+  path.startsWith("/public/v1/sign/") || path.startsWith("/public/v1/doc/")
+async function readBody(req: IncomingMessage, path: string): Promise<Uint8Array<ArrayBuffer>> {
   const chunks: Array<Buffer> = []
-  for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
+  const max = privatePath(path)
+    ? limits.body
+    : path === "/rpc/accounting" || path.startsWith("/rpc/accounting/")
+      ? limits.pdf + limits.body
+      : Infinity
+  let length = 0
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+    length += chunk.length
+    if (length > max) {
+      req.resume()
+      throw new BodyTooLarge()
+    }
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
+  }
   const joined = Buffer.concat(chunks)
   const body = new Uint8Array(joined.byteLength)
   body.set(joined)
@@ -28,12 +45,13 @@ async function toWebRequest(req: IncomingMessage, port: number, signal: AbortSig
       headers.set(key, value)
     }
   }
+  headers.set("x-proply-peer", req.socket.remoteAddress ?? "unknown")
   const hasBody = req.method !== "GET" && req.method !== "HEAD"
   return new Request(url, {
     method: req.method,
     headers,
     signal,
-    body: hasBody ? await readBody(req) : null,
+    body: hasBody ? await readBody(req, url.pathname) : null,
   })
 }
 
@@ -78,7 +96,12 @@ async function handle(
   try {
     const response = await handler(await toWebRequest(req, port, controller.signal))
     await writeWebResponse(res, response)
-  } catch {
+  } catch (error) {
+    if (error instanceof BodyTooLarge) {
+      res.writeHead(413, { "content-type": "application/json", "cache-control": "no-store" })
+      res.end(JSON.stringify({ message: "Request exceeds the upload limit." }))
+      return
+    }
     if (res.headersSent) {
       res.destroy()
       return
@@ -105,7 +128,15 @@ const program = Effect.gen(function* () {
   const port = yield* apiPort
   yield* Effect.addFinalizer(() => Effect.promise(() => authPool.end()))
   const app = yield* Effect.acquireRelease(
-    Effect.sync(() => HttpRouter.toWebHandler(AppLive)),
+    Effect.sync(() =>
+      HttpRouter.toWebHandler(AppLive, {
+        disableLogger: true,
+        middleware: (effect) =>
+          Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) =>
+            privatePath(request.url) ? effect : HttpMiddleware.logger(effect),
+          ),
+      }),
+    ),
     (built) => Effect.promise(() => built.dispose()),
   )
   const handler: WebHandler = (request) => app.handler(request)

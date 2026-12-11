@@ -10,6 +10,7 @@ import { hasDatabase } from "../appraisal/services/test-fixtures"
 import { withBooks } from "./fixtures"
 import { reportPdf } from "./pdf"
 import { decideSigning, envelopeCommand, envelopeFile, openSigning, publicCopy } from "./signing"
+import { dispatchQueuedMessages } from "../appraisal/services/messages"
 import { processEnvelope } from "./signing-jobs"
 const files = new Map<string, Uint8Array>()
 const vault = Layer.succeed(
@@ -100,6 +101,10 @@ describe.skipIf(!hasDatabase)("signing", () =>
             const copies = yield* invited(organisationId, "signed_copy")
             assert.equal(copies.length, 2)
             const signed = yield* publicCopy(copies[0]?.token ?? "")
+            yield* dispatchQueuedMessages()
+            assert.isFalse(
+              (yield* invited(organisationId, "signed_copy")).some((m) => m.token.includes("tok_")),
+            )
             const pdf = yield* Effect.promise(() => PDFDocument.load(signed.pdf))
             assert.equal(pdf.getPageCount(), 3)
             assert.equal((yield* envelopeFile(actor, branchId, id, "signed")).sha256, signed.sha256)

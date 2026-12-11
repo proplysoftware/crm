@@ -345,6 +345,12 @@ export const reverseJournal = (actor: StaffActor, input: typeof ReverseEntry.Typ
           "holding_applied",
           "holding_deposit",
           "debt_settled",
+          "fee_waiver",
+          "rent_credit",
+          "rent_debit",
+          "abatement",
+          "maintenance_credit",
+          "sales_credit",
         ].includes(entry.sourceType)
       )
         return yield* locked("Use the correction for the source record.")
