@@ -44,15 +44,17 @@ describe.skipIf(!hasDatabase)("shared key custody", () => {
             assert.equal(
               (yield* Effect.flip(
                 keySetAvailable({ ...actor, organisationId: OrganisationId.make("other") }, scope),
-              ))._tag,
+              ))["_tag"],
               "NotFound",
             )
             assert.equal(
-              (yield* Effect.flip(keySetAvailable({ ...actor, branchIds: [] }, scope)))._tag,
+              (yield* Effect.flip(keySetAvailable({ ...actor, branchIds: [] }, scope)))["_tag"],
               "Forbidden",
             )
             assert.equal(
-              (yield* Effect.flip(keySetAvailable(actor, { ...scope, propertyId: "wrong" })))._tag,
+              (yield* Effect.flip(keySetAvailable(actor, { ...scope, propertyId: "wrong" })))[
+                "_tag"
+              ],
               "NotFound",
             )
             const results = yield* Effect.all(

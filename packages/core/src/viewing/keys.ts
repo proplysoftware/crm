@@ -119,7 +119,7 @@ const lostIncident = Effect.fn("Keys.lost")(function* (
     .pipe(Effect.orDie)
   const manager = managers
     .filter((m) => m.branchIds.includes(scope.branchId))
-    .sort((a, b) => b.role.localeCompare(a.role))[0]
+    .toSorted((a, b) => b.role.localeCompare(a.role))[0]
   yield* tasks.create({
     organisationId: actor.organisationId,
     branchId: scope.branchId,

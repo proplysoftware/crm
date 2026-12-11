@@ -146,7 +146,7 @@ export const summarize = (listingId: string, rows: readonly Signal[], matchesSen
     offersCount,
     viewingToOfferRateBps: bps(offersCount, uniqueAttendedApplicants),
     pricePerceptionBreakdown,
-    topObjections: Array.from(objections, ([tag, count]) => ({ tag, count })).sort(
+    topObjections: Array.from(objections, ([tag, count]) => ({ tag, count })).toSorted(
       (a, b) => b.count - a.count || a.tag.localeCompare(b.tag),
     ),
     sharedSummaries: attended.flatMap((r) =>

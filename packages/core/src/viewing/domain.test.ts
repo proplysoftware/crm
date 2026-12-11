@@ -66,7 +66,7 @@ describe("viewing rules", () => {
       phone: "private",
     }
     expect(
-      Object.keys(Schema.decodeUnknownSync(OwnerViewingFeedbackReport)(feedback)).sort(),
+      Object.keys(Schema.decodeUnknownSync(OwnerViewingFeedbackReport)(feedback)).toSorted(),
     ).toEqual(["sharedWithOwnerAt", "vendorSafeSummary"])
     expect(Schema.decodeUnknownSync(PublicAction)({ action: "submit_feedback", feedback })).toEqual(
       { action: "submit_feedback", feedback: { applicantComments: "private" } },
