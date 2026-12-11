@@ -226,12 +226,7 @@ export const updateReminders = Effect.fn("RentIncrease.updateReminders")(functio
     )
     for (const offset of REVIEW.followUpDays)
       yield* enqueue(review, "tenant", addLondonDays(p.effectiveDate, -offset))
-    if (t.reviewFeePence > 0n)
-      yield* reviewTask(
-        review,
-        "Check contracted landlord review fee of " + money(t.reviewFeePence),
-        true,
-      )
+
   }
   if (events.includes("tribunal_referred")) {
     yield* notify(

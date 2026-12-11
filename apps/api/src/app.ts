@@ -6,6 +6,7 @@ import { OutboxRelayLive } from "./relay"
 import { AuthRoute, CorsLive, EventsRoute, HealthRoute, VerificationWebhookRoute } from "./routes"
 import { AgencyRpcLive } from "./rpc/agency"
 import { PublicRpcLive } from "./rpc/public"
+import { RentIncreaseRpcLive } from "./rpc/rent-increases"
 import { SetupRpcLive } from "./rpc/setup"
 
 export const AppLive = Layer.mergeAll(
@@ -14,6 +15,7 @@ export const AppLive = Layer.mergeAll(
   EventsRoute,
   VerificationWebhookRoute,
   AgencyRpcLive,
+  RentIncreaseRpcLive,
   SetupRpcLive,
   PublicRpcLive,
   CorsLive,

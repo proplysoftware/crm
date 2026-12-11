@@ -4,10 +4,11 @@ import { Clock, Effect, Layer, Schema } from "effect"
 import { OrganisationId } from "@proply/contracts/appraisal"
 import { RentReviewSetup, TenancyId, type ReviewAction } from "@proply/contracts/rent-increases"
 import { Database, eq, instructions, tenancyTerms } from "@proply/db"
+import {createCharge,getTenancyBalances} from "../accounting"
 import { withBooks } from "../accounting/fixtures"
 import { hasDatabase } from "../appraisal/services/test-fixtures"
 import { ScenarioServices } from "../appraisal/services/test-scenarios"
-import { RentReviewBilling } from "./billing"
+import { RentReviewBilling,RentReviewBillingLive } from "./billing"
 import { proposal, terms } from "./fixtures"
 import { processRequests, uncontestedExpirySweep } from "./jobs"
 import { reviewLink } from "./links"
@@ -15,15 +16,7 @@ import { getReview, listReviews, portalDocument, portalReview, staffDocument } f
 import { changeReview, createReview, respondReview } from "./service"
 import { configureReview, previewReview } from "./source"
 
-const scenario = Layer.merge(
-  ScenarioServices(),
-  Layer.succeed(
-    RentReviewBilling,
-    RentReviewBilling.of({
-      apply: (_, input) => Effect.succeed({ revisionId: input.revisionId }),
-    }),
-  ),
-)
+const scenario=Layer.merge(ScenarioServices(),RentReviewBillingLive)
 
 describe.skipIf(!hasDatabase)("rent review transactions", () => {
   layer(scenario, { excludeTestServices: true })("workflow", (test) => {
@@ -179,6 +172,9 @@ describe.skipIf(!hasDatabase)("rent review transactions", () => {
               assert.equal(scheduled.state.status, "ScheduledForEffectiveDate")
               result = { caseId, version: scheduled.version }
               const apply = cmd({ type: "apply" })
+              const balances=()=>getTenancyBalances(actor,{branchId:b.branchId,tenancyId})
+              yield* createCharge(actor,{tenancyId,branchId:b.branchId,idempotencyKey:"rent",kind:"rent_demand",dueDate:effectiveDate,amountPence:100001n,description:"Rent",vat:"exempt",inclusive:true})
+              assert.equal((yield* balances()).tenantPence,100001n)
               const failed = yield* Effect.flip(
                 changeReview(actor, apply).pipe(
                   Effect.provideService(RentReviewBilling, {
@@ -188,12 +184,14 @@ describe.skipIf(!hasDatabase)("rent review transactions", () => {
               )
               assert.equal(failed.code, "BILLING_UNAVAILABLE")
               assert.equal((yield* getReview(actor, caseId)).revisions.length, 0)
+              assert.equal((yield* balances()).tenantPence,100001n)
               result = yield* changeReview(actor, apply)
               assert.deepEqual(yield* changeReview(actor, apply), result)
               yield* processRequests()
               const read = () => db.query.tenancies.findFirst({ where: { id: tenancyId } })
               assert.equal((yield* read())?.rentPence, 111115n)
               assert.equal((yield* getReview(actor, caseId)).revisions.length, 1)
+              assert.equal((yield* balances()).tenantPence,111115n)
               const referral = cmd({
                 type: "tribunal-referral",
                 referral: {
@@ -210,6 +208,7 @@ describe.skipIf(!hasDatabase)("rent review transactions", () => {
               assert.isNull((yield* read())?.lastRentIncreaseEffectiveDate)
               assert.equal((yield* getReview(actor, caseId)).state.status, "ChallengedAtTribunal")
               assert.equal((yield* getReview(actor, caseId)).revisions.length, 2)
+              assert.equal((yield* balances()).tenantPence,100001n)
               assert.equal((yield* Effect.flip(run({ type: "apply" }))).code, "INVALID_TRANSITION")
             }).pipe(Effect.provideService(Clock.Clock, clock))
           }),
