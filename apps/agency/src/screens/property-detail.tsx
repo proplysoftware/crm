@@ -3,18 +3,14 @@ import {
   ArchiveRestoreIcon,
   CalendarDaysIcon,
   CheckCircle2Icon,
-  ClockIcon,
   FilePlus2Icon,
   FileTextIcon,
   GlobeIcon,
   HandshakeIcon,
   HomeIcon,
-  MessageSquarePlusIcon,
   PlusIcon,
   RotateCcwIcon,
   UploadIcon,
-  UserCheckIcon,
-  XCircleIcon,
 } from "lucide-react"
 import type React from "react"
 import { useState } from "react"
@@ -79,18 +75,12 @@ import {
   ESIGN_STATUS_META,
   getInitialPropertyDocuments,
   getInitialPropertyOffers,
-  getInitialPropertyViewings,
   PROPERTY_OFFER_STATUS_META,
   type PropertyDocumentRecord,
   type PropertyOfferRecord,
   type PropertyOfferStatus,
-  type PropertyViewingRecord,
-  VIEWING_CONFIRMATION_META,
-  VIEWING_OUTCOME_TONE,
-  VIEWING_OUTCOMES,
-  type ViewingOutcome,
 } from "../data/property-records"
-import { AGENCY_STAFF } from "../data/sales-applicants"
+import { ViewingsHubScreen } from "./viewings-hub"
 
 type DetailTab = "overview" | "viewings" | "offers" | "documents" | "activity"
 
@@ -129,8 +119,6 @@ const DETAIL_CONFIG = {
   pencePerPound: 100,
   latestUpdatesLimit: 4,
   todayLabel: "09 Dec 2026",
-  defaultViewingDate: "12 Dec 2026",
-  defaultViewingTime: "14:00",
   defaultUploadSize: "1.4 MB",
   defaultGeneratedSize: "620 KB",
 } as const
@@ -147,10 +135,6 @@ function isDetailTab(value: string): value is DetailTab {
     value === "documents" ||
     value === "activity"
   )
-}
-
-function isViewingOutcome(value: string): value is ViewingOutcome {
-  return VIEWING_OUTCOMES.some((outcome) => outcome === value)
 }
 
 function isDocumentGroup(value: string): value is DocumentGroup {
@@ -295,29 +279,12 @@ function PropertyDetailContent({
   onToggleArchive: (property: PropertyRecord) => void
 }): React.ReactElement {
   const [tab, setTab] = useState<DetailTab>("overview")
-  const [viewings, setViewings] = useState<PropertyViewingRecord[]>(() =>
-    getInitialPropertyViewings(property.id),
-  )
   const [offers, setOffers] = useState<PropertyOfferRecord[]>(() =>
     getInitialPropertyOffers(property.id),
   )
   const [documents, setDocuments] = useState<PropertyDocumentRecord[]>(() =>
     getInitialPropertyDocuments(property.id),
   )
-
-  const [bookViewingOpen, setBookViewingOpen] = useState(false)
-  const [viewingApplicant, setViewingApplicant] = useState("")
-  const [viewingPhone, setViewingPhone] = useState("")
-  const [viewingDate, setViewingDate] = useState<string>(DETAIL_CONFIG.defaultViewingDate)
-  const [viewingTime, setViewingTime] = useState<string>(DETAIL_CONFIG.defaultViewingTime)
-  const [viewingNegotiator, setViewingNegotiator] = useState<string>(
-    AGENCY_STAFF[0]?.name ?? "Charlotte Davies",
-  )
-  const [viewingAccompanied, setViewingAccompanied] = useState(true)
-
-  const [feedbackViewingId, setFeedbackViewingId] = useState<string | null>(null)
-  const [feedbackOutcome, setFeedbackOutcome] = useState<ViewingOutcome>("Under Consideration")
-  const [feedbackNotes, setFeedbackNotes] = useState("")
 
   const [logOfferOpen, setLogOfferOpen] = useState(false)
   const [offerApplicant, setOfferApplicant] = useState("")
@@ -344,77 +311,6 @@ function PropertyDetailContent({
   const milestones = buildMilestones(property)
   const completedStages = milestones.filter((item) => item.done === STAGE_PERCENT.complete).length
   const isLetting = property.kind === "letting"
-
-  function handleConfirmViewing(viewingId: string): void {
-    setViewings((current) =>
-      current.map((viewing) =>
-        viewing.id === viewingId ? { ...viewing, confirmation: "confirmed" } : viewing,
-      ),
-    )
-    showDetailToast("Viewing confirmed", "Confirmation logged for applicant and owner")
-  }
-
-  function handleCancelViewing(viewingId: string): void {
-    setViewings((current) =>
-      current.map((viewing) =>
-        viewing.id === viewingId ? { ...viewing, confirmation: "cancelled" } : viewing,
-      ),
-    )
-    showDetailToast("Viewing cancelled", "Appointment marked cancelled")
-  }
-
-  function openFeedbackDialog(viewing: PropertyViewingRecord): void {
-    setFeedbackViewingId(viewing.id)
-    setFeedbackOutcome(viewing.outcome)
-    setFeedbackNotes(viewing.feedbackNotes)
-  }
-
-  function handleSaveFeedback(event: React.FormEvent<HTMLFormElement>): void {
-    event.preventDefault()
-    if (!feedbackViewingId) return
-    setViewings((current) =>
-      current.map((viewing) =>
-        viewing.id === feedbackViewingId
-          ? {
-              ...viewing,
-              confirmation: "confirmed",
-              outcome: feedbackOutcome,
-              feedbackNotes: feedbackNotes.trim() || viewing.feedbackNotes,
-            }
-          : viewing,
-      ),
-    )
-    showDetailToast("Viewing feedback saved", `Outcome set to ${feedbackOutcome}`)
-    setFeedbackViewingId(null)
-    setFeedbackNotes("")
-  }
-
-  function handleBookViewing(event: React.FormEvent<HTMLFormElement>): void {
-    event.preventDefault()
-    const applicant = viewingApplicant.trim()
-    if (!applicant) return
-    const created: PropertyViewingRecord = {
-      id: `vw-new-${Date.now()}`,
-      propertyId: property.id,
-      dateLabel: viewingDate.trim() || DETAIL_CONFIG.defaultViewingDate,
-      timeLabel: viewingTime.trim() || DETAIL_CONFIG.defaultViewingTime,
-      applicantName: applicant,
-      applicantPhone: viewingPhone.trim() || "07700 900555",
-      negotiator: viewingNegotiator,
-      accompanied: viewingAccompanied,
-      confirmation: "unconfirmed",
-      outcome: "Awaiting Follow Up",
-      feedbackNotes: "Booked via property record; awaiting applicant confirmation.",
-    }
-    setViewings((current) => [created, ...current])
-    showDetailToast(
-      "Viewing booked",
-      `${applicant} on ${created.dateLabel} at ${created.timeLabel}`,
-    )
-    setViewingApplicant("")
-    setViewingPhone("")
-    setBookViewingOpen(false)
-  }
 
   function handleUpdateOfferStatus(offerId: string, nextStatus: PropertyOfferStatus): void {
     setOffers((current) =>
@@ -583,7 +479,7 @@ function PropertyDetailContent({
         summary={buildSummary(property)}
         tabs={[
           { id: "overview", label: "Overview" },
-          { id: "viewings", label: "Viewings", count: viewings.length },
+          { id: "viewings", label: "Viewings" },
           { id: "offers", label: "Offers", count: offers.length },
           { id: "documents", label: "Documents", count: documents.length },
           { id: "activity", label: "Activity", count: property.history.length },
@@ -626,125 +522,7 @@ function PropertyDetailContent({
           </>
         )}
 
-        {tab === "viewings" && (
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-col">
-                <h2 className="font-heading font-semibold text-sm text-foreground">
-                  Viewings schedule & feedback
-                </h2>
-                <p className="text-muted-foreground text-xs">
-                  Confirm attendance, record UK follow-up outcomes, and book new viewing slots.
-                </p>
-              </div>
-              <Button onClick={() => setBookViewingOpen(true)} size="sm">
-                <PlusIcon />
-                Book viewing
-              </Button>
-            </div>
-
-            {viewings.length === 0 ? (
-              <Empty className="rounded-xl border bg-card py-14">
-                <EmptyMedia variant="icon">
-                  <CalendarDaysIcon />
-                </EmptyMedia>
-                <EmptyHeader>
-                  <EmptyTitle>No viewings booked yet</EmptyTitle>
-                  <EmptyDescription>
-                    Book an accompanied or unaccompanied viewing to start capturing applicant
-                    feedback.
-                  </EmptyDescription>
-                </EmptyHeader>
-                <Button onClick={() => setBookViewingOpen(true)} size="sm">
-                  <PlusIcon />
-                  Book viewing
-                </Button>
-              </Empty>
-            ) : (
-              <div className="flex flex-col divide-y rounded-xl border bg-card">
-                {viewings.map((viewing) => {
-                  const confirmationMeta = VIEWING_CONFIRMATION_META[viewing.confirmation]
-                  return (
-                    <div
-                      className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between"
-                      key={viewing.id}
-                    >
-                      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-medium text-foreground text-sm">
-                            {viewing.applicantName}
-                          </span>
-                          <Badge size="sm" variant="secondary">
-                            {viewing.accompanied ? "Accompanied" : "Unaccompanied"}
-                          </Badge>
-                          <StatusPill label={confirmationMeta.label} tone={confirmationMeta.tone} />
-                          <StatusPill
-                            label={viewing.outcome}
-                            tone={VIEWING_OUTCOME_TONE[viewing.outcome]}
-                          />
-                        </div>
-                        <div className="flex flex-wrap items-center gap-3 text-muted-foreground text-xs tabular-nums">
-                          <span className="inline-flex items-center gap-1">
-                            <CalendarDaysIcon className="size-3.5" />
-                            {viewing.dateLabel}
-                          </span>
-                          <span className="inline-flex items-center gap-1">
-                            <ClockIcon className="size-3.5" />
-                            {viewing.timeLabel}
-                          </span>
-                          <span className="inline-flex items-center gap-1">
-                            <UserCheckIcon className="size-3.5" />
-                            {viewing.negotiator}
-                          </span>
-                          <span>{viewing.applicantPhone}</span>
-                        </div>
-                        {viewing.feedbackNotes && (
-                          <p className="text-muted-foreground text-xs leading-relaxed">
-                            {viewing.feedbackNotes}
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                        {viewing.confirmation === "unconfirmed" && (
-                          <Button
-                            onClick={() => handleConfirmViewing(viewing.id)}
-                            size="xs"
-                            variant="default"
-                          >
-                            <CheckCircle2Icon />
-                            Confirm
-                          </Button>
-                        )}
-                        {viewing.confirmation !== "cancelled" && (
-                          <Button
-                            onClick={() => openFeedbackDialog(viewing)}
-                            size="xs"
-                            variant="outline"
-                          >
-                            <MessageSquarePlusIcon />
-                            Record feedback
-                          </Button>
-                        )}
-                        {viewing.confirmation !== "cancelled" && (
-                          <Button
-                            onClick={() => handleCancelViewing(viewing.id)}
-                            size="xs"
-                            variant="ghost"
-                          >
-                            <XCircleIcon />
-                            Cancel
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
+        {tab === "viewings" && <ViewingsHubScreen propertyId={property.id} key={property.id} />}
         {tab === "offers" && (
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -969,146 +747,6 @@ function PropertyDetailContent({
           />
         )}
       </RecordOverview>
-
-      <Dialog onOpenChange={setBookViewingOpen} open={bookViewingOpen}>
-        <DialogPopup>
-          <DialogHeader>
-            <DialogTitle>Book viewing</DialogTitle>
-            <DialogDescription>
-              Schedule a viewing appointment for {property.displayAddress}.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleBookViewing}>
-            <DialogPanel className="flex flex-col gap-4">
-              <div className="grid grid-cols-2 gap-3">
-                <Field>
-                  <FieldLabel>Applicant name</FieldLabel>
-                  <Input
-                    onChange={(event) => setViewingApplicant(event.target.value)}
-                    placeholder="e.g. Jonathan Hargreaves"
-                    required
-                    value={viewingApplicant}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel>Mobile</FieldLabel>
-                  <Input
-                    onChange={(event) => setViewingPhone(event.target.value)}
-                    placeholder="07700 900412"
-                    value={viewingPhone}
-                  />
-                </Field>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <Field>
-                  <FieldLabel>Date</FieldLabel>
-                  <Input
-                    onChange={(event) => setViewingDate(event.target.value)}
-                    placeholder="12 Dec 2026"
-                    required
-                    value={viewingDate}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel>Time</FieldLabel>
-                  <Input
-                    onChange={(event) => setViewingTime(event.target.value)}
-                    placeholder="14:00"
-                    required
-                    value={viewingTime}
-                  />
-                </Field>
-              </div>
-              <Field>
-                <FieldLabel>Negotiator</FieldLabel>
-                <Select
-                  onValueChange={(value) => {
-                    if (value) setViewingNegotiator(value)
-                  }}
-                  value={viewingNegotiator}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectPopup>
-                    {AGENCY_STAFF.map((member) => (
-                      <SelectItem key={member.name} value={member.name}>
-                        {member.name}
-                      </SelectItem>
-                    ))}
-                  </SelectPopup>
-                </Select>
-              </Field>
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
-                <Checkbox
-                  checked={viewingAccompanied}
-                  onCheckedChange={(checked) => setViewingAccompanied(Boolean(checked))}
-                />
-                <span>Accompanied viewing by negotiator</span>
-              </label>
-            </DialogPanel>
-            <DialogFooter>
-              <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
-              <Button type="submit">Book viewing</Button>
-            </DialogFooter>
-          </form>
-        </DialogPopup>
-      </Dialog>
-
-      <Dialog
-        onOpenChange={(open) => {
-          if (!open) setFeedbackViewingId(null)
-        }}
-        open={feedbackViewingId !== null}
-      >
-        <DialogPopup>
-          <DialogHeader>
-            <DialogTitle>Record viewing feedback</DialogTitle>
-            <DialogDescription>
-              Select the UK follow-up outcome and log notes for the vendor or landlord.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleSaveFeedback}>
-            <DialogPanel className="flex flex-col gap-4">
-              <Field>
-                <FieldLabel>Follow-up outcome</FieldLabel>
-                <Select
-                  onValueChange={(value) => {
-                    if (value && isViewingOutcome(value)) {
-                      setFeedbackOutcome(value)
-                    }
-                  }}
-                  value={feedbackOutcome}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectPopup>
-                    {VIEWING_OUTCOMES.map((outcome) => (
-                      <SelectItem key={outcome} value={outcome}>
-                        {outcome}
-                      </SelectItem>
-                    ))}
-                  </SelectPopup>
-                </Select>
-              </Field>
-              <Field>
-                <FieldLabel>Feedback notes</FieldLabel>
-                <Textarea
-                  onChange={(event) => setFeedbackNotes(event.target.value)}
-                  placeholder="Buyer reaction to price, condition, room sizes, and next steps..."
-                  size="sm"
-                  value={feedbackNotes}
-                />
-              </Field>
-            </DialogPanel>
-            <DialogFooter>
-              <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
-              <Button type="submit">Save feedback</Button>
-            </DialogFooter>
-          </form>
-        </DialogPopup>
-      </Dialog>
 
       <Dialog onOpenChange={setLogOfferOpen} open={logOfferOpen}>
         <DialogPopup>

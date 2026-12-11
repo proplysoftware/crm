@@ -286,6 +286,20 @@ export const loadState = Effect.fn("Viewing.state")(function* (
     .for("update")
     .pipe(Effect.orDie)
   if (!state) return yield* new NotFound({ entity: "viewing", id: target.viewingId })
+  if (actor && state.s.tenancyId) {
+    const tenancy = yield* db.query.tenancies
+      .findFirst({
+        where: {
+          id: state.s.tenancyId,
+          organisationId: m.organisationId,
+          propertyId: m.propertyId,
+        },
+        columns: { branchId: true },
+      })
+      .pipe(Effect.orDie)
+    if (!tenancy) return yield* new NotFound({ entity: "viewing", id: target.viewingId })
+    yield* requireBranchAccess(actor, tenancy.branchId)
+  }
   if (target.version !== undefined && target.version !== state.v.version)
     return yield* conflict("STALE_VIEWING", "The viewing changed. Reload and try again.")
   return { ...state, m, a: yield* stored(Access, state.s.access) }

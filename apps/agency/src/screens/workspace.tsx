@@ -886,8 +886,7 @@ export function RentArrearsRouteView() {
 }
 
 export function ViewingsHubRouteView() {
-  const { branchId } = useAgencyState()
-  return <ViewingsHubScreen branchId={branchId} />
+  return <ViewingsHubScreen />
 }
 
 export function ReportsAnalyticsRouteView() {

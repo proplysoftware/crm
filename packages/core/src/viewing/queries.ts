@@ -5,6 +5,7 @@ import {
   type ByListing,
   type ByViewing,
   type DeskFilters,
+  type DiaryFilters,
   type FollowUpFilters,
   KeySummary,
   ListingChoice,
@@ -36,6 +37,7 @@ import {
   propertyMatches,
   propertyOwners,
   requirements,
+  tenancies,
   viewingDefaults,
   viewingFeedback,
   viewingSiteVisits,
@@ -134,30 +136,45 @@ export const desk = Effect.fn("Viewing.desk")(function* (
   }
 })
 
-type Query = { listingId?: string; viewingId?: string; follow?: typeof FollowUpFilters.Type }
+type Query = {
+  listingId?: string
+  viewingId?: string
+  follow?: typeof FollowUpFilters.Type
+  diary?: typeof DiaryFilters.Type
+}
 const list = Effect.fn("Viewing.list")(function* (actor: StaffActor, query: Query) {
   const db = yield* Database,
     at = yield* now
-  const { follow } = query,
+  const { follow, diary } = query,
     today = londonDate(at)
-  const from = follow?.fromDate ?? addLondonDays(today, -C.pastDays),
-    to = follow?.toDate ?? addLondonDays(today, C.futureDays)
+  const from = diary?.fromDate ?? follow?.fromDate ?? addLondonDays(today, -C.pastDays),
+    to = diary?.toDate ?? follow?.toDate ?? addLondonDays(today, C.futureDays)
   if (!validDay(from) || !validDay(to) || (!follow?.dashboard && from > to))
     return yield* invalid("Choose a valid date range.")
   if (follow?.branchId) yield* requireBranchAccess(actor, follow.branchId)
-  const filters = follow
+  if (diary?.branchId) yield* requireBranchAccess(actor, diary.branchId)
+  if (diary && to >= addLondonDays(from, C.maxDiaryDays))
+    return yield* invalid("Choose a shorter diary range.")
+  const filters = diary
     ? and(
-        eq(viewings.outcome, "awaiting_follow_up"),
-        or(
-          eq(viewings.status, "attended"),
-          and(eq(viewings.status, "confirmed"), lte(viewings.startAt, at)),
-        ),
-        follow.dashboard ? undefined : gte(viewings.followUpDueAt, londonDayStart(from)),
-        lt(viewings.followUpDueAt, londonDayStart(addLondonDays(to, 1))),
-        follow.allUsers ? undefined : eq(diaryEvents.assignedUserId, actor.userId),
-        follow.branchId ? eq(viewings.branchId, follow.branchId) : undefined,
+        gte(viewings.startAt, londonDayStart(from)),
+        lt(viewings.startAt, londonDayStart(addLondonDays(to, 1))),
+        diary.allUsers ? undefined : eq(diaryEvents.assignedUserId, actor.userId),
+        diary.branchId ? eq(viewings.branchId, diary.branchId) : undefined,
       )
-    : undefined
+    : follow
+      ? and(
+          eq(viewings.outcome, "awaiting_follow_up"),
+          or(
+            eq(viewings.status, "attended"),
+            and(eq(viewings.status, "confirmed"), lte(viewings.startAt, at)),
+          ),
+          follow.dashboard ? undefined : gte(viewings.followUpDueAt, londonDayStart(from)),
+          lt(viewings.followUpDueAt, londonDayStart(addLondonDays(to, 1))),
+          follow.allUsers ? undefined : eq(diaryEvents.assignedUserId, actor.userId),
+          follow.branchId ? eq(viewings.branchId, follow.branchId) : undefined,
+        )
+      : undefined
   const rows = yield* db
     .select({
       v: viewings,
@@ -176,6 +193,7 @@ const list = Effect.fn("Viewing.list")(function* (actor: StaffActor, query: Quer
     .innerJoin(parties, eq(parties.id, viewings.applicantPartyId))
     .innerJoin(listings, eq(listings.id, viewings.listingId))
     .innerJoin(instructions, eq(instructions.id, listings.instructionId))
+    .leftJoin(tenancies, eq(tenancies.id, viewingSiteVisits.tenancyId))
     .leftJoin(viewingFeedback, eq(viewingFeedback.viewingId, viewings.id))
     .leftJoin(requirements, eq(requirements.id, viewings.requirementId))
     .where(
@@ -187,13 +205,24 @@ const list = Effect.fn("Viewing.list")(function* (actor: StaffActor, query: Quer
         eq(listings.organisationId, actor.organisationId),
         inArray(viewings.branchId, actor.branchIds),
         inArray(properties.branchId, actor.branchIds),
+        or(
+          isNull(viewingSiteVisits.tenancyId),
+          and(
+            eq(tenancies.organisationId, actor.organisationId),
+            inArray(tenancies.branchId, actor.branchIds),
+            eq(tenancies.propertyId, viewings.propertyId),
+          ),
+        ),
         eq(instructions.branchId, viewings.branchId),
         query.viewingId ? eq(viewings.id, query.viewingId) : undefined,
         query.listingId ? eq(viewings.listingId, query.listingId) : undefined,
         filters,
       ),
     )
-    .orderBy(follow ? asc(viewings.followUpDueAt) : desc(viewings.startAt), asc(viewings.id))
+    .orderBy(
+      follow ? asc(viewings.followUpDueAt) : diary ? asc(viewings.startAt) : desc(viewings.startAt),
+      asc(viewings.id),
+    )
     .pipe(Effect.orDie)
   if (rows.length === 0) return []
   const misses = yield* db
@@ -223,10 +252,36 @@ const list = Effect.fn("Viewing.list")(function* (actor: StaffActor, query: Quer
       ),
     )
     .pipe(Effect.orDie)
+  const candidates = yield* db
+    .select({ id: parties.id, displayName: parties.displayName })
+    .from(parties)
+    .where(
+      and(
+        eq(parties.organisationId, actor.organisationId),
+        inArray(parties.id, [
+          ...new Set(rows.flatMap(({ owners: ids, s }) => [...ids, ...s.affectedOccupierPartyIds])),
+        ]),
+      ),
+    )
+    .pipe(Effect.orDie)
   return yield* Effect.forEach(rows, ({ v, d, s, p, applicant, f, q, owners: ownerIds }) =>
     Effect.gen(function* () {
       const a = yield* stored(Access, s.access)
+      const ownerPartyIds = owners
+        .filter(
+          (o) =>
+            o.propertyId === p.id &&
+            ownerIds.includes(o.partyId) &&
+            ["owner", v.listingKind === "sale" ? "vendor" : "landlord"].includes(o.role),
+        )
+        .map((o) => o.partyId)
       return yield* stored(Viewing, {
+        ownerPartyIds,
+        noticeWaiverPartyIds: s.noticeWaiverPartyIds,
+        recipients: candidates.filter(
+          (person) =>
+            ownerPartyIds.includes(person.id) || s.affectedOccupierPartyIds.includes(person.id),
+        ),
         ...v,
         startAt: v.startAt.toISOString(),
         endAt: v.endAt.toISOString(),
@@ -248,14 +303,6 @@ const list = Effect.fn("Viewing.list")(function* (actor: StaffActor, query: Quer
         accessBlockedReason: d.accessBlockedReason,
         tenancyId: s.tenancyId,
         affectedOccupierPartyIds: s.affectedOccupierPartyIds,
-        ownerPartyIds: owners
-          .filter(
-            (o) =>
-              o.propertyId === p.id &&
-              ownerIds.includes(o.partyId) &&
-              ["owner", v.listingKind === "sale" ? "vendor" : "landlord"].includes(o.role),
-          )
-          .map((o) => o.partyId),
         occupantNoticeSentAt: toIsoOrNull(s.occupantNoticeSentAt),
         occupantNoticeChannel: s.occupantNoticeChannel,
         occupantAccessRefused: s.occupantAccessRefused,
@@ -293,6 +340,14 @@ export const listForListing = Effect.fn("Viewing.listForListing")(function* (
   yield* requireAccess(actor, "read:viewings")
   yield* loadMarket(actor.organisationId, input.listingId, actor, false)
   return yield* list(actor, input)
+})
+export const listDiary = Effect.fn("Viewing.diaryList")(function* (
+  actor: StaffActor,
+  input: typeof DiaryFilters.Type,
+) {
+  yield* requireAccess(actor, "read:diary")
+  yield* requireAccess(actor, "read:viewings")
+  return yield* list(actor, { diary: input })
 })
 export const listFollowUps = Effect.fn("Viewing.followUps")(function* (
   actor: StaffActor,

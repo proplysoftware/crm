@@ -9,6 +9,8 @@ export const VIEWING_LIMITS = {
   tags: 30,
   noticeHours: 24,
   followUpDays: 2,
+  diaryDays: 7,
+  maxDiaryDays: 31,
   durationMinutes: 30,
   maxDays: 3650,
 } as const
@@ -287,6 +289,7 @@ export const Custody = S.Struct({
 })
 export const KeySummary = S.Struct({
   id,
+  branchId: id,
   propertyId: id,
   tag: id,
   status: S.Literals(["checked_in", "checked_out", "lost"]),
@@ -368,6 +371,8 @@ export const Viewing = S.Struct({
   tenancyId: nullable(id),
   affectedOccupierPartyIds: S.Array(id),
   ownerPartyIds: S.Array(id),
+  recipients: S.Array(S.Struct({ id, displayName: S.String })),
+  noticeWaiverPartyIds: S.Array(id),
   occupantNoticeSentAt: nullable(instant),
   occupantNoticeChannel: nullable(S.String),
   occupantAccessRefused: S.Boolean,
@@ -406,6 +411,12 @@ export const DeskFilters = S.Struct({
   search: opt(ShortText),
 })
 export const Desk = S.Struct({ listings: S.Array(ListingChoice), keys: S.Array(KeySummary) })
+export const DiaryFilters = S.Struct({
+  branchId: opt(id),
+  fromDate: Day,
+  toDate: Day,
+  allUsers: opt(S.Boolean),
+})
 export const FollowUpFilters = S.Struct({
   branchId: opt(id),
   allUsers: opt(S.Boolean),

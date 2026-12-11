@@ -1,5 +1,5 @@
 import { Effect, Schema } from "effect"
-import { HttpRouter, HttpServerResponse } from "effect/http"
+import { HttpMiddleware, HttpRouter, HttpServerResponse } from "effect/http"
 import type { Forbidden, NotFound, StaffActor, Unauthenticated } from "@proply/contracts/appraisal"
 import * as M from "@proply/contracts/viewing"
 import * as V from "@proply/core/viewing"
@@ -147,7 +147,10 @@ export const ViewingRoutes = HttpRouter.use((router) =>
           return json({
             ok: yield* V.publicViewingRespond(token, action).pipe(Effect.provideContext(services)),
           })
-        }).pipe(Effect.catch((e) => Effect.succeed(problem(e)))),
+        }).pipe(
+          Effect.catch((e) => Effect.succeed(problem(e))),
+          HttpMiddleware.withLoggerDisabled,
+        ),
       )
   }),
 )

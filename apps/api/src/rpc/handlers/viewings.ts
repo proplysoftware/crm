@@ -8,6 +8,7 @@ export const viewingHandlers = {
   ViewingGet: (i) => withActor((a) => V.getViewing(a, i)),
   ViewingListForListing: (i) => withActor((a) => V.listForListing(a, i)),
   ViewingGetListingSummary: (i) => withActor((a) => V.listingSummary(a, i)),
+  ViewingListDiary: (i) => withActor((a) => V.listDiary(a, i)),
   ViewingListFollowUps: (i) => withActor((a) => V.listFollowUps(a, i)),
   ViewingBook: (i) => withActor((a) => V.book(a, i)),
   ViewingBookFollowOn: (i) => withActor((a) => V.bookFollowOn(a, i)),
