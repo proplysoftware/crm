@@ -239,22 +239,20 @@ describe.skipIf(!hasDatabase)("WF05 lifecycle", () => {
       withBooks(({ actor, tenancyId, lead }) =>
         Effect.gen(function* () {
           const { db, run, view } = yield* open(actor, tenancyId)
-          yield* db
-            .insert(lettingMoveIns)
-            .values({
-              tenancyId,
-              inspection: {
-                date: "2026-01-01",
-                inventory: "signed inventory",
-                keySetId: "keys_1",
-                managementKeyId: "keys_2",
-                recipientPartyId: lead,
-                alarmTestProof: "alarms",
-                readings: [{ utility: "gas", reading: "12", photo: "photo" }],
-                landlordReceipt: null,
-                overrideReason: null,
-              },
-            })
+          yield* db.insert(lettingMoveIns).values({
+            tenancyId,
+            inspection: {
+              date: "2026-01-01",
+              inventory: "signed inventory",
+              keySetId: "keys_1",
+              managementKeyId: "keys_2",
+              recipientPartyId: lead,
+              alarmTestProof: "alarms",
+              readings: [{ utility: "gas", reading: "12", photo: "photo" }],
+              landlordReceipt: null,
+              overrideReason: null,
+            },
+          })
           assert.equal((yield* view()).state.handover?.inventory, "signed inventory")
           yield* Effect.flip(run(setup))
           yield* run({ _tag: "recordDeath", evidence: "estate contact" })
