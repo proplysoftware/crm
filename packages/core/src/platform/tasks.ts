@@ -1,12 +1,6 @@
 import { Context, Effect, Layer, Schema } from "effect"
 
-import {
-  type LegKind,
-  NotFound,
-  Task,
-  type TaskKind,
-  type TaskId,
-} from "@proply/contracts/appraisal"
+import { type LegKind, NotFound, Task, TaskKind, type TaskId } from "@proply/contracts/appraisal"
 import { Database, tasks } from "@proply/db"
 import type { Fragment } from "effect/sql/Statement"
 
@@ -43,21 +37,7 @@ export const QUEUE_KINDS = {
   approvals: ["approval_request"],
   reapproach: ["reapproach"],
   rebook: ["rebook"],
-  all_open: [
-    "proposal_follow_up",
-    "proposal_unopened",
-    "proposal_hot",
-    "owner_response",
-    "stale_valuation",
-    "deferred_follow_up",
-    "reapproach",
-    "rebook",
-    "review_owner_answers",
-    "approval_request",
-    "promise",
-    "verification_chase",
-    "rent_review",
-  ],
+  all_open: TaskKind.literals,
 } as const satisfies { readonly [Q in TaskQueue]: ReadonlyArray<TaskKind> }
 
 export interface NewTask {

@@ -2,6 +2,7 @@ import { Layer } from "effect"
 import { RpcSerialization } from "effect/rpc"
 
 import { ServicesLive } from "./layers"
+import { RentIncreaseRoutes } from "./rent-increases"
 import { OutboxRelayLive } from "./relay"
 import { AuthRoute, CorsLive, EventsRoute, HealthRoute, VerificationWebhookRoute } from "./routes"
 import { AgencyRpcLive } from "./rpc/agency"
@@ -16,6 +17,7 @@ export const AppLive = Layer.mergeAll(
   VerificationWebhookRoute,
   AgencyRpcLive,
   RentIncreaseRpcLive,
+  RentIncreaseRoutes,
   SetupRpcLive,
   PublicRpcLive,
   CorsLive,

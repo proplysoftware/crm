@@ -97,6 +97,18 @@ const proofError = () =>
 const invalidTransition = () =>
   problem("INVALID_TRANSITION", "This action is unavailable at the current stage.", 409)
 export const proposalError = (source: RentReviewSource, p: Proposal, at: Date) => {
+  if (p.tenantFeePence)
+    return problem(
+      "TFA_PROHIBITED_RENT_REVIEW_FEE",
+      "A rent review cannot charge the tenant a fee.",
+    )
+  if (p.depositTopUpPence)
+    return problem(
+      "DEPOSIT_TOP_UP_PROHIBITED_ON_RENT_INCREASE",
+      "The tenancy deposit must stay unchanged.",
+    )
+  if (source.serviceLevel === "rent_collection" && !p.instructionReference)
+    return problem("MISSING_AUTHORITY", "Record the landlord’s written instruction.")
   if (p.mechanism !== "section_13_form_4a")
     return problem(
       "CONTRACTUAL_RENT_REVIEW_VOID_ENGLAND_RRA",

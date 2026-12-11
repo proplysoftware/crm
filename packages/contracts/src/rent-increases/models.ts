@@ -150,6 +150,8 @@ export const Comparable = Schema.Struct({
 })
 export const Proposal = Schema.Struct({
   proposedRentPence: Rent,
+  tenantFeePence: Schema.optionalKey(Amount),
+  depositTopUpPence: Schema.optionalKey(Amount),
   effectiveDate: CalendarDate,
   method: Method,
   plannedDispatchAt: Instant,
