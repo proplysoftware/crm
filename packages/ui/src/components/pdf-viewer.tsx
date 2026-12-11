@@ -1,15 +1,18 @@
 "use client"
-import { useEffect, useState } from "react"
+import { useCallback } from "react"
 import { pdfUrl, savePdf } from "../lib/pdf"
 import { Button } from "./button"
 
 export function PdfViewer({ title, pdf }: { title: string; pdf: string }) {
-  const [url, setUrl] = useState("")
-  useEffect(() => {
-    const next = pdfUrl(pdf)
-    setUrl(next)
-    return () => URL.revokeObjectURL(next)
-  }, [pdf])
+  const attach = useCallback(
+    (viewer: HTMLObjectElement | null) => {
+      if (!viewer) return
+      const next = pdfUrl(pdf)
+      viewer.data = next
+      return () => URL.revokeObjectURL(next)
+    },
+    [pdf],
+  )
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -18,14 +21,14 @@ export function PdfViewer({ title, pdf }: { title: string; pdf: string }) {
           Download PDF
         </Button>
       </div>
-      {url && (
-        <iframe
-          className="h-[60svh] w-full rounded-xl border bg-muted"
-          title={title}
-          src={url}
-          referrerPolicy="no-referrer"
-        />
-      )}
+      <object
+        className="h-[60svh] w-full rounded-xl border bg-muted"
+        aria-label={title}
+        ref={attach}
+        type="application/pdf"
+      >
+        <p className="p-4">Download the PDF to read it on this device.</p>
+      </object>
     </section>
   )
 }
