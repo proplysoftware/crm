@@ -212,8 +212,11 @@ const checkReadiness = Effect.fn("Decants.readiness")(function* (
   const readiness = yield* getComplianceReadiness(actor, {
     propertyId: item.propertyId,
     tenancyId: item.tenancyId,
+    asOf: londonDate(yield* now),
     adultPartyIds: item.tenancy.adultPartyIds,
   }).pipe(Effect.mapError(() => gate("Compliance checks are unavailable.")))
+  if (!inSitu(item) && readiness.moveInBlockers.length)
+    return yield* gate(readiness.moveInBlockers.join(". "))
   const signOff = item.signOff
   if (!signOff || !item.request) return yield* gate("Missing return inspection.")
   const required = new Set(item.intake.systems)
@@ -250,11 +253,7 @@ const checkReadiness = Effect.fn("Decants.readiness")(function* (
       ))
   )
     return yield* gate("Verify smoke and carbon monoxide checks after the works.")
-  if (
-    readiness.certificates.some((c) =>
-      ["overdue", "remedials_required", "failed", "expired"].includes(c.state),
-    )
-  )
+  if (readiness.certificates.some((c) => ["remedial_required", "expired"].includes(c.state)))
     return yield* gate("Resolve outstanding compliance failures.")
 })
 const checkEnvelope = Effect.fn("Decants.envelope")(function* (

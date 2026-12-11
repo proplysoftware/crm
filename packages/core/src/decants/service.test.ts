@@ -1,9 +1,17 @@
 import { assert, describe, layer } from "@effect/vitest"
 import { Effect, Layer } from "effect"
+import { TestClock } from "effect/testing"
+import { templates } from "../compliance/config"
+import type { CycleData } from "@proply/contracts/compliance"
 import { OrganisationId, type StaffActor } from "@proply/contracts/appraisal"
 import type { Action, Create, Intake } from "@proply/contracts/decants"
 import {
   Database,
+  complianceDefinitions,
+  complianceProgrammes,
+  complianceEvents,
+  complianceDocuments,
+  complianceDeliveries,
   eq,
   keySets,
   tenancies,
@@ -13,9 +21,9 @@ import {
   tenancyParties,
   listings,
 } from "@proply/db"
-import { configureBilling, createCharge, listTenancyInvoices } from "../accounting"
+import { recordReceipt, configureBilling, createCharge, listTenancyInvoices } from "../accounting"
 import { checkDecant, deliverHandoff } from "./jobs"
-import { listArrears } from "../arrears"
+import { listArrears, reviewTenancy } from "../arrears"
 import { Storage } from "@proply/storage"
 import { OutboundMessaging } from "../integrations"
 import { openSigning, decideSigning } from "../accounting"
@@ -595,6 +603,288 @@ describe.skipIf(!hasDatabase)("Decant access and evidence", () => {
               .where(eq(tenancyParties.partyId, lead))
             assert.isEmpty(yield* residentCases(session))
             assert.equal((yield* Effect.flip(residentChange(session, reply))).code, "ACCESS_DENIED")
+          }),
+        ),
+    )
+    test.effect(
+      "protects rent during a funded-stay dispute or unpaid claim without reducing the demand",
+      () =>
+        withBooks(({ actor, tenancyId, branchId, organisationId }) =>
+          Effect.gen(function* () {
+            const db = yield* Database
+            const today = londonDate(yield* now)
+            yield* configureBilling(actor, {
+              branchId,
+              tenancyId,
+              idempotencyKey: "billing",
+              feeBps: 0,
+              vatRegistered: false,
+              autoBill: true,
+            })
+            yield* reviewTenancy({ branchId, organisationId, tenancyId })
+            const blocked = () =>
+              listArrears(actor, { branchId, tenancyId }).pipe(
+                Effect.map((r) => r.items[0]?.blockedBy.includes("decant_review")),
+              )
+            const { id } = yield* createCase(actor, request(tenancyId))
+            const act = mutate(actor, id)
+            yield* act(1, {
+              ...partial(today),
+              rentTreatmentModel: "model_b_rent_continues_funded",
+              rentAbatementBps: 0,
+              estimatedCostPence: 90000n,
+            })
+            yield* act(2, { ...approve, approvedBudgetCapPence: 90000n })
+            assert.isFalse(yield* blocked())
+            yield* act(3, { _tag: "setComplaint", open: true, reference: "disputed overlap" })
+            assert.isTrue(yield* blocked())
+            yield* act(4, {
+              _tag: "logExpense",
+              category: "storage",
+              amountPence: 10000n,
+              tenantReimbursement: true,
+              days: 1,
+              payee: "tenant",
+              receipt: "claim",
+              incurredOn: today,
+            })
+            yield* act(5, { _tag: "setComplaint", open: false, reference: "resolved" })
+            assert.isTrue(yield* blocked())
+            const expenseId = (yield* getCase(actor, id)).item.expenses[0]?.id ?? ""
+            const authorise = {
+              _tag: "approveExpense",
+              expenseId,
+              approvalRef: "approved",
+              payer: "landlord",
+              insurerPence: 0n,
+            } as const
+            assert.equal((yield* Effect.flip(act(6, authorise))).code, "LEDGER_BLOCKED")
+            const detail = yield* getCase(actor, id)
+            assert.equal(detail.item.expenses[0]?.status, "pending")
+            assert.equal(detail.item.version, 6)
+            assert.isTrue(yield* blocked())
+            yield* recordReceipt(actor, {
+              branchId,
+              tenancyId,
+              kind: "landlord_receipt",
+              idempotencyKey: "funds",
+              reference: "Owner funds",
+              amountPence: 30000n,
+              paymentDate: today,
+            })
+            yield* act(6, authorise)
+            assert.isTrue(yield* blocked())
+            const payment = { _tag: "reimburse", expenseId, paymentRef: "paid-1" } as const
+            const paid = yield* act(7, payment)
+            assert.deepEqual(yield* act(7, payment), paid)
+            assert.isFalse(yield* blocked())
+            const settled = (yield* getCase(actor, id)).item
+            assert.equal(settled.expenses[0]?.status, "paid")
+            assert.lengthOf(settled.postings, 2)
+            assert.isEmpty(yield* db.query.rentAbatements.findMany({ where: { decantId: id } }))
+          }),
+        ),
+    )
+    test.effect(
+      "requires registered and served certificates, a completed PDF, current key custody and the agreed return date",
+      () =>
+        withBooks(({ actor, tenancyId, lead, owner, organisationId, branchId, propertyId }) =>
+          Effect.gen(function* () {
+            const db = yield* Database
+            const at = yield* now
+            const today = londonDate(at)
+            const returnDate = addLondonDays(today, 3)
+            yield* db
+              .update(parties)
+              .set({ email: "tenant@example.test" })
+              .where(eq(parties.id, lead))
+            yield* db
+              .update(parties)
+              .set({ email: "owner@example.test" })
+              .where(eq(parties.id, owner))
+            const keySetId = "key_" + tenancyId
+            yield* db
+              .insert(keySets)
+              .values({ id: keySetId, propertyId, organisationId, branchId, tag: keySetId })
+            const { id } = yield* createCase(
+              actor,
+              request(tenancyId, { decantType: "EmergencyTemporaryDecant", systems: ["gas"] }),
+            )
+            const act = mutate(actor, id)
+            yield* act(1, {
+              ...partial(today),
+              rentTreatmentModel: "model_a_full_abatement",
+              rentAbatementBps: 10000,
+            })
+            yield* act(2, approve)
+            yield* act(3, { _tag: "startSourcing" })
+            const doc = yield* prepareDocument(actor, { id, category: "decant_agreement" })
+            const invitation = yield* inviteSigners(actor, {
+              id,
+              documentId: doc.id,
+              expectedVersion: 4,
+            })
+            yield* act(4, { _tag: "sendDecantAgreement", envelopeId: invitation.id })
+            yield* sign(organisationId, branchId, invitation.id)
+            yield* act(5, { _tag: "recordAgreement", agreementRef: invitation.id })
+            yield* act(6, {
+              _tag: "confirmPlacement",
+              gas: 300,
+              electric: 500,
+              water: null,
+              bookingRef: "self",
+              selfCheckoutDate: returnDate,
+              meterEvidence: "vacate",
+              keySetId,
+              holderPartyId: owner,
+              isolation: "drained",
+              agreementRef: invitation.id,
+              interimConsent: null,
+            })
+            yield* act(7, { ...ready, _tag: "markReadyForReturn", returnDate })
+            yield* act(8, { _tag: "startHabitabilitySignOff", inspectionSlot: returnDate })
+            const complete = {
+              ...pass,
+              alarmTest: "smoke_alarm-" + id,
+              gasCertificate: "gas_safety_cp12-" + id,
+              electric: 500,
+              gas: 300,
+              meterEvidence: "return",
+              keysReturned: "claimed",
+            }
+            assert.equal(
+              (yield* Effect.flip(act(9, complete))).code,
+              "HABITABILITY_SIGNOFF_INCOMPLETE",
+            )
+            const run = (v: number) =>
+              Effect.andThen(
+                TestClock.setTime(Date.parse(returnDate + "T12:00:00Z")),
+                act(v, complete),
+              ).pipe(Effect.provide(TestClock.layer()))
+            assert.equal((yield* Effect.flip(run(9))).code, "HABITABILITY_SIGNOFF_INCOMPLETE")
+            for (const def of templates.filter((d) =>
+              [
+                "gas_safety_cp12",
+                "smoke_alarm",
+                "carbon_monoxide",
+                "electrical_eicr",
+                "epc",
+              ].includes(d.certificateType),
+            )) {
+              const documentId = def.certificateType + "-" + id
+              const programmeId = "p-" + documentId
+              const eventId = "e-" + documentId
+              const expiry = addLondonDays(today, 365)
+              yield* db
+                .insert(complianceDefinitions)
+                .values({ id: documentId, organisationId, code: def.code, settings: def })
+              yield* db
+                .insert(complianceProgrammes)
+                .values({
+                  id: programmeId,
+                  organisationId,
+                  branchId,
+                  propertyId,
+                  programmeDefId: documentId,
+                  mostRecentEventId: eventId,
+                  mostRecentCompliantEventId: eventId,
+                  serviceLevel: "fully_managed",
+                  currentExpiryDate: expiry,
+                })
+              const data: CycleData = {
+                certificate: {
+                  inspectionDate: today,
+                  recommendedDate: null,
+                  remedialBy: null,
+                  contractorId: null,
+                  registration: null,
+                  registrationNumber: null,
+                  engineerId: null,
+                  energy: null,
+                  licence: null,
+                  defects: [],
+                  notes: "Pass",
+                  documentId,
+                  expiry,
+                  anniversaryPreserved: false,
+                  uploadedBy: actor.userId,
+                  uploadedAt: at.toISOString(),
+                },
+                review: {
+                  decision: "approved",
+                  note: "Inspected",
+                  by: actor.userId,
+                  at: at.toISOString(),
+                },
+                previousVerifiedId: null,
+                deadline: null,
+                remedialProofId: null,
+                completionDate: today,
+                authorityProof: null,
+                cancellationReason: null,
+                exemptionInvalidatedAt: null,
+                instructionReminderAt: null,
+                appointmentDate: null,
+                contractorId: null,
+                supplierWarning: false,
+                approval: null,
+                licenceApplication: null,
+              }
+              yield* db
+                .insert(complianceEvents)
+                .values({
+                  id: eventId,
+                  programmeId,
+                  cycleNumber: 1,
+                  status: "complete",
+                  dueDate: today,
+                  instructionDate: today,
+                  data,
+                })
+              yield* db
+                .insert(complianceDocuments)
+                .values({
+                  id: documentId,
+                  eventId,
+                  name: "report.pdf",
+                  mediaType: "application/pdf",
+                  digest: documentId,
+                  contents: Buffer.from("report"),
+                })
+              if (def.certificateType !== "gas_safety_cp12")
+                yield* db
+                  .insert(complianceDeliveries)
+                  .values({
+                    documentId,
+                    eventId,
+                    partyId: lead,
+                    tenancyId,
+                    servedAt: at,
+                    actorId: actor.userId,
+                    channel: "email",
+                    proof: "Delivered",
+                  })
+            }
+            const gasProof = {
+              documentId: complete.gasCertificate,
+              eventId: "e-" + complete.gasCertificate,
+              partyId: lead,
+              tenancyId,
+              servedAt: at,
+              actorId: actor.userId,
+              channel: "email",
+              proof: "Delivered",
+            }
+            assert.equal((yield* Effect.flip(run(9))).code, "HABITABILITY_SIGNOFF_INCOMPLETE")
+            yield* act(9, { _tag: "returnKeys", reason: "Returned", lost: false })
+            assert.equal((yield* Effect.flip(run(10))).code, "HABITABILITY_SIGNOFF_INCOMPLETE")
+            yield* db.insert(complianceDeliveries).values(gasProof)
+            const result = yield* run(10)
+            assert.deepEqual(yield* run(10), result)
+            const item = (yield* getCase(actor, id)).item
+            assert.equal(item.status, "ReturnedToProperty")
+            assert.equal(item.abatement?.endDate, returnDate)
+            assert.isTrue(item.arrearsHeld)
           }),
         ),
     )
