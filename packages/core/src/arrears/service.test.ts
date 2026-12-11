@@ -21,6 +21,7 @@ import {
 import { withBooks } from "../accounting/fixtures"
 import {
   configureBilling,
+  cancelCharge,
   createCharge,
   recordReceipt,
   reverseReceipt,
@@ -41,6 +42,10 @@ import {
 import { getArrearsCase, listArrears, residentRentAccounts } from "./queries"
 import type { TenantScope } from "./store"
 
+interface Failure {
+  readonly _tag: string
+}
+const failureTag = ({ _tag: name }: Failure) => name
 const date = (day: string, hour = "10") => new Date(day + "T" + hour + ":00:00Z")
 const due = "2026-06-01"
 const first = "2026-06-04"
@@ -77,7 +82,7 @@ const setup = Effect.fn(function* (b: Books, delay = 2) {
   } as const
   assert.isTrue(Schema.is(Charge)(terms))
   yield* createCharge(actor, terms)
-  yield* createCharge(actor, {
+  const extra = yield* createCharge(actor, {
     ...terms,
     idempotencyKey: "extra",
     kind: "tenant_invoice",
@@ -123,7 +128,7 @@ const setup = Effect.fn(function* (b: Books, delay = 2) {
           day,
         )
     })
-  return { id, get, run, check, execute, pay, post }
+  return { id, get, run, check, execute, pay, post, extra }
 })
 describe.skipIf(!hasDatabase)("arrears on the tenancy master and ledger", () =>
   layer(ScenarioServices(), { excludeTestServices: true })("collections", (test) => {
@@ -255,6 +260,71 @@ describe.skipIf(!hasDatabase)("arrears on the tenancy master and ledger", () =>
           }),
         ),
     )
+    for (const kind of ["write_off", "transfer"] as const)
+      test.effect(
+        kind + " rolls back on residual debt, clears the rent once and moves no cash",
+        () =>
+          withBooks((b) =>
+            Effect.gen(function* () {
+              const db = yield* Database
+              const q = db.$client
+              const x = yield* setup(b)
+              const day = "2026-06-22"
+              for (const d of [first, "2026-06-08", "2026-06-15", day]) {
+                yield* x.check(d)
+                yield* x.run(d)
+                yield* x.post(d)
+              }
+              const action = {
+                kind,
+                authorisation: "written authority",
+                reason: "Vacated and reviewed",
+              } as const
+              assert.isTrue(yield* Effect.isFailure(x.execute(action, "early", day)))
+              if (!(yield* sources).lifecycle)
+                yield* q`create temporary table tenancy_lifecycles(tenancy_id text,organisation_id text,branch_id text,state jsonb,updated_at timestamptz) on commit drop`.pipe(
+                  Effect.orDie,
+                )
+              const state = {
+                stage: "deposit_settlement",
+                settlement: { stage: "released" },
+                notice: null,
+                dispute: null,
+                deceased: null,
+                possession: null,
+              }
+              yield* q`insert into tenancy_lifecycles(tenancy_id,organisation_id,branch_id,state,updated_at) values(${b.tenancyId},${b.organisationId},${b.branchId},${JSON.stringify(state)}::jsonb,now())`.pipe(
+                Effect.orDie,
+              )
+              assert.isTrue(yield* Effect.isFailure(x.execute(action, "residual", day)))
+              assert.equal((yield* x.get(day)).summary.principalPence, 100001n)
+              yield* cancelCharge(b.actor, {
+                branchId: b.branchId,
+                idempotencyKey: "cancel",
+                invoiceId: x.extra.id,
+                reason: "Correction",
+              })
+              const input = yield* x.execute(action, "settle", day)
+              assert.isTrue((yield* executeArrears(b.actor, input, date(day))).replayed)
+              assert.equal((yield* getTenancyBalances(b.actor, b)).tenantPence, 0n)
+              const closed = yield* x.get(day)
+              assert.equal(
+                closed.summary.status,
+                kind === "transfer" ? "debt_recovery" : "written_off",
+              )
+              assert.equal(
+                closed.postings[0]?.kind,
+                kind === "transfer" ? "former_tenant_transfer" : "bad_debt_write_off",
+              )
+              assert.equal(
+                (yield* db.query.bankPayments
+                  .findMany({ where: { tenancyId: b.tenancyId } })
+                  .pipe(Effect.orDie)).length,
+                0,
+              )
+            }),
+          ),
+      )
     test.effect(
       "requires a matching lifecycle notice and possession record and pauses for a sharer swap",
       () =>
@@ -512,7 +582,9 @@ describe.skipIf(!hasDatabase)("arrears on the tenancy master and ledger", () =>
               permanent: false,
             }
             assert.equal(
-              (yield* Effect.flip(applyArrearsAbatement({ ...input, branchId: "other" })))._tag,
+              failureTag(
+                yield* Effect.flip(applyArrearsAbatement({ ...input, branchId: "other" })),
+              ),
               "ArrearsError",
             )
             yield* applyArrearsAbatement(input)
@@ -532,11 +604,11 @@ describe.skipIf(!hasDatabase)("arrears on the tenancy master and ledger", () =>
               permanent: false,
             })
             assert.equal(
-              (yield* Effect.flip(x.execute(release, "early", endDate)))._tag,
+              failureTag(yield* Effect.flip(x.execute(release, "early", endDate))),
               "ArrearsError",
             )
             assert.equal(
-              (yield* Effect.flip(x.execute(release, "early", "2026-06-09")))._tag,
+              failureTag(yield* Effect.flip(x.execute(release, "early", "2026-06-09"))),
               "ArrearsError",
             )
             const day = "2026-06-10"
@@ -565,20 +637,22 @@ describe.skipIf(!hasDatabase)("arrears on the tenancy master and ledger", () =>
             const pm = { ...b.actor, role: "property_manager" as const }
             assert.equal((yield* listArrears(pm, {}, date(first))).items.length, 1)
             assert.equal(
-              (yield* Effect.flip(getArrearsCase({ ...pm, branchIds: [] }, x.id)))._tag,
+              failureTag(yield* Effect.flip(getArrearsCase({ ...pm, branchIds: [] }, x.id))),
               "Forbidden",
             )
             assert.equal(
-              (yield* Effect.flip(
-                getArrearsCase({ ...pm, organisationId: OrganisationId.make("elsewhere") }, x.id),
-              ))._tag,
+              failureTag(
+                yield* Effect.flip(
+                  getArrearsCase({ ...pm, organisationId: OrganisationId.make("elsewhere") }, x.id),
+                ),
+              ),
               "NotFound",
             )
             assert.equal(
-              (yield* Effect.flip(getArrearsCase({ ...pm, role: "valuer" }, x.id)))._tag,
+              failureTag(yield* Effect.flip(getArrearsCase({ ...pm, role: "valuer" }, x.id))),
               "Forbidden",
             )
-            assert.equal((yield* Effect.flip(getArrearsCase(pm, "missing")))._tag, "NotFound")
+            assert.equal(failureTag(yield* Effect.flip(getArrearsCase(pm, "missing"))), "NotFound")
             yield* x.check(first)
             yield* x.run(first)
             yield* x.run(first)
@@ -595,19 +669,24 @@ describe.skipIf(!hasDatabase)("arrears on the tenancy master and ledger", () =>
               },
               benefit: null,
             } as const
-            assert.equal((yield* Effect.flip(x.execute(hold, "stop", first, pm)))._tag, "Forbidden")
+            assert.equal(
+              failureTag(yield* Effect.flip(x.execute(hold, "stop", first, pm))),
+              "Forbidden",
+            )
             const input = yield* x.execute(hold, "stop")
             assert.isTrue((yield* executeArrears(b.actor, input, date(first))).replayed)
             assert.equal(
-              (yield* Effect.flip(
-                executeArrears(b.actor, { ...input, action: { kind: "sweep" } }, date(first)),
-              ))._tag,
+              failureTag(
+                yield* Effect.flip(
+                  executeArrears(b.actor, { ...input, action: { kind: "sweep" } }, date(first)),
+                ),
+              ),
               "ArrearsError",
             )
             assert.equal((yield* x.get()).deliveries[0]?.status, "cancelled")
             yield* x.run("2026-06-05", "14")
             assert.equal((yield* x.get("2026-06-05")).summary.gate, "aborted")
-            assert.equal((yield* Effect.flip(x.check("2026-06-05")))._tag, "ArrearsError")
+            assert.equal(failureTag(yield* Effect.flip(x.check("2026-06-05"))), "ArrearsError")
           }),
         ),
     )
@@ -744,7 +823,10 @@ describe.skipIf(!hasDatabase)("arrears on the tenancy master and ledger", () =>
               reason: "decant_rent_abatement",
               note: "Reviewed",
             } as const
-            assert.equal((yield* Effect.flip(x.execute(release, "release")))._tag, "ArrearsError")
+            assert.equal(
+              failureTag(yield* Effect.flip(x.execute(release, "release"))),
+              "ArrearsError",
+            )
             yield* applyArrearsAbatement({
               ...input,
               endDate: first,
@@ -875,19 +957,21 @@ describe.skipIf(!hasDatabase)("arrears on the tenancy master and ledger", () =>
           assert.equal(after.state.plans[0]?.status, "breached")
           assert.equal(after.history.filter((h) => h.action === "payment_plan.breached").length, 1)
           assert.equal(
-            (yield* Effect.flip(
-              createCharge(b.actor, {
-                tenancyId: b.tenancyId,
-                branchId: b.branchId,
-                idempotencyKey: "fee",
-                kind: "late_interest",
-                amountPence: 1000n,
-                dueDate: due,
-                description: "Reminder fee",
-                vat: "exempt",
-                inclusive: true,
-              }),
-            ))._tag,
+            failureTag(
+              yield* Effect.flip(
+                createCharge(b.actor, {
+                  tenancyId: b.tenancyId,
+                  branchId: b.branchId,
+                  idempotencyKey: "fee",
+                  kind: "late_interest",
+                  amountPence: 1000n,
+                  dueDate: due,
+                  description: "Reminder fee",
+                  vat: "exempt",
+                  inclusive: true,
+                }),
+              ),
+            ),
             "AccountingError",
           )
         }),

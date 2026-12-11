@@ -54,10 +54,7 @@ const tick = Effect.gen(function* () {
     const last = lastRunAt.get(job.name)
     if (last !== undefined && at - last < job.intervalMs) continue
     lastRunAt.set(job.name, at)
-    yield* withAdvisoryLock<number, unknown, Effect.Services<typeof job.run>>(
-      job.name,
-      job.run,
-    ).pipe(
+    yield* withAdvisoryLock(job.name, job.run).pipe(
       Effect.tap((result) =>
         Option.isSome(result) && result.value > 0
           ? Effect.logInfo(`${job.name} processed ${result.value}`)

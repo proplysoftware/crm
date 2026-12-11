@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { rentAmount, poundsText } from "@proply/client"
+import { rentAmount, poundsText } from "@proply/client/arrears"
 import { HoldReason, type CaseDetail } from "@proply/contracts/arrears"
 import { Badge } from "@proply/ui/components/badge"
 import { Button } from "@proply/ui/components/button"
@@ -39,10 +39,11 @@ import {
   TableCell,
 } from "@proply/ui/components/table"
 import { toastManager } from "@proply/ui/components/toast"
-import { apiOrigin, rpc } from "../lib/rpc"
+import { apiOrigin } from "../lib/rpc"
 import { useStaffAccess } from "./instructions/shared/queries"
 import {
   actions,
+  arrears,
   band,
   bands,
   stageLabel,
@@ -124,7 +125,7 @@ export function RentArrearsScreen({ branchId = "all" }: RentArrearsScreenProps) 
     enabled: !!me,
     initialPageParam: "",
     queryFn: ({ pageParam }) =>
-      rpc.arrears((c) =>
+      arrears((c) =>
         c.ArrearsListCases({
           ...(branch !== "all" ? { branchId: branch } : {}),
           ...(pageParam ? { cursor: pageParam } : {}),
@@ -156,7 +157,7 @@ export function RentArrearsScreen({ branchId = "all" }: RentArrearsScreenProps) 
   const detail = useQuery({
     queryKey: [...root, "case", id],
     enabled: !!id,
-    queryFn: () => rpc.arrears((c) => c.ArrearsGetCase({ id })),
+    queryFn: () => arrears((c) => c.ArrearsGetCase({ id })),
     refetchOnWindowFocus: true,
     retry: false,
   })
@@ -165,7 +166,7 @@ export function RentArrearsScreen({ branchId = "all" }: RentArrearsScreenProps) 
   const rates = useQuery({
     queryKey: [...root, "rates", activeBranch],
     enabled: !!activeBranch && canPost,
-    queryFn: () => rpc.arrears((c) => c.ArrearsListBoeBaseRates({ branchId: activeBranch })),
+    queryFn: () => arrears((c) => c.ArrearsListBoeBaseRates({ branchId: activeBranch })),
     retry: false,
   })
   const refresh = () => client.invalidateQueries({ queryKey: root })

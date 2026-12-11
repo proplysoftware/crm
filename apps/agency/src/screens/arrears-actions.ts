@@ -1,5 +1,5 @@
 import { Option, Schema } from "effect"
-import { rentPence } from "@proply/client"
+import { arrearsClient, rentPence } from "@proply/client/arrears"
 import {
   Action,
   BankCheck,
@@ -7,7 +7,8 @@ import {
   type CaseDetail,
   type CaseSummary,
 } from "@proply/contracts/arrears"
-import { rpc } from "../lib/rpc"
+import { apiOrigin } from "../lib/rpc"
+export const arrears = arrearsClient(apiOrigin)
 
 export const actions = {
   configure: "Collection settings",
@@ -193,7 +194,7 @@ export async function submitArrears(draft: Draft, data: FormData) {
       evidence: String(data.get("evidence") ?? "").trim(),
     })
     if (Option.isNone(value)) throw new Error(issue)
-    return rpc.arrears((c) => c.ArrearsConfirmMorningBankFeed(value.value))
+    return arrears((c) => c.ArrearsConfirmMorningBankFeed(value.value))
   }
   if (kind === "rate") {
     const value = Schema.decodeUnknownOption(RateInput)({
@@ -206,9 +207,9 @@ export async function submitArrears(draft: Draft, data: FormData) {
       },
     })
     if (Option.isNone(value)) throw new Error(issue)
-    return rpc.arrears((c) => c.ArrearsRecordBoeBaseRate(value.value))
+    return arrears((c) => c.ArrearsRecordBoeBaseRate(value.value))
   }
   const action = Schema.decodeUnknownOption(Action)(readAction(draft, data))
   if (Option.isNone(action)) throw new Error(issue)
-  return rpc.arrears((c) => c.ArrearsExecute({ id, version, idempotencyKey, action: action.value }))
+  return arrears((c) => c.ArrearsExecute({ id, version, idempotencyKey, action: action.value }))
 }

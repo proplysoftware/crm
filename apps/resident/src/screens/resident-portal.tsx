@@ -30,15 +30,16 @@ import {
 } from "@proply/ui/components/card"
 import { DashboardHeader } from "@proply/ui/components/dashboard-header"
 import { Drive } from "@proply/ui/components/drive"
+import { FlipClock, useCountdown } from "@proply/ui/components/flip-clock"
 import { FolderView } from "@proply/ui/components/folder-view"
 import { GoNoGo, type GoNoGoDecision } from "@proply/ui/components/go-no-go"
 import { InkStamp, StampSurface } from "@proply/ui/components/ink-stamp"
 import { Field, FieldLabel } from "@proply/ui/components/field"
 import { Input } from "@proply/ui/components/input"
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query"
-import { rentAmount } from "@proply/client"
+import { rentAmount, residentRentClient } from "@proply/client/arrears"
 import { ErrorAlert } from "@proply/ui/components/instruction-error-alert"
-import { residentAuth, rpc } from "../lib/rpc"
+import { residentAuth, apiOrigin } from "../lib/rpc"
 import { OrderTracker, type CarrierEvent } from "@proply/ui/components/order-tracker"
 import { PageHeader } from "@proply/ui/components/page-header"
 import { SegmentedControl, SegmentedControlItem } from "@proply/ui/components/segmented-control"
@@ -81,6 +82,7 @@ import {
   TENANT_USER,
 } from "../data/resident-portal"
 
+const loadRent = residentRentClient(apiOrigin)
 function isResidentNavId(value: string): value is ResidentNavId {
   return (
     value === "tenant-home" ||
@@ -122,7 +124,7 @@ export function ResidentPortalScreen() {
   const accounts = useQuery({
     queryKey: ["ledger", "resident-rent", identity],
     enabled: showRent && !!identity,
-    queryFn: () => rpc.residentRent((c) => c.ResidentRentAccounts({})),
+    queryFn: loadRent,
     gcTime: 0,
     staleTime: 0,
     refetchOnWindowFocus: true,
@@ -259,6 +261,10 @@ export function ResidentPortalScreen() {
   >("confirmed_resolved")
   const [signOffSubmitted, setSignOffSubmitted] = useState(false)
 
+  const [checkInTarget] = useState(
+    () => Date.now() + RESIDENT_CONFIG.checkInHoursRemaining * 3_600_000 + 22 * 60_000,
+  )
+  const activeCountdown = useCountdown(checkInTarget)
   const [inventoryComment, setInventoryComment] = useState("")
   const [signedStampKey, setSignedStampKey] = useState<string | null>(null)
   const [signedDateLabel, setSignedDateLabel] = useState<string | null>(null)
@@ -414,6 +420,13 @@ export function ResidentPortalScreen() {
       type: signOffOutcome === "confirmed_resolved" ? "success" : "warning",
     })
   }
+
+  const flipUnits = [
+    { label: "Days", value: activeCountdown.days },
+    { label: "Hours", value: activeCountdown.hours },
+    { label: "Min", value: activeCountdown.minutes },
+    { label: "Sec", value: activeCountdown.seconds },
+  ]
 
   return (
     <AppShell
@@ -743,6 +756,21 @@ export function ResidentPortalScreen() {
               description="Check your rent charges, outstanding balances and agreed instalments."
             />
             {rentPanel}
+            {!identity && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Check-in inventory preview</CardTitle>
+                  <CardDescription>Example time remaining to sign the inventory</CardDescription>
+                </CardHeader>
+                <CardPanel>
+                  <FlipClock
+                    className="text-[32px] sm:text-[40px]"
+                    label="Check-in inventory preview"
+                    units={flipUnits}
+                  />
+                </CardPanel>
+              </Card>
+            )}
           </>
         )}
 
