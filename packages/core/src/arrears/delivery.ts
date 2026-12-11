@@ -335,12 +335,12 @@ export const queue = Effect.fn("Arrears.queue")(function* (
           where: {
             caseId: account.id,
             purpose: { in: ["stage", "breach"] },
-            status: { in: ["pending", "sending", "sent", "posted", "failed"] },
           },
         })
         .pipe(Effect.orDie)
     : []
-  const obsolete = prior
+  const notices = prior.filter((x) => x.status !== "cancelled")
+  const obsolete = notices
     .filter((x) => x.status === "pending" && !eligible(review, x))
     .map((x) => x.id)
   if (obsolete.length)
@@ -359,7 +359,7 @@ export const queue = Effect.fn("Arrears.queue")(function* (
       : !["reminder", "receipt", "retract"].includes(purpose),
   )
   for (const person of people) {
-    const history = prior.filter(
+    const history = notices.filter(
       (x) =>
         !obsolete.includes(x.id) &&
         x.partyId === person.id &&
@@ -380,7 +380,15 @@ export const queue = Effect.fn("Arrears.queue")(function* (
       channels.push("sms")
     if (history.length || !email || requiresPost(review, person, stage)) channels.push("post")
     for (const channel of channels) {
-      const dedupeKey = [s.cycleId, s.stage, purpose, key, person.id, channel].join(":")
+      const dedupeKey = [
+        s.cycleId,
+        s.stage,
+        purpose,
+        key,
+        prior.length - notices.length + obsolete.length,
+        person.id,
+        channel,
+      ].join(":")
       const [created] = yield* db
         .insert(arrearsDeliveries)
         .values({

@@ -12,6 +12,10 @@ import {
   RotateCcwIcon,
   UploadIcon,
 } from "lucide-react"
+import { useQuery } from "@tanstack/react-query"
+import { ErrorAlert } from "@proply/ui/components/instruction-error-alert"
+import { PageHeader } from "@proply/ui/components/page-header"
+import { Skeleton } from "@proply/ui/components/skeleton"
 import type React from "react"
 import { useState } from "react"
 import { Badge } from "@proply/ui/components/badge"
@@ -80,6 +84,7 @@ import {
   type PropertyOfferRecord,
   type PropertyOfferStatus,
 } from "../data/property-records"
+import { deskQuery, failure } from "./viewings/actions"
 import { ViewingsHubScreen } from "./viewings-hub"
 
 type DetailTab = "overview" | "viewings" | "offers" | "documents" | "activity"
@@ -937,6 +942,7 @@ function PropertyDetailContent({
 }
 
 export interface PropertyDetailScreenProps {
+  propertyId: string
   property: PropertyRecord | null
   onBack: () => void
   onToggleMarket: (property: PropertyRecord) => void
@@ -944,12 +950,33 @@ export interface PropertyDetailScreenProps {
 }
 
 export function PropertyDetailScreen({
+  propertyId,
   property,
   onBack,
   onToggleMarket,
   onToggleArchive,
 }: PropertyDetailScreenProps): React.ReactElement {
+  const desk = useQuery({ ...deskQuery({ propertyId }), enabled: !property })
   if (!property) {
+    if (desk.isPending) return <Skeleton className="m-6 h-28" />
+    if (desk.isError)
+      return <ErrorAlert {...failure(desk.error)} onRetry={() => void desk.refetch()} />
+    const listing = desk.data.listings[0]
+    if (listing)
+      return (
+        <div className="flex flex-col gap-5 p-4 sm:p-6">
+          <PageHeader
+            title={listing.address}
+            description="Property viewings"
+            actions={
+              <Button onClick={onBack} variant="outline" size="sm">
+                Back to Properties
+              </Button>
+            }
+          />
+          <ViewingsHubScreen propertyId={propertyId} key={propertyId} />
+        </div>
+      )
     return (
       <div className="p-6">
         <Empty className="rounded-2xl border bg-card py-20">

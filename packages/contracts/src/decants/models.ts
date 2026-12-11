@@ -145,6 +145,7 @@ export const DecantCase = S.Struct({
   placements: S.Array(Placement),
   vacate: opt(Vacate),
   extension: opt(S.Struct({ ...Extension.fields, id: Ref })),
+  retiredEnvelopes: S.optionalKey(S.Array(Ref)),
   envelopeId: opt(Ref),
   agreementRef: opt(Ref),
   interimConsent: opt(Ref),

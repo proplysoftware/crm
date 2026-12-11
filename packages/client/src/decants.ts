@@ -16,6 +16,7 @@ export const humanise = (value: string) =>
     .replace(/^./, (s) => s.toUpperCase())
 export const messageFor = (error: unknown) => {
   if (error instanceof DecantError) return error.message
+  if (Schema.isSchemaError(error)) return "Check the dates, references and amounts in this form."
   if (
     error instanceof Error &&
     error.message &&

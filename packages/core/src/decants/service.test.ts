@@ -331,6 +331,36 @@ describe.skipIf(!hasDatabase)("decants with PostgreSQL", () => {
           }),
         ),
     )
+    test.effect(
+      "permits a scoped property manager intake and invalidates stale landlord access",
+      () =>
+        withBooks(({ actor, owner, tenancyId }) =>
+          Effect.gen(function* () {
+            const db = yield* Database
+            const manager = { ...actor, role: "property_manager" as const }
+            const { id } = yield* createCase(manager, request(tenancyId))
+            yield* mutate(manager, id)(1, partial(londonDate(yield* now)))
+            const { url } = yield* issueLink(actor, {
+              id,
+              kind: "authorisation",
+              expectedVersion: 2,
+            })
+            const token = url.split("/").at(-1) ?? ""
+            yield* db
+              .update(parties)
+              .set({ email: "changed@example.test" })
+              .where(eq(parties.id, owner))
+            assert.equal((yield* Effect.flip(publicView(token))).code, "LINK_INACTIVE")
+            assert.equal(
+              (yield* Effect.flip(
+                publicReply(token, { accept: true, name: "former", reason: null }),
+              )).code,
+              "LINK_INACTIVE",
+            )
+            assert.equal((yield* getCase(actor, id)).item.version, 2)
+          }),
+        ),
+    )
     test.effect("revokes superseded grants and accepts a single scoped authorisation", () =>
       withBooks(({ actor, tenancyId }) =>
         Effect.gen(function* () {

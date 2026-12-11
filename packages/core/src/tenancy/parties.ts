@@ -5,7 +5,7 @@ import { and, Database, eq, isNull, ne, tenancies, tenancyParties } from "@propl
 import { addLondonDays as days } from "../appraisal/domain/dates"
 import { requireRole } from "../platform"
 import { checkoutTenancyKeys, returnTenancyKeys } from "../viewing"
-import { checkAgreement } from "./agreements"
+import { applyAgreement } from "./agreements"
 import { finishChecks } from "./checks"
 import { issuedKeys } from "./move"
 import { TENANCY_LIFECYCLE_CONFIG as C } from "./lifecycle-config"
@@ -133,7 +133,7 @@ export const completeSwap = Effect.fn("Tenancy.completeSwap")(function* (
     return yield* evidence("Record the share transfer and notify the scheme.")
   if (c.expiresOn && c.expiresOn <= today)
     return yield* evidence("The incoming person's Right to Rent has expired.")
-  yield* checkAgreement(actor, s, c.deed, "tenancy_assignment_deed", s.tenancyId, swap)
+  yield* applyAgreement(actor, s, c.deed, "tenancy_assignment_deed", s.tenancyId, swap)
   const entrant = yield* finishChecks(actor, s, swap, c, today)
   yield* fee(actor, s, swap.feePence, false, today)
   const member = (partyId: string) =>

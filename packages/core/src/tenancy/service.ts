@@ -63,7 +63,7 @@ export const loadLifecycle = Effect.fn("Tenancy.get")(function* (actor: StaffAct
     state,
     keys: yield* issuedKeys(actor, id),
     piRecipients: yield* piRoster(source, state),
-    agreements: manager(actor) && !state.checkout ? yield* signedDocuments(source) : [],
+    agreements: manager(actor) && !state.checkout ? yield* signedDocuments(source, true) : [],
     history: history.map((e) => ({
       version: e.version,
       actor: e.actor,

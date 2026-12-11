@@ -28,12 +28,21 @@ import {
   shiftIsoDate,
   formatPercent,
 } from "./instructions/shared/format"
-import { type Action, type Command, type Receipt, failure, label, titles } from "./viewings/actions"
+import {
+  type Action,
+  type Command,
+  type Receipt,
+  deskQuery,
+  failure,
+  label,
+  titles,
+} from "./viewings/actions"
 import { ViewingActionDialog } from "./viewings/dialog"
 
 const tabs = { listing: "Listings", diary: "Diary", follow: "Follow-ups", keys: "Keys" }
 type Mode = keyof typeof tabs
 interface Scope {
+  initialSearch?: string
   propertyId?: string
   listingId?: string
   start?: Mode
@@ -65,7 +74,12 @@ const time = (iso: string) =>
     new Date(iso),
   )
 
-export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: Scope) {
+export function ViewingsHubScreen({
+  propertyId,
+  listingId,
+  start = "listing",
+  initialSearch = "",
+}: Scope) {
   const { workspace } = useStaffAccess()
   const cache = useQueryClient()
   const reassign = useMutation({
@@ -87,7 +101,7 @@ export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: 
   })
   const embedded = !!propertyId
   const [mode, setMode] = useState<Mode>(start)
-  const [search, setSearch] = useState("")
+  const [search, setSearch] = useState(initialSearch)
   const [chosen, choose] = useState("")
   const [selected, select] = useState("")
   const [command, setCommand] = useState<Command | null>(null)
@@ -105,10 +119,8 @@ export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: 
     ...(searchBy && { search: searchBy }),
   }
   const desk = useQuery({
-    queryKey: ["viewing", "desk", deskFilters],
-    queryFn: () => rpc.agency((c) => c.ViewingDesk(deskFilters)),
+    ...deskQuery(deskFilters),
     enabled: mode === "listing" || mode === "keys",
-    retry: false,
   })
   const choices = desk.data?.listings ?? []
   const listing =
@@ -413,6 +425,9 @@ export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: 
                   <Button size="sm" variant="outline" onClick={() => open("defaults")}>
                     Set access defaults
                   </Button>
+                  <Button size="sm" variant="outline" onClick={() => open("lockbox")}>
+                    {titles.lockbox}
+                  </Button>
                   <Button size="sm" variant="outline" onClick={() => open("register")}>
                     <KeyRoundIcon />
                     Register keys
@@ -685,6 +700,7 @@ export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: 
                 )}
                 {v.status === "confirmed" && (
                   <>
+                    {v.access.accessMethod === "lockbox" && action("reveal")}
                     {action("attend", true)}
                     {action("missed")}
                   </>

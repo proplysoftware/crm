@@ -129,9 +129,9 @@ export const emailInvoice = (actor: StaffActor, input: typeof SendInvoice.Type) 
       return linkId
     }),
   )
+const invalid = () => fail("This invoice link is no longer available.", "LINK_INACTIVE", 410)
 export const publicInvoice = Effect.fn(function* (token: string) {
   const db = yield* Database
-  const invalid = () => fail("This invoice link is no longer available.", "LINK_INACTIVE", 410)
   const link = yield* db.query.invoiceLinks
     .findFirst({ where: { tokenHash: hash(token), revokedAt: { isNull: true } } })
     .pipe(Effect.orDie)

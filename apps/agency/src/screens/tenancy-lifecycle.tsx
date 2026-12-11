@@ -220,7 +220,7 @@ export function TenancyLifecycleScreen({ tenancyId }: { tenancyId: string }) {
         receipt.reviewUrl ? { tenancyId, version: receipt.version, url: receipt.reviewUrl } : null,
       )
       await Promise.all(
-        ["tenancy", "tenancies", "rent-increases", "tasks"].map((entity) =>
+        ["tenancy", "tenancies", "lettings", "document", "rent-increases", "tasks"].map((entity) =>
           queries.invalidateQueries({ queryKey: [entity] }),
         ),
       )
@@ -265,6 +265,7 @@ export function TenancyLifecycleScreen({ tenancyId }: { tenancyId: string }) {
   const current = editing?.version === s.version
   const tag = editing?.tag
   const repeat = tag === "checkout" || tag === "propose"
+  const canSign = !state.checkout && state.stage !== "terminated"
   const showLink =
     state.settlement?.stage === "proposed" &&
     !state.deceased &&
@@ -415,9 +416,21 @@ export function TenancyLifecycleScreen({ tenancyId }: { tenancyId: string }) {
               </p>
             )}
           </section>
-          {v.canManage && (state.checkout || state.piDue) && (
+          {v.canManage && (canSign || state.checkout || state.piDue) && (
             <section className="flex flex-col gap-3 rounded-xl border bg-card p-4">
               <h2 className="font-semibold">Documents</h2>
+              {canSign && (
+                <>
+                  <p className="text-sm text-muted-foreground">
+                    Use this ID to link a signature request in the document vault. Refresh this page
+                    once everyone has signed.
+                  </p>
+                  <CopyField label="Tenancy ID" value={tenancyId} />
+                  <Button variant="outline" render={<Link to="/documents" />}>
+                    Open document vault
+                  </Button>
+                </>
+              )}
               {state.utilityHandover && (
                 <>
                   <Button

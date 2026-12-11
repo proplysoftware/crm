@@ -1,6 +1,6 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { Schema } from "effect"
+import { Redacted, Schema } from "effect"
 import * as V from "@proply/contracts/viewing"
 import { Button } from "@proply/ui/components/button"
 import { Checkbox } from "@proply/ui/components/checkbox"
@@ -12,6 +12,7 @@ import { SelectField } from "@proply/ui/components/settings-select-field"
 import { Textarea } from "@proply/ui/components/textarea"
 import { toastManager } from "@proply/ui/components/toast"
 import { ViewingFeedbackFields } from "@proply/ui/components/viewing-feedback-fields"
+import { TIME } from "../instructions/shared/config"
 import { formatDateTime } from "../instructions/shared/format"
 import { useStaffAccess } from "../instructions/shared/queries"
 import {
@@ -49,6 +50,7 @@ export function ViewingActionDialog({ command, keys, onClose }: Props) {
     retry: false,
     gcTime: 0,
     onSuccess: async (result) => {
+      if (result.code) return
       await client.invalidateQueries({ queryKey: ["viewing"] })
       if (result.url) return
       toastManager.add({
@@ -59,6 +61,18 @@ export function ViewingActionDialog({ command, keys, onClose }: Props) {
       onClose(result)
     },
   })
+  const code = save.data?.code
+  const { reset } = save
+  useEffect(() => {
+    if (!code) return
+    const hide = () => reset()
+    const timer = window.setTimeout(hide, TIME.minuteMs)
+    window.addEventListener("blur", hide)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener("blur", hide)
+    }
+  }, [code, reset])
   const update = (key: keyof Values, value: string) =>
     fields((prev) => ({ ...prev, [key]: value, ...(key === "role" && { recipient: "" }) }))
   const input = (key: keyof Values, title: string, type = "text") => (
@@ -126,7 +140,9 @@ export function ViewingActionDialog({ command, keys, onClose }: Props) {
     ["correct", "lost", "move", "cancel", "alternative", "tenant", "missed"].includes(action)
   const url = save.data?.url
   const destructive =
-    ["cancel", "missed", "lost", "refuse"].includes(action) || (action === "link" && b.revoke)
+    (action === "lockbox" && b.removeCode) ||
+    ["cancel", "missed", "lost", "refuse"].includes(action) ||
+    (action === "link" && b.revoke)
   const terms = (
     <>
       <div className="grid grid-cols-2 gap-3">
@@ -154,21 +170,33 @@ export function ViewingActionDialog({ command, keys, onClose }: Props) {
         if (!open && !save.isPending) onClose()
       }}
       submitLabel={
-        url
+        url || code
           ? "Done"
-          : action === "link"
-            ? b.revoke
-              ? "Revoke link"
-              : "Create link"
-            : titles[action]
+          : action === "lockbox"
+            ? b.removeCode
+              ? "Remove code"
+              : "Save code"
+            : action === "link"
+              ? b.revoke
+                ? "Revoke link"
+                : "Create link"
+              : titles[action]
       }
-      onSubmit={() => (url ? onClose() : save.mutate())}
+      onSubmit={() => (url || code ? onClose() : save.mutate())}
       pending={save.isPending}
       destructive={destructive}
       error={save.isError ? failure(save.error) : null}
       className="sm:max-w-xl"
     >
-      {url ? (
+      {code ? (
+        <Field>
+          <FieldLabel>Private code for this visit</FieldLabel>
+          <output className="font-mono text-xl break-all">{Redacted.value(code)}</output>
+          <p className="text-sm text-muted-foreground">
+            Hides after one minute or when you leave this window.
+          </p>
+        </Field>
+      ) : url ? (
         <>
           <Field>
             <FieldLabel>Share this link only with the selected recipient</FieldLabel>
@@ -363,6 +391,30 @@ export function ViewingActionDialog({ command, keys, onClose }: Props) {
                 (Schema.is(V.ViewingError)(save.error) && save.error.code === "OVERLAP")) &&
                 check("overlap", "Proceed despite the conflicts shown")}
             </>
+          )}
+          {action === "lockbox" && (
+            <>
+              {check("removeCode", "Remove the stored code for this listing")}
+              {!b.removeCode && (
+                <Field>
+                  <FieldLabel>New lockbox code</FieldLabel>
+                  <Input
+                    type="password"
+                    autoComplete="new-password"
+                    maxLength={V.VIEWING_LIMITS.lockboxChars}
+                    value={f.lockbox}
+                    onChange={(e) => update("lockbox", e.target.value)}
+                  />
+                  <p className="text-sm text-muted-foreground">
+                    This replaces the code for all lockbox visits on this listing. Keep codes out of
+                    access instructions.
+                  </p>
+                </Field>
+              )}
+            </>
+          )}
+          {action === "reveal" && (
+            <p>Only reveal the code in private. The access log records who opened it and when.</p>
           )}
           {action === "register" && input("tag", "Unique branch key tag")}
           {action === "checkout" &&

@@ -4,7 +4,7 @@ import { PermanentDecantSurrender } from "@proply/contracts/tenancy"
 import { and, Database, eq, isNull, tenancyParties } from "@proply/db"
 import { addLondonDays, londonDate } from "../appraisal/domain/dates"
 import { now, requireRole } from "../platform"
-import { checkAgreement } from "./agreements"
+import { applyAgreement } from "./agreements"
 import { TENANCY_LIFECYCLE_CONFIG as C } from "./lifecycle-config"
 import { issuedKeys } from "./move"
 import { readBalances } from "./ports"
@@ -52,7 +52,7 @@ export const permanentDecantSurrender = Effect.fn("Tenancy.permanentDecantSurren
     state.possession
   )
     return yield* invalid("Resolve any open lifecycle changes before permanent rehousing.")
-  yield* checkAgreement(actor, s, input.envelopeId, "mutual_surrender", input.decantId)
+  yield* applyAgreement(actor, s, input.envelopeId, "mutual_surrender", input.decantId)
   if ((yield* issuedKeys(actor, s.tenancyId)).length)
     return yield* invalid("Return the original tenancy keys before rehousing.")
   const problem = zeroBalanceProblem(yield* readBalances(actor, s))

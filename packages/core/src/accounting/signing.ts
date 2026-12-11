@@ -12,6 +12,7 @@ import { Storage } from "@proply/storage"
 import { Ids, now } from "../platform"
 import { OutboundMessaging } from "../integrations"
 import { publicLinks, queueMessages } from "../appraisal/services/messages"
+import { workStatus } from "./requests"
 import { SIGNING } from "./config"
 import { readFile, storeFile, validatePdf, type Document, type Envelope, type Signer } from "./pdf"
 import {
@@ -85,12 +86,17 @@ export const listEnvelopes = Effect.fn(function* (actor: StaffActor, branchId: s
         })
         .pipe(Effect.orDie)
     : []
+  const work = yield* workStatus(
+    ctx,
+    rows.map((r) => r.env.id),
+  )
   return yield* Schema.decodeUnknownEffect(EnvelopeList)({
     enabled: storage.enabled && !!storage.read,
     emailEnabled: email.mode === "smtp",
     envelopes: rows.toReversed().map(({ env, doc }) => ({
       ...env,
       ready: !!env.signedKey,
+      work: work.get(env.id) ?? null,
       title: doc.title,
       category: doc.category,
       linkedEntityId: doc.linkedEntityId,

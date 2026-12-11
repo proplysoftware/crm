@@ -35,4 +35,5 @@ export {
 export { recordFeedback, shareFeedback, convertToOffer, VIEWING_JOBS } from "./feedback"
 export { publicViewingGet, publicViewingRespond } from "./public"
 export { makeRaiseLocksmith, type LocksmithRequest } from "./locksmith"
+export { setLockbox, revealLockbox } from "./lockbox"
 export { issueLink } from "./links"

@@ -61,15 +61,23 @@ export function expenseGuard(item: Draft, expense: Extract<Action, { _tag: "logE
         ? limits.defaultPetBoardingDailyCapPence
         : null
   if (cap !== null) {
-    const previous = item.expenses
-      .filter(
-        (e) =>
-          e.category === expense.category &&
-          e.status !== "rejected" &&
-          e.incurredOn === expense.incurredOn,
-      )
-      .reduce((n, e) => n + e.amountPence, 0n)
-    if (previous + expense.amountPence > cap * BigInt(expense.days))
+    const claimed = new Map<number, bigint>()
+    const allocate = (claim: Pick<ExpenseRecord, "amountPence" | "days" | "incurredOn">) => {
+      const last = days(expense.incurredOn, claim.incurredOn)
+      const duration = BigInt(claim.days)
+      for (let offset = 0; offset < claim.days; offset++) {
+        const day = last - offset
+        if (day > 0 || day <= -expense.days) continue
+        const amount =
+          claim.amountPence / duration + (BigInt(offset) < claim.amountPence % duration ? 1n : 0n)
+        claimed.set(day, (claimed.get(day) ?? 0n) + amount)
+      }
+    }
+    for (const existing of item.expenses)
+      if (existing.category === expense.category && existing.status !== "rejected")
+        allocate(existing)
+    allocate(expense)
+    if ([...claimed.values()].some((amount) => amount > cap))
       throw fail("CAP_EXCEEDED", "The claim exceeds the daily allowance.")
   }
   if (expense.category === "utility_reimbursement" && !expense.tenantReimbursement)

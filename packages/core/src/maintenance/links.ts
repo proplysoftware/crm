@@ -157,6 +157,9 @@ export const inviteParticipants = Effect.fn("Repair.invite")(function* (
   }
   if (action?.["_tag"] === "requestApproval" && t.landlordId)
     yield* invite("approve", t.landlordId, action.quoteId)
+  if (action?.["_tag"] === "refreshAuthority") {
+    for (const order of i.orders.filter(active)) yield* invite("jobs", order.contractorId, order.id)
+  }
   const latest = i.orders.at(-1)
   if (
     latest &&

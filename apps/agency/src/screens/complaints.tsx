@@ -141,6 +141,7 @@ export function ComplaintsScreen({
           required={false}
           defaultValue={record?.linkedEntityId ?? ""}
         />
+        <p className="text-xs text-muted-foreground">For remedial work, link the property ID.</p>
         <NoteField label="Summary" name="summary" />
       </ActionForm>
     </ActionPanel>
@@ -314,6 +315,13 @@ export function ComplaintsScreen({
                     {e.amountPence > 0n && <Badge variant="outline">{money(e.amountPence)}</Badge>}
                   </div>
                   <p className="whitespace-pre-wrap wrap-anywhere">{e.detail}</p>
+                  {e.work && (
+                    <Badge variant={e.work.resultId ? "success" : "warning"}>
+                      {e.work.resultId
+                        ? "Maintenance record " + e.work.resultId
+                        : "Awaiting a maintenance record"}
+                    </Badge>
+                  )}
                   <p className="flex flex-wrap gap-3 text-xs text-muted-foreground">
                     <span>{people(e.actorId)}</span>
                     <span>{stamp(e.createdAt)}</span>
@@ -458,7 +466,11 @@ export function ComplaintsScreen({
                           success="Request logged"
                           onSubmit={post("remedial_work")}
                         >
-                          <NoteField name="detail" label="Work requested" />
+                          <p className="text-xs text-muted-foreground">
+                            Use a property ID. The agency pays for this work. Maintenance reviews
+                            the request before dispatch.
+                          </p>
+                          <NoteField name="detail" label="Internal repair scope" />
                         </ActionForm>
                       </ActionPanel>
                     )}

@@ -1,6 +1,6 @@
 import { occupationCharge } from "./billing"
 import { utilityHandover } from "./move"
-import { checkAgreement } from "./agreements"
+import { applyAgreement } from "./agreements"
 import { beginChecks, cancelChecks } from "./checks"
 import { Effect } from "effect"
 import type { StaffActor } from "@proply/contracts/appraisal"
@@ -166,7 +166,7 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
           "REPLACEMENT_TENANCY_EXISTS",
           "There is another tenancy on this property.",
         )
-      yield* checkAgreement(actor, s, c.signedAgreement, "tenancy_renewal_addendum")
+      yield* applyAgreement(actor, s, c.signedAgreement, "tenancy_renewal_addendum")
       yield* fee(actor, s, renewal.feePence, true, today)
       const signed = { ...renewal, signed: c.signedAgreement }
       yield* cancelPrompts(s, ["renew", "expiry"])
@@ -233,7 +233,7 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
       if (s.serviceLevel !== "fully_managed" && c.kind !== "tenant_notice" && !h?.authority)
         return yield* evidence("Written authority is required for this service level.")
       if (c.kind === "mutual_surrender")
-        yield* checkAgreement(actor, s, c.agreement, "mutual_surrender")
+        yield* applyAgreement(actor, s, c.agreement, "mutual_surrender")
       if (c.kind === "section_8" && state.piDue)
         return yield* evidence("Serve the updated prescribed information first.")
       const invoices = c.kind === "section_8" && arrearsGround(c) ? yield* unpaidRent(actor, s) : []

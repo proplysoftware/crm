@@ -5,6 +5,7 @@ import { ListingKind, ListingStatus, RentFrequency, ShortText } from "../apprais
 
 export const VIEWING_LIMITS = {
   feedbackChars: 2000,
+  lockboxChars: 64,
   tagChars: 64,
   tags: 30,
   noticeHours: 24,
@@ -319,6 +320,11 @@ export type OfferTerms = typeof OfferTerms.Type
 export const Convert = S.Struct({ ...target, terms: OfferTerms })
 export const Conversion = S.Struct({ viewingId: id, offerId: id, listingKind: ListingKind })
 export const Defaults = S.Struct({ listingId: id, access: Access })
+export const LockboxCode = S.RedactedFromValue(
+  S.NonEmptyString.check(S.isMaxLength(VIEWING_LIMITS.lockboxChars), S.isPattern(/^\S+$/u)),
+)
+export const SetLockbox = S.Struct({ listingId: id, code: nullable(LockboxCode) })
+export const RevealLockbox = S.Struct(target)
 export const RegisterKey = S.Struct({ listingId: id, tag: id })
 export const Custody = S.Struct({
   ...target,

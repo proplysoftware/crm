@@ -54,7 +54,7 @@ jobs:
         run: |
           pnpm db:migrate
           pnpm --filter @proply/core test --no-file-parallelism
-          pnpm --filter @proply/api exec node --import tsx --test src/app.test.ts src/rpc/sales.test.ts
+          pnpm --filter @proply/api exec node --import tsx --test src/app.test.ts src/accounting.test.ts src/rpc/sales.test.ts
 
       - name: Build
         run: pnpm build

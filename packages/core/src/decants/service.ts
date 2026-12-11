@@ -70,7 +70,13 @@ export const execute = (actor: StaffActor, input: Change) =>
         return yield* denied()
       const db = yield* Database
       const [current] = yield* db
-        .select()
+        .select({
+          status: tenancies.status,
+          archivedAt: tenancies.archivedAt,
+          serviceLevel: tenancies.serviceLevel,
+          landlordPartyId: tenancies.landlordPartyId,
+          leadTenantId: tenancies.leadTenantId,
+        })
         .from(tenancies)
         .where(
           and(
@@ -92,7 +98,9 @@ export const execute = (actor: StaffActor, input: Change) =>
         if (
           current.status !== "active" ||
           current.archivedAt ||
-          current.serviceLevel !== before.tenancy.serviceLevel
+          current.serviceLevel !== before.tenancy.serviceLevel ||
+          current.landlordPartyId !== before.tenancy.landlordPartyId ||
+          current.leadTenantId !== before.tenancy.adultPartyIds[0]
         )
           return yield* fail(
             "EVIDENCE_REQUIRED",

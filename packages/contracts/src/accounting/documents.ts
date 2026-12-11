@@ -15,6 +15,19 @@ export const DocumentCategory = Schema.Literals([
   "mutual_surrender",
   "complaint_evidence",
 ])
+export const WorkKind = Schema.Union([DocumentCategory, Schema.Literal("agency_remedial_work")])
+export type WorkKind = typeof WorkKind.Type
+export const AccountingWork = Schema.Struct({
+  id: Name,
+  branchId: Name,
+  organisationId: Name,
+  kind: WorkKind,
+  linkedEntityId: Name,
+  sourceId: Name,
+  detail: Schema.NullOr(Schema.String),
+})
+export type AccountingWork = typeof AccountingWork.Type
+export const WorkStatus = Schema.NullOr(Schema.Struct({ resultId: Schema.NullOr(Name) }))
 export const SignRole = Schema.Literals([
   "tenant",
   "guarantor",
@@ -86,6 +99,7 @@ export const EnvelopeList = Schema.Struct({
         "voided",
       ]),
       ready: Schema.Boolean,
+      work: WorkStatus,
       reason: Schema.NullOr(Schema.String),
       failure: Schema.NullOr(Schema.String),
       routingMode: Routing,

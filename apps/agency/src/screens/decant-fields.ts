@@ -332,7 +332,7 @@ export function actionFields(tag: ActionName, item: DecantCase): CaseField[] {
         select("category", "Cost type", expenseOptions),
         field("payee", "Payee"),
         money("amountPence", "Amount"),
-        date("incurredOn", "Date incurred"),
+        date("incurredOn", "Last day covered"),
         count("days", "Days", "1"),
         field("receipt", "Receipt reference"),
         check("tenantReimbursement", "Reimburse tenant"),

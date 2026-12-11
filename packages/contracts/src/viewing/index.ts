@@ -33,6 +33,8 @@ export class ViewingRpcs extends RpcGroup.make(
   staff("ViewingShareFeedbackWithOwner", M.ShareFeedback, M.Viewing),
   staff("ViewingConvertToOffer", M.Convert, M.Conversion),
   staff("ViewingSetDefaults", M.Defaults, M.Access),
+  staff("ViewingSetLockbox", M.SetLockbox, S.Boolean),
+  staff("ViewingRevealLockbox", M.RevealLockbox, M.LockboxCode),
   staff("ViewingRegisterKey", M.RegisterKey, M.KeySummary),
   staff("ViewingCheckout", M.Custody, M.Viewing),
   staff("ViewingCheckin", M.Custody, M.Viewing),

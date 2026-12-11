@@ -5,6 +5,12 @@ import { DISPLAY, TIME } from "../instructions/shared/config"
 import { describeError } from "../instructions/shared/errors"
 import { penceToPoundsInput } from "../instructions/shared/format"
 
+export const deskQuery = (filters: typeof V.DeskFilters.Type) => ({
+  queryKey: ["viewing", "desk", filters],
+  queryFn: () => rpc.agency((c) => c.ViewingDesk(filters)),
+  retry: false,
+})
+
 export const titles = {
   enquiry: "Log enquiry",
   book: "Book viewing",
@@ -12,6 +18,8 @@ export const titles = {
   next: "Book follow-on",
   defaults: "Set access defaults",
   register: "Register keys",
+  lockbox: "Manage lockbox code",
+  reveal: "Reveal lockbox code",
   access: "Change access",
   promote: "Promote booking",
   move: "Reschedule visit",
@@ -126,6 +134,7 @@ export function initialValues({ listing, viewing: v, action }: Command) {
     scope: "single_slot",
     by: "office",
     tag: "",
+    lockbox: "",
     expected: v ? localTime(Date.parse(v.siteEndAt) + TIME.hourMs) : "",
     outcome: v?.outcome ?? "awaiting_follow_up",
     privateNotes: feedback?.internalNotes ?? "",
@@ -157,6 +166,7 @@ export const initialFlags = ({ viewing: v, action }: Command) => ({
   backdated: false,
   keep: false,
   revoke: false,
+  removeCode: false,
   marketing: false,
   qualify: false,
   pets: v?.qualification?.kind === "renting" && v.qualification.pets === true,
@@ -200,6 +210,7 @@ export const recipientIds = (v: V.Viewing, role: string) =>
 export interface Receipt {
   selected?: string
   url?: string | null
+  code?: typeof V.LockboxCode.Type
   offerId?: string
 }
 export async function perform(
@@ -255,6 +266,11 @@ export async function perform(
       await rpc.agency((c) => c.ViewingRecordEnquiry(data))
       return {}
     }
+    case "lockbox": {
+      const data = checked(V.SetLockbox, { listingId, code: b.removeCode ? null : f.lockbox })
+      await rpc.agency((c) => c.ViewingSetLockbox(data))
+      return {}
+    }
     case "register":
       await rpc.agency((c) =>
         c.ViewingRegisterKey(checked(V.RegisterKey, { listingId, tag: f.tag.trim() })),
@@ -293,6 +309,8 @@ export async function perform(
   const target = { viewingId: v.id, version: v.version }
   const reason = f.reason.trim()
   switch (action) {
+    case "reveal":
+      return { code: await rpc.agency((c) => c.ViewingRevealLockbox(target)) }
     case "next": {
       const data = checked(V.FollowOn, {
         ...target,
