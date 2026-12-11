@@ -7,7 +7,7 @@ import {
   and,
   eq,
   billingAccounts,
-  demandPricing,
+  type demandPricing,
   lettingInvoices,
   statementItems,
   sql,
