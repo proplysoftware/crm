@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./compliance": "./src/compliance/index.ts",
     "./policies": "./src/policies.ts",
     "./realtime": "./src/realtime.ts",
     "./lettings": "./src/lettings/index.ts",
@@ -21,7 +22,8 @@
   "dependencies": {
     "@proply/contracts": "workspace:*",
     "@proply/db": "workspace:*",
-    "effect": "^4.1.4"
+    "effect": "^4.1.4",
+    "pdf-lib": "1.17.1"
   },
   "devDependencies": {
     "@effect/vitest": "4.1.4",
