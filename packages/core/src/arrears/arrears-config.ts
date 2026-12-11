@@ -37,6 +37,7 @@ export const ARREARS_CONFIG = {
   gatewayTimeout: 10 * SECOND_MS,
   batchSize: 50,
   pageSize: 50,
+  listConcurrency: 4,
   lookbackDays: 3660,
   firstYear: 2021,
   lastYear: 2029,
