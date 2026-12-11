@@ -1,0 +1,4141 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "026ae328-d386-493d-b43f-b15b4cccea28",
+  "prevIds": [
+    "55ac94bf-b6c8-4c79-96ce-d9ee08b4e3df"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "tenancy_application_applicants"
+      ],
+      "writes": [
+        "s|tbl|public.tenancy_application_applicants",
+        "n|tbl|public.tenancy_application_applicants",
+        "e|tbl|public.tenancy_application_applicants",
+        "n|rel|public.tenancy_application_applicants",
+        "n|type|public.tenancy_application_applicants",
+        "n|rel|public.tenancy_application_applicants_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "holding_deposits"
+      ],
+      "writes": [
+        "s|tbl|public.holding_deposits",
+        "n|tbl|public.holding_deposits",
+        "e|tbl|public.holding_deposits",
+        "n|rel|public.holding_deposits",
+        "n|type|public.holding_deposits",
+        "n|rel|public.holding_deposits_pkey",
+        "n|rel|public.holding_deposits_application_id_key",
+        "n|rel|public.holding_deposits_entry_id_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "letting_checks"
+      ],
+      "writes": [
+        "s|tbl|public.letting_checks",
+        "n|tbl|public.letting_checks",
+        "e|tbl|public.letting_checks",
+        "n|rel|public.letting_checks",
+        "n|type|public.letting_checks",
+        "n|rel|public.letting_checks_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "letting_move_ins"
+      ],
+      "writes": [
+        "s|tbl|public.letting_move_ins",
+        "n|tbl|public.letting_move_ins",
+        "e|tbl|public.letting_move_ins",
+        "n|rel|public.letting_move_ins",
+        "n|type|public.letting_move_ins",
+        "n|rel|public.letting_move_ins_pkey",
+        "n|rel|public.letting_move_ins_agreement_id_key",
+        "n|rel|public.letting_move_ins_deed_id_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "letting_reminders"
+      ],
+      "writes": [
+        "s|tbl|public.letting_reminders",
+        "n|tbl|public.letting_reminders",
+        "e|tbl|public.letting_reminders",
+        "n|rel|public.letting_reminders",
+        "n|type|public.letting_reminders",
+        "n|rel|public.letting_reminders_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "letting_requests"
+      ],
+      "writes": [
+        "s|tbl|public.letting_requests",
+        "n|tbl|public.letting_requests",
+        "e|tbl|public.letting_requests",
+        "n|rel|public.letting_requests",
+        "n|type|public.letting_requests",
+        "n|rel|public.letting_requests_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "lettings_offers"
+      ],
+      "writes": [
+        "s|tbl|public.lettings_offers",
+        "n|tbl|public.lettings_offers",
+        "e|tbl|public.lettings_offers",
+        "n|rel|public.lettings_offers",
+        "n|type|public.lettings_offers",
+        "n|rel|public.lettings_offers_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "tenancy_applications"
+      ],
+      "writes": [
+        "s|tbl|public.tenancy_applications",
+        "n|tbl|public.tenancy_applications",
+        "e|tbl|public.tenancy_applications",
+        "n|rel|public.tenancy_applications",
+        "n|type|public.tenancy_applications",
+        "n|rel|public.tenancy_applications_pkey",
+        "n|rel|public.tenancy_applications_offer_id_key",
+        "n|rel|public.tenancy_applications_converted_tenancy_id_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "tenancy_application_applicants",
+        "application_one_lead"
+      ],
+      "writes": [
+        "s|idx|public.application_one_lead",
+        "n|idx|public.application_one_lead",
+        "e|idx|public.application_one_lead",
+        "n|rel|public.application_one_lead"
+      ],
+      "reads": [
+        "n|tbl|public.tenancy_application_applicants",
+        "n|sch|public",
+        "n|col|public.tenancy_application_applicants.application_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "holding_deposits",
+        "holding_deposit_reservation"
+      ],
+      "writes": [
+        "s|idx|public.holding_deposit_reservation",
+        "n|idx|public.holding_deposit_reservation",
+        "e|idx|public.holding_deposit_reservation",
+        "n|rel|public.holding_deposit_reservation"
+      ],
+      "reads": [
+        "n|tbl|public.holding_deposits",
+        "n|sch|public",
+        "n|col|public.holding_deposits.property_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "letting_checks",
+        "current_letting_check"
+      ],
+      "writes": [
+        "s|idx|public.current_letting_check",
+        "n|idx|public.current_letting_check",
+        "e|idx|public.current_letting_check",
+        "n|rel|public.current_letting_check"
+      ],
+      "reads": [
+        "n|tbl|public.letting_checks",
+        "n|sch|public",
+        "n|col|public.letting_checks.subject_id",
+        "n|col|public.letting_checks.party_id",
+        "n|col|public.letting_checks.kind"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "letting_reminders",
+        "letting_due"
+      ],
+      "writes": [
+        "s|idx|public.letting_due",
+        "n|idx|public.letting_due",
+        "e|idx|public.letting_due",
+        "n|rel|public.letting_due"
+      ],
+      "reads": [
+        "n|tbl|public.letting_reminders",
+        "n|sch|public",
+        "n|col|public.letting_reminders.due_on"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "letting_reminders",
+        "letting_reminders_subject"
+      ],
+      "writes": [
+        "s|idx|public.letting_reminders_subject",
+        "n|idx|public.letting_reminders_subject",
+        "e|idx|public.letting_reminders_subject",
+        "n|rel|public.letting_reminders_subject"
+      ],
+      "reads": [
+        "n|tbl|public.letting_reminders",
+        "n|sch|public",
+        "n|col|public.letting_reminders.subject_id",
+        "n|col|public.letting_reminders.kind"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "lettings_offers",
+        "lettings_viewing_once"
+      ],
+      "writes": [
+        "s|idx|public.lettings_viewing_once",
+        "n|idx|public.lettings_viewing_once",
+        "e|idx|public.lettings_viewing_once",
+        "n|rel|public.lettings_viewing_once"
+      ],
+      "reads": [
+        "n|tbl|public.lettings_offers",
+        "n|sch|public",
+        "n|col|public.lettings_offers.organisation_id",
+        "n|col|public.lettings_offers.viewing_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "lettings_offers",
+        "lettings_offers_queue"
+      ],
+      "writes": [
+        "s|idx|public.lettings_offers_queue",
+        "n|idx|public.lettings_offers_queue",
+        "e|idx|public.lettings_offers_queue",
+        "n|rel|public.lettings_offers_queue"
+      ],
+      "reads": [
+        "n|tbl|public.lettings_offers",
+        "n|sch|public",
+        "n|col|public.lettings_offers.organisation_id",
+        "n|col|public.lettings_offers.branch_id",
+        "n|col|public.lettings_offers.status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "lettings_offers",
+        "lettings_offers_listing"
+      ],
+      "writes": [
+        "s|idx|public.lettings_offers_listing",
+        "n|idx|public.lettings_offers_listing",
+        "e|idx|public.lettings_offers_listing",
+        "n|rel|public.lettings_offers_listing"
+      ],
+      "reads": [
+        "n|tbl|public.lettings_offers",
+        "n|sch|public",
+        "n|col|public.lettings_offers.listing_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "tenancy_applications",
+        "tenancy_application_queue"
+      ],
+      "writes": [
+        "s|idx|public.tenancy_application_queue",
+        "n|idx|public.tenancy_application_queue",
+        "e|idx|public.tenancy_application_queue",
+        "n|rel|public.tenancy_application_queue"
+      ],
+      "reads": [
+        "n|tbl|public.tenancy_applications",
+        "n|sch|public",
+        "n|col|public.tenancy_applications.organisation_id",
+        "n|col|public.tenancy_applications.branch_id",
+        "n|col|public.tenancy_applications.status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "tenancy_applications",
+        "tenancy_application_occupancy"
+      ],
+      "writes": [
+        "s|idx|public.tenancy_application_occupancy",
+        "n|idx|public.tenancy_application_occupancy",
+        "e|idx|public.tenancy_application_occupancy",
+        "n|rel|public.tenancy_application_occupancy"
+      ],
+      "reads": [
+        "n|tbl|public.tenancy_applications",
+        "n|sch|public",
+        "n|col|public.tenancy_applications.property_id",
+        "n|col|public.tenancy_applications.room_id",
+        "n|col|public.tenancy_applications.status"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tenancy_application_applicants"
+      ],
+      "writes": [
+        "s|fk|public.tenancy_application_applicants.tenancy_application_applicants_0xbRZZcqNqAX_fkey",
+        "n|fk|public.tenancy_application_applicants.tenancy_application_applicants_0xbRZZcqNqAX_fkey",
+        "e|fk|public.tenancy_application_applicants.tenancy_application_applicants_0xbRZZcqNqAX_fkey",
+        "n|con|public.tenancy_application_applicants.tenancy_application_applicants_0xbRZZcqNqAX_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tenancy_application_applicants",
+        "n|sch|public",
+        "n|tbl|public.tenancy_applications",
+        "n|sch|public",
+        "n|col|public.tenancy_application_applicants.application_id",
+        "n|col|public.tenancy_applications.id",
+        "e|uniqueness|public.tenancy_applications.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tenancy_application_applicants"
+      ],
+      "writes": [
+        "s|fk|public.tenancy_application_applicants.tenancy_application_applicants_party_id_parties_id_fkey",
+        "n|fk|public.tenancy_application_applicants.tenancy_application_applicants_party_id_parties_id_fkey",
+        "e|fk|public.tenancy_application_applicants.tenancy_application_applicants_party_id_parties_id_fkey",
+        "n|con|public.tenancy_application_applicants.tenancy_application_applicants_party_id_parties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tenancy_application_applicants",
+        "n|sch|public",
+        "n|tbl|public.parties",
+        "n|sch|public",
+        "n|col|public.tenancy_application_applicants.party_id",
+        "n|col|public.parties.id",
+        "e|uniqueness|public.parties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "holding_deposits"
+      ],
+      "writes": [
+        "s|fk|public.holding_deposits.holding_deposits_organisation_id_organisations_id_fkey",
+        "n|fk|public.holding_deposits.holding_deposits_organisation_id_organisations_id_fkey",
+        "e|fk|public.holding_deposits.holding_deposits_organisation_id_organisations_id_fkey",
+        "n|con|public.holding_deposits.holding_deposits_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.holding_deposits",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.holding_deposits.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "holding_deposits"
+      ],
+      "writes": [
+        "s|fk|public.holding_deposits.holding_deposits_branch_id_branches_id_fkey",
+        "n|fk|public.holding_deposits.holding_deposits_branch_id_branches_id_fkey",
+        "e|fk|public.holding_deposits.holding_deposits_branch_id_branches_id_fkey",
+        "n|con|public.holding_deposits.holding_deposits_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.holding_deposits",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.holding_deposits.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "holding_deposits"
+      ],
+      "writes": [
+        "s|fk|public.holding_deposits.holding_deposits_application_id_tenancy_applications_id_fkey",
+        "n|fk|public.holding_deposits.holding_deposits_application_id_tenancy_applications_id_fkey",
+        "e|fk|public.holding_deposits.holding_deposits_application_id_tenancy_applications_id_fkey",
+        "n|con|public.holding_deposits.holding_deposits_application_id_tenancy_applications_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.holding_deposits",
+        "n|sch|public",
+        "n|tbl|public.tenancy_applications",
+        "n|sch|public",
+        "n|col|public.holding_deposits.application_id",
+        "n|col|public.tenancy_applications.id",
+        "e|uniqueness|public.tenancy_applications.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "holding_deposits"
+      ],
+      "writes": [
+        "s|fk|public.holding_deposits.holding_deposits_property_id_properties_id_fkey",
+        "n|fk|public.holding_deposits.holding_deposits_property_id_properties_id_fkey",
+        "e|fk|public.holding_deposits.holding_deposits_property_id_properties_id_fkey",
+        "n|con|public.holding_deposits.holding_deposits_property_id_properties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.holding_deposits",
+        "n|sch|public",
+        "n|tbl|public.properties",
+        "n|sch|public",
+        "n|col|public.holding_deposits.property_id",
+        "n|col|public.properties.id",
+        "e|uniqueness|public.properties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "letting_checks"
+      ],
+      "writes": [
+        "s|fk|public.letting_checks.letting_checks_organisation_id_organisations_id_fkey",
+        "n|fk|public.letting_checks.letting_checks_organisation_id_organisations_id_fkey",
+        "e|fk|public.letting_checks.letting_checks_organisation_id_organisations_id_fkey",
+        "n|con|public.letting_checks.letting_checks_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.letting_checks",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.letting_checks.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "letting_checks"
+      ],
+      "writes": [
+        "s|fk|public.letting_checks.letting_checks_branch_id_branches_id_fkey",
+        "n|fk|public.letting_checks.letting_checks_branch_id_branches_id_fkey",
+        "e|fk|public.letting_checks.letting_checks_branch_id_branches_id_fkey",
+        "n|con|public.letting_checks.letting_checks_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.letting_checks",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.letting_checks.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "letting_checks"
+      ],
+      "writes": [
+        "s|fk|public.letting_checks.letting_checks_party_id_parties_id_fkey",
+        "n|fk|public.letting_checks.letting_checks_party_id_parties_id_fkey",
+        "e|fk|public.letting_checks.letting_checks_party_id_parties_id_fkey",
+        "n|con|public.letting_checks.letting_checks_party_id_parties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.letting_checks",
+        "n|sch|public",
+        "n|tbl|public.parties",
+        "n|sch|public",
+        "n|col|public.letting_checks.party_id",
+        "n|col|public.parties.id",
+        "e|uniqueness|public.parties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "letting_move_ins"
+      ],
+      "writes": [
+        "s|fk|public.letting_move_ins.letting_move_ins_tenancy_id_tenancies_id_fkey",
+        "n|fk|public.letting_move_ins.letting_move_ins_tenancy_id_tenancies_id_fkey",
+        "e|fk|public.letting_move_ins.letting_move_ins_tenancy_id_tenancies_id_fkey",
+        "n|con|public.letting_move_ins.letting_move_ins_tenancy_id_tenancies_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.letting_move_ins",
+        "n|sch|public",
+        "n|tbl|public.tenancies",
+        "n|sch|public",
+        "n|col|public.letting_move_ins.tenancy_id",
+        "n|col|public.tenancies.id",
+        "e|uniqueness|public.tenancies.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "letting_move_ins"
+      ],
+      "writes": [
+        "s|fk|public.letting_move_ins.letting_move_ins_representative_id_parties_id_fkey",
+        "n|fk|public.letting_move_ins.letting_move_ins_representative_id_parties_id_fkey",
+        "e|fk|public.letting_move_ins.letting_move_ins_representative_id_parties_id_fkey",
+        "n|con|public.letting_move_ins.letting_move_ins_representative_id_parties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.letting_move_ins",
+        "n|sch|public",
+        "n|tbl|public.parties",
+        "n|sch|public",
+        "n|col|public.letting_move_ins.representative_id",
+        "n|col|public.parties.id",
+        "e|uniqueness|public.parties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "letting_reminders"
+      ],
+      "writes": [
+        "s|fk|public.letting_reminders.letting_reminders_organisation_id_organisations_id_fkey",
+        "n|fk|public.letting_reminders.letting_reminders_organisation_id_organisations_id_fkey",
+        "e|fk|public.letting_reminders.letting_reminders_organisation_id_organisations_id_fkey",
+        "n|con|public.letting_reminders.letting_reminders_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.letting_reminders",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.letting_reminders.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "letting_reminders"
+      ],
+      "writes": [
+        "s|fk|public.letting_reminders.letting_reminders_branch_id_branches_id_fkey",
+        "n|fk|public.letting_reminders.letting_reminders_branch_id_branches_id_fkey",
+        "e|fk|public.letting_reminders.letting_reminders_branch_id_branches_id_fkey",
+        "n|con|public.letting_reminders.letting_reminders_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.letting_reminders",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.letting_reminders.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "lettings_offers"
+      ],
+      "writes": [
+        "s|fk|public.lettings_offers.lettings_offers_organisation_id_organisations_id_fkey",
+        "n|fk|public.lettings_offers.lettings_offers_organisation_id_organisations_id_fkey",
+        "e|fk|public.lettings_offers.lettings_offers_organisation_id_organisations_id_fkey",
+        "n|con|public.lettings_offers.lettings_offers_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.lettings_offers",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.lettings_offers.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "lettings_offers"
+      ],
+      "writes": [
+        "s|fk|public.lettings_offers.lettings_offers_branch_id_branches_id_fkey",
+        "n|fk|public.lettings_offers.lettings_offers_branch_id_branches_id_fkey",
+        "e|fk|public.lettings_offers.lettings_offers_branch_id_branches_id_fkey",
+        "n|con|public.lettings_offers.lettings_offers_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.lettings_offers",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.lettings_offers.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "lettings_offers"
+      ],
+      "writes": [
+        "s|fk|public.lettings_offers.lettings_offers_listing_id_listings_id_fkey",
+        "n|fk|public.lettings_offers.lettings_offers_listing_id_listings_id_fkey",
+        "e|fk|public.lettings_offers.lettings_offers_listing_id_listings_id_fkey",
+        "n|con|public.lettings_offers.lettings_offers_listing_id_listings_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.lettings_offers",
+        "n|sch|public",
+        "n|tbl|public.listings",
+        "n|sch|public",
+        "n|col|public.lettings_offers.listing_id",
+        "n|col|public.listings.id",
+        "e|uniqueness|public.listings.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "lettings_offers"
+      ],
+      "writes": [
+        "s|fk|public.lettings_offers.lettings_offers_instruction_id_instructions_id_fkey",
+        "n|fk|public.lettings_offers.lettings_offers_instruction_id_instructions_id_fkey",
+        "e|fk|public.lettings_offers.lettings_offers_instruction_id_instructions_id_fkey",
+        "n|con|public.lettings_offers.lettings_offers_instruction_id_instructions_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.lettings_offers",
+        "n|sch|public",
+        "n|tbl|public.instructions",
+        "n|sch|public",
+        "n|col|public.lettings_offers.instruction_id",
+        "n|col|public.instructions.id",
+        "e|uniqueness|public.instructions.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "lettings_offers"
+      ],
+      "writes": [
+        "s|fk|public.lettings_offers.lettings_offers_property_id_properties_id_fkey",
+        "n|fk|public.lettings_offers.lettings_offers_property_id_properties_id_fkey",
+        "e|fk|public.lettings_offers.lettings_offers_property_id_properties_id_fkey",
+        "n|con|public.lettings_offers.lettings_offers_property_id_properties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.lettings_offers",
+        "n|sch|public",
+        "n|tbl|public.properties",
+        "n|sch|public",
+        "n|col|public.lettings_offers.property_id",
+        "n|col|public.properties.id",
+        "e|uniqueness|public.properties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "lettings_offers"
+      ],
+      "writes": [
+        "s|fk|public.lettings_offers.lettings_offers_applicant_party_id_parties_id_fkey",
+        "n|fk|public.lettings_offers.lettings_offers_applicant_party_id_parties_id_fkey",
+        "e|fk|public.lettings_offers.lettings_offers_applicant_party_id_parties_id_fkey",
+        "n|con|public.lettings_offers.lettings_offers_applicant_party_id_parties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.lettings_offers",
+        "n|sch|public",
+        "n|tbl|public.parties",
+        "n|sch|public",
+        "n|col|public.lettings_offers.applicant_party_id",
+        "n|col|public.parties.id",
+        "e|uniqueness|public.parties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tenancy_applications"
+      ],
+      "writes": [
+        "s|fk|public.tenancy_applications.tenancy_applications_organisation_id_organisations_id_fkey",
+        "n|fk|public.tenancy_applications.tenancy_applications_organisation_id_organisations_id_fkey",
+        "e|fk|public.tenancy_applications.tenancy_applications_organisation_id_organisations_id_fkey",
+        "n|con|public.tenancy_applications.tenancy_applications_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tenancy_applications",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.tenancy_applications.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tenancy_applications"
+      ],
+      "writes": [
+        "s|fk|public.tenancy_applications.tenancy_applications_branch_id_branches_id_fkey",
+        "n|fk|public.tenancy_applications.tenancy_applications_branch_id_branches_id_fkey",
+        "e|fk|public.tenancy_applications.tenancy_applications_branch_id_branches_id_fkey",
+        "n|con|public.tenancy_applications.tenancy_applications_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tenancy_applications",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.tenancy_applications.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tenancy_applications"
+      ],
+      "writes": [
+        "s|fk|public.tenancy_applications.tenancy_applications_listing_id_listings_id_fkey",
+        "n|fk|public.tenancy_applications.tenancy_applications_listing_id_listings_id_fkey",
+        "e|fk|public.tenancy_applications.tenancy_applications_listing_id_listings_id_fkey",
+        "n|con|public.tenancy_applications.tenancy_applications_listing_id_listings_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tenancy_applications",
+        "n|sch|public",
+        "n|tbl|public.listings",
+        "n|sch|public",
+        "n|col|public.tenancy_applications.listing_id",
+        "n|col|public.listings.id",
+        "e|uniqueness|public.listings.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tenancy_applications"
+      ],
+      "writes": [
+        "s|fk|public.tenancy_applications.tenancy_applications_instruction_id_instructions_id_fkey",
+        "n|fk|public.tenancy_applications.tenancy_applications_instruction_id_instructions_id_fkey",
+        "e|fk|public.tenancy_applications.tenancy_applications_instruction_id_instructions_id_fkey",
+        "n|con|public.tenancy_applications.tenancy_applications_instruction_id_instructions_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tenancy_applications",
+        "n|sch|public",
+        "n|tbl|public.instructions",
+        "n|sch|public",
+        "n|col|public.tenancy_applications.instruction_id",
+        "n|col|public.instructions.id",
+        "e|uniqueness|public.instructions.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tenancy_applications"
+      ],
+      "writes": [
+        "s|fk|public.tenancy_applications.tenancy_applications_property_id_properties_id_fkey",
+        "n|fk|public.tenancy_applications.tenancy_applications_property_id_properties_id_fkey",
+        "e|fk|public.tenancy_applications.tenancy_applications_property_id_properties_id_fkey",
+        "n|con|public.tenancy_applications.tenancy_applications_property_id_properties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tenancy_applications",
+        "n|sch|public",
+        "n|tbl|public.properties",
+        "n|sch|public",
+        "n|col|public.tenancy_applications.property_id",
+        "n|col|public.properties.id",
+        "e|uniqueness|public.properties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tenancy_applications"
+      ],
+      "writes": [
+        "s|fk|public.tenancy_applications.tenancy_applications_offer_id_lettings_offers_id_fkey",
+        "n|fk|public.tenancy_applications.tenancy_applications_offer_id_lettings_offers_id_fkey",
+        "e|fk|public.tenancy_applications.tenancy_applications_offer_id_lettings_offers_id_fkey",
+        "n|con|public.tenancy_applications.tenancy_applications_offer_id_lettings_offers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tenancy_applications",
+        "n|sch|public",
+        "n|tbl|public.lettings_offers",
+        "n|sch|public",
+        "n|col|public.tenancy_applications.offer_id",
+        "n|col|public.lettings_offers.id",
+        "e|uniqueness|public.lettings_offers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tenancy_applications"
+      ],
+      "writes": [
+        "s|fk|public.tenancy_applications.tenancy_applications_lead_tenant_id_parties_id_fkey",
+        "n|fk|public.tenancy_applications.tenancy_applications_lead_tenant_id_parties_id_fkey",
+        "e|fk|public.tenancy_applications.tenancy_applications_lead_tenant_id_parties_id_fkey",
+        "n|con|public.tenancy_applications.tenancy_applications_lead_tenant_id_parties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tenancy_applications",
+        "n|sch|public",
+        "n|tbl|public.parties",
+        "n|sch|public",
+        "n|col|public.tenancy_applications.lead_tenant_id",
+        "n|col|public.parties.id",
+        "e|uniqueness|public.parties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tenancy_applications"
+      ],
+      "writes": [
+        "s|fk|public.tenancy_applications.tenancy_applications_converted_tenancy_id_tenancies_id_fkey",
+        "n|fk|public.tenancy_applications.tenancy_applications_converted_tenancy_id_tenancies_id_fkey",
+        "e|fk|public.tenancy_applications.tenancy_applications_converted_tenancy_id_tenancies_id_fkey",
+        "n|con|public.tenancy_applications.tenancy_applications_converted_tenancy_id_tenancies_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tenancy_applications",
+        "n|sch|public",
+        "n|tbl|public.tenancies",
+        "n|sch|public",
+        "n|col|public.tenancy_applications.converted_tenancy_id",
+        "n|col|public.tenancies.id",
+        "e|uniqueness|public.tenancies.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "tenancy_application_applicants",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "holding_deposits",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "letting_checks",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "letting_move_ins",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "letting_reminders",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "letting_requests",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "lettings_offers",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "tenancy_applications",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_application_applicants",
+        "name": "application_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_application_applicants",
+        "name": "party_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_application_applicants",
+        "name": "role",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_application_applicants",
+        "name": "date_of_birth",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "application_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "property_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "room_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "amount_pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "entry_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "payment_reference",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "received_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "agreement_deadline_at",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "extension_evidence",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'received'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "ground",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "decision_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "notice_due",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "notice_sent_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "refund_due",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "disposition_evidence",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "disposed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "settlement_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_checks",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_checks",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_checks",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_checks",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_checks",
+        "name": "subject_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_checks",
+        "name": "party_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_checks",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_checks",
+        "name": "result",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_checks",
+        "name": "evidence",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_checks",
+        "name": "method",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_checks",
+        "name": "checked_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_checks",
+        "name": "expires_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_checks",
+        "name": "follow_up_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_checks",
+        "name": "annual_income_pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_checks",
+        "name": "officer_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_checks",
+        "name": "current",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_move_ins",
+        "name": "tenancy_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_move_ins",
+        "name": "agreement_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_move_ins",
+        "name": "deed_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_move_ins",
+        "name": "representative_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_move_ins",
+        "name": "written_terms_proof",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_move_ins",
+        "name": "replacement_proof",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_move_ins",
+        "name": "licence_capacity",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_move_ins",
+        "name": "deposit_invoice_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_move_ins",
+        "name": "rent_invoice_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_move_ins",
+        "name": "fee_invoice_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_move_ins",
+        "name": "deposit_proof",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_move_ins",
+        "name": "pi_proof",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_move_ins",
+        "name": "pi_recipients",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_move_ins",
+        "name": "inspection",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_move_ins",
+        "name": "keys_released_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_reminders",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_reminders",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_reminders",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_reminders",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_reminders",
+        "name": "subject_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_reminders",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_reminders",
+        "name": "title",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_reminders",
+        "name": "due_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_reminders",
+        "name": "urgent",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_reminders",
+        "name": "task_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_reminders",
+        "name": "closed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_requests",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_requests",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_requests",
+        "name": "actor_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_requests",
+        "name": "request_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_requests",
+        "name": "digest",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_requests",
+        "name": "entity_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_requests",
+        "name": "entity_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_requests",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "listing_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "instruction_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "property_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "room_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "is_hmo",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "tenancy_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "start_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "term_months",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "rent_pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "rent_frequency_unit",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "rent_frequency_count",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "reference",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "applicant_party_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "viewing_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "pets",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "smokers",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "conditions",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "listing_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "instruction_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "property_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "room_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "is_hmo",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "tenancy_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "start_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "term_months",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "rent_pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "rent_frequency_unit",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "rent_frequency_count",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "reference",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "offer_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "lead_tenant_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "deposit_pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "converted_tenancy_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_application_applicants",
+        "name": "application_one_lead",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "application_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"role\" = 'lead_tenant'",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "holding_deposit_reservation",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "property_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "coalesce(\"room_id\",'')",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"disposed_at\" IS NULL",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_checks",
+        "name": "current_letting_check",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "subject_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "party_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "kind",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"current\"",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_reminders",
+        "name": "letting_due",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "due_on",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"closed_at\" IS NULL AND \"task_id\" IS NULL",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_reminders",
+        "name": "letting_reminders_subject",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "subject_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "kind",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "lettings_viewing_once",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "viewing_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "lettings_offers_queue",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "branch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "lettings_offers_listing",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "listing_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "tenancy_application_queue",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "branch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "tenancy_application_occupancy",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "property_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "room_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_application_applicants",
+        "name": "tenancy_application_applicants_0xbRZZcqNqAX_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "application_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tenancy_applications",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_application_applicants",
+        "name": "tenancy_application_applicants_party_id_parties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "party_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "parties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "holding_deposits_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "holding_deposits_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "holding_deposits_application_id_tenancy_applications_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "application_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tenancy_applications",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "holding_deposits_property_id_properties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "property_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "properties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_checks",
+        "name": "letting_checks_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_checks",
+        "name": "letting_checks_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_checks",
+        "name": "letting_checks_party_id_parties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "party_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "parties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_move_ins",
+        "name": "letting_move_ins_tenancy_id_tenancies_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tenancy_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tenancies",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_move_ins",
+        "name": "letting_move_ins_representative_id_parties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "representative_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "parties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_reminders",
+        "name": "letting_reminders_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_reminders",
+        "name": "letting_reminders_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "lettings_offers_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "lettings_offers_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "lettings_offers_listing_id_listings_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "listing_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "listings",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "lettings_offers_instruction_id_instructions_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "instruction_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "instructions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "lettings_offers_property_id_properties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "property_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "properties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "lettings_offers_applicant_party_id_parties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "applicant_party_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "parties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "tenancy_applications_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "tenancy_applications_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "tenancy_applications_listing_id_listings_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "listing_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "listings",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "tenancy_applications_instruction_id_instructions_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "instruction_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "instructions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "tenancy_applications_property_id_properties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "property_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "properties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "tenancy_applications_offer_id_lettings_offers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "offer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "lettings_offers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "tenancy_applications_lead_tenant_id_parties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "lead_tenant_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "parties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "tenancy_applications_converted_tenancy_id_tenancies_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "converted_tenancy_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tenancies",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_application_applicants",
+        "name": "tenancy_application_applicants_pkey",
+        "columns": [
+          "application_id",
+          "party_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_requests",
+        "name": "letting_requests_pkey",
+        "columns": [
+          "organisation_id",
+          "request_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "holding_deposits_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_checks",
+        "name": "letting_checks_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_move_ins",
+        "name": "letting_move_ins_pkey",
+        "columns": [
+          "tenancy_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_reminders",
+        "name": "letting_reminders_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lettings_offers",
+        "name": "lettings_offers_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "tenancy_applications_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "holding_deposits_application_id_key",
+        "nameExplicit": false,
+        "columns": [
+          "application_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "holding_deposits_entry_id_key",
+        "nameExplicit": false,
+        "columns": [
+          "entry_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_move_ins",
+        "name": "letting_move_ins_agreement_id_key",
+        "nameExplicit": false,
+        "columns": [
+          "agreement_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letting_move_ins",
+        "name": "letting_move_ins_deed_id_key",
+        "nameExplicit": false,
+        "columns": [
+          "deed_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "tenancy_applications_offer_id_key",
+        "nameExplicit": false,
+        "columns": [
+          "offer_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "tenancy_applications_converted_tenancy_id_key",
+        "nameExplicit": false,
+        "columns": [
+          "converted_tenancy_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "holding_deposits",
+        "name": "holding_amount",
+        "value": "\"amount_pence\">0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_applications",
+        "name": "application_link",
+        "value": "(\"status\" = 'accepted') = (\"converted_tenancy_id\" IS NOT NULL)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -85,6 +85,14 @@ export const SalesTerms = Schema.Struct({
 })
 export type SalesTerms = typeof SalesTerms.Type
 
+export const FinanceSetup = Schema.Struct({
+  bankAccountVerified: Schema.Boolean,
+  nrlStatus: Schema.Literals(["uk_resident", "overseas_exempt", "overseas_withholding"]),
+  landlordWalPence: Schema.NullOr(P.Pence),
+  minimumBalancePence: Schema.NullOr(P.Pence),
+})
+export type FinanceSetup = typeof FinanceSetup.Type
+
 export const LettingsTerms = Schema.Struct({
   lowRentPence: Nullable(P.Pence),
   highRentPence: Nullable(P.Pence),

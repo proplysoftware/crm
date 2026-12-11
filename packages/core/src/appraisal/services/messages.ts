@@ -45,6 +45,7 @@ export type MessageTemplate =
   | "verification_link"
   | "verification_reminder"
   | "instruction_declined"
+  | "lettings"
   | "signing_invite"
   | "signed_copy"
   | "complaint_notice"
