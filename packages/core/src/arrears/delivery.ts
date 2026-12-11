@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
 import { Effect, Option, Redacted, Result, Schema } from "effect"
 import { GatewayReceipt, type Delivery, type Party } from "@proply/contracts/arrears"
-import { and, arrearsDeliveries, Database, eq, lte, ne } from "@proply/db"
+import { and, arrearsDeliveries, Database, eq, inArray, lte, ne } from "@proply/db"
 import { OutboundMessaging } from "../integrations/messaging"
 import { optionalSecret, optionalText } from "../integrations/env"
 import { now } from "../platform"
@@ -60,7 +60,7 @@ const sendSms = Effect.fn("Arrears.sendSms")(function* (row: Row) {
   })
   return yield* Schema.decodeUnknownEffect(GatewayReceipt)(response)
 })
-const money = (p: bigint) =>
+export const money = (p: bigint) =>
   "£" + (p / 100n).toLocaleString("en-GB") + "." + (p % 100n).toString().padStart(2, "0")
 const messageSubject = (purpose: Purpose, stage: number, role: Party["role"]) => {
   switch (purpose) {
@@ -173,7 +173,11 @@ const compose = (review: Review, person: Party, purpose: Purpose) => {
       text.push("The landlord can seek legal advice about possession proceedings.")
     return text.join("\n")
   }
-  const body = ["Dear " + person.name + ",", p.reference + "  " + p.address, wording()]
+  const body = ["Dear " + person.name + ",", p.reference + "  " + p.address]
+  const liable = tenants(p, today)
+  if (!landlord && !guarantor && liable.length > 1 && ["stage", "breach"].includes(purpose))
+    body.push("Joint tenants: " + liable.map((x) => x.name).join(", "))
+  body.push(wording())
   if (!guarantor && !landlord && ["stage", "reminder", "plan", "breach"].includes(purpose))
     body.push(
       policy.bankInstructions ?? "Use your agreed rent payment details.",
@@ -181,12 +185,6 @@ const compose = (review: Review, person: Party, purpose: Purpose) => {
     )
   return { subject, body: body.join("\n\n") }
 }
-export const pendingRows = (id: string) =>
-  Effect.flatMap(Database, (db) =>
-    db.query.arrearsDeliveries
-      .findMany({ where: { caseId: id, status: "pending" } })
-      .pipe(Effect.orDie),
-  )
 export const cancelPending = (id: string) =>
   Effect.flatMap(Database, (db) =>
     db
@@ -220,7 +218,10 @@ const eligible = (review: Review, row: Row) => {
   if (row.purpose === "reminder" && (!s.lastReminded || s.lastReminded <= today)) return false
   if (
     ["stage", "breach"].includes(row.purpose) &&
-    (activePlan(s) || !overdue(p, today).length || s.notice)
+    (activePlan(s) ||
+      !overdue(p, today).length ||
+      s.notice ||
+      review.life?.notice?.kind === "section_8")
   )
     return false
   return true
@@ -230,11 +231,9 @@ const allowed = (review: Review, row: Row) =>
   (review.gate === "verified" ||
     (["clear", "retract", "receipt", "progress", "plan"].includes(row.purpose) &&
       review.gate !== "non_working_day"))
-export const confirmPost = Effect.fn("Arrears.confirmPost")(function* (
+export const printableLetter = Effect.fn("Arrears.printableLetter")(function* (
   review: Review,
   id: string,
-  evidence: string,
-  userId: string,
 ) {
   const db = yield* Database
   const row = yield* db.query.arrearsDeliveries
@@ -242,12 +241,37 @@ export const confirmPost = Effect.fn("Arrears.confirmPost")(function* (
     .pipe(Effect.orDie)
   if (!row || !eligible(review, row) || !allowed(review, row))
     return yield* blocked("This letter is no longer ready for posting.")
+  return row
+})
+const stakeholder = Effect.fn("Arrears.stakeholder")(function* (review: Review, row: Row) {
+  if (!["stage", "breach"].includes(row.purpose)) return
+  const role = review.position.parties.find((p) => p.id === row.partyId)?.role
+  const a = review.account
+  if (role === "landlord") yield* event(a, a.id, null, "arrears.landlord.briefed", row.id)
+  if (role === "guarantor")
+    yield* event(
+      a,
+      a.id,
+      null,
+      a.state.stage === 2 ? "arrears.guarantor.warned" : "arrears.guarantor.demanded",
+      row.id,
+    )
+})
+export const confirmPost = Effect.fn("Arrears.confirmPost")(function* (
+  review: Review,
+  id: string,
+  evidence: string,
+  userId: string,
+) {
+  const db = yield* Database
+  const posted = yield* printableLetter(review, id)
   yield* db
     .update(arrearsDeliveries)
     .set({ status: "posted", receipt: evidence, deliveredAt: review.at })
     .where(eq(arrearsDeliveries.id, id))
     .pipe(Effect.orDie)
   yield* event(review.account, review.account.id, userId, "arrears.letter.posted", evidence)
+  yield* stakeholder(review, posted)
 })
 export const lastStageDelivery = Effect.fn("Arrears.lastDelivery")(function* (review: Review) {
   const { account, position: p, today } = review
@@ -295,7 +319,7 @@ export const queue = Effect.fn("Arrears.queue")(function* (
           where: {
             caseId: account.id,
             purpose: { in: ["stage", "breach"] },
-            status: { in: ["pending", "sent", "posted", "failed"] },
+            status: { in: ["pending", "sending", "sent", "posted", "failed"] },
           },
         })
         .pipe(Effect.orDie)
@@ -370,10 +394,38 @@ export const queue = Effect.fn("Arrears.queue")(function* (
     }
   }
 })
-export const dispatchOne = Effect.fn("Arrears.dispatchOne")(function* (id: string, when?: Date) {
+const fallback = Effect.fn("Arrears.postFallback")(function* (delivery: Row, review: Review) {
+  const db = yield* Database
+  const at = review.at
+  const dedupeKey = delivery.dedupeKey.slice(0, delivery.dedupeKey.lastIndexOf(":")) + ":post"
+  const [letter] = yield* db
+    .insert(arrearsDeliveries)
+    .values({
+      ...delivery,
+      id: randomUUID(),
+      channel: "post",
+      destination: null,
+      dedupeKey,
+      createdAt: at,
+      day: review.today,
+      status: "pending",
+      attempts: 0,
+      nextAttemptAt: at,
+    })
+    .onConflictDoNothing()
+    .returning()
+    .pipe(Effect.orDie)
+  if (letter)
+    yield* event(review.account, review.account.id, null, "arrears.delivery.queued", letter.id)
+})
+const dispatchClaimed = Effect.fn("Arrears.dispatchClaimed")(function* (
+  id: string,
+  at: Date,
+  interrupted: boolean,
+) {
   const db = yield* Database
   const item = yield* db.query.arrearsDeliveries
-    .findFirst({ where: { id, status: "pending" } })
+    .findFirst({ where: { id, status: "sending" } })
     .pipe(Effect.orDie)
   if (!item || item.channel === "post") return 0
   const row = yield* db.query.arrearsCases
@@ -382,10 +434,9 @@ export const dispatchOne = Effect.fn("Arrears.dispatchOne")(function* (id: strin
   if (!row) return 0
   const account = yield* lockCase(row.id, row)
   const delivery = yield* db.query.arrearsDeliveries
-    .findFirst({ where: { id, status: "pending" } })
+    .findFirst({ where: { id, status: "sending" } })
     .pipe(Effect.orDie)
   if (!delivery) return 0
-  const at = when ?? (yield* now)
   const review = yield* readPosition(account, at, true)
   const update = (patch: Partial<typeof arrearsDeliveries.$inferInsert>) =>
     db.update(arrearsDeliveries).set(patch).where(eq(arrearsDeliveries.id, id)).pipe(Effect.orDie)
@@ -394,12 +445,13 @@ export const dispatchOne = Effect.fn("Arrears.dispatchOne")(function* (id: strin
     yield* event(account, account.id, null, "arrears.delivery.cancelled", id)
     return 0
   }
-  if (!allowed(review, delivery)) {
-    yield* update({ nextAttemptAt: new Date(at.valueOf() + C.retryMs) })
+  if (!interrupted && !allowed(review, delivery)) {
+    yield* update({ status: "pending", nextAttemptAt: new Date(at.valueOf() + C.retryMs) })
     return 0
   }
   const messaging = yield* OutboundMessaging
   const send = Effect.gen(function* () {
+    if (interrupted) return yield* blocked("Delivery outcome is unknown. Verify with the provider.")
     if (delivery.channel === "sms") return yield* sendSms(delivery)
     if (messaging.mode !== "smtp" || !delivery.destination)
       return yield* blocked("No email provider.")
@@ -422,10 +474,11 @@ export const dispatchOne = Effect.fn("Arrears.dispatchOne")(function* (id: strin
       nextAttemptAt: new Date(at.valueOf() + C.retryMs),
     })
     if (failed) {
+      if (delivery.channel === "email") yield* fallback(delivery, review)
       yield* task(
         account,
         "delivery:" + id,
-        "Check failed delivery and arrange post for " + review.position.reference,
+        "Verify provider outcome before posting for " + review.position.reference,
         at,
       )
       yield* event(account, account.id, null, "arrears.delivery.failed", id)
@@ -434,7 +487,40 @@ export const dispatchOne = Effect.fn("Arrears.dispatchOne")(function* (id: strin
   }
   yield* update({ status: "sent", receipt: result.success.messageId, deliveredAt: at })
   yield* event(account, account.id, null, "arrears.delivery.sent", id)
+  yield* stakeholder(review, delivery)
   return 1
+})
+export const dispatchOne = Effect.fn("Arrears.dispatchOne")(function* (id: string, when?: Date) {
+  const at = when ?? (yield* now)
+  const db = yield* Database
+  const [row] = yield* db
+    .update(arrearsDeliveries)
+    .set({ status: "sending", nextAttemptAt: new Date(at.getTime() + C.retryMs) })
+    .where(
+      and(
+        eq(arrearsDeliveries.id, id),
+        eq(arrearsDeliveries.status, "pending"),
+        ne(arrearsDeliveries.channel, "post"),
+        lte(arrearsDeliveries.nextAttemptAt, at),
+      ),
+    )
+    .returning()
+    .pipe(Effect.orDie)
+  if (row) return yield* transaction(dispatchClaimed(id, at, false))
+  const [expired] = yield* db
+    .update(arrearsDeliveries)
+    .set({ nextAttemptAt: new Date(at.getTime() + C.retryMs) })
+    .where(
+      and(
+        eq(arrearsDeliveries.id, id),
+        eq(arrearsDeliveries.status, "sending"),
+        lte(arrearsDeliveries.nextAttemptAt, at),
+      ),
+    )
+    .returning()
+    .pipe(Effect.orDie)
+  if (!expired) return 0
+  return yield* transaction(dispatchClaimed(id, at, expired.channel === "email"))
 })
 export const dispatchArrears = Effect.gen(function* () {
   const db = yield* Database
@@ -445,7 +531,7 @@ export const dispatchArrears = Effect.gen(function* () {
     .from(arrearsDeliveries)
     .where(
       and(
-        eq(arrearsDeliveries.status, "pending"),
+        inArray(arrearsDeliveries.status, ["pending", "sending"]),
         ne(arrearsDeliveries.channel, "post"),
         lte(arrearsDeliveries.nextAttemptAt, at),
       ),
@@ -455,7 +541,7 @@ export const dispatchArrears = Effect.gen(function* () {
     .pipe(Effect.orDie)
   let count = 0
   for (const row of rows)
-    count += yield* transaction(dispatchOne(row.id)).pipe(
+    count += yield* dispatchOne(row.id).pipe(
       Effect.catchCause(() =>
         Effect.logError("Arrears delivery requires review", row.id).pipe(Effect.as(0)),
       ),

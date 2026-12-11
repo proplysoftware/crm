@@ -303,6 +303,9 @@ export const command = Effect.fn("Arrears.command")(function* (
       if (
         life?.notice?.kind !== "section_8" ||
         life.notice.deemedOn !== n.serviceDate ||
+        life.notice.evidence !== n.certificate ||
+        !life.notice.arrearsSchedule ||
+        life.notice.excludedBenefitsPence !== (s.benefit?.pendingPence ?? 0n) ||
         life.notice.expiresOn !== n.expiryDate ||
         !life.notice.grounds.includes(String(n.ground))
       )
@@ -323,7 +326,12 @@ export const command = Effect.fn("Arrears.command")(function* (
         p.deceased ||
         s.holds.length ||
         s.abatements.some((d) => !s.decantReleases.includes(d.decantId)) ||
+        p.accountingHold ||
+        p.decantReview ||
         p.status !== "holdover_possession" ||
+        life?.notice?.kind !== "section_8" ||
+        life.notice.evidence !== s.notice.certificate ||
+        life.notice.expiresOn !== s.notice.expiryDate ||
         life?.possession?.claim !== input.proceedings.claim ||
         life.possession.hearing !== input.proceedings.hearingDate
       )

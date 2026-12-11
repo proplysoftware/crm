@@ -21,6 +21,7 @@ import { hour } from "./calendar"
 import { authorize, command, setPause } from "./commands"
 import { cancelPending, dispatchArrears } from "./delivery"
 import { insurancePayment, processInterest, settle } from "./finance"
+import { matchRentReceipts } from "./matching"
 import { readPosition } from "./position"
 import { activePlan, blockers } from "./rules"
 import {
@@ -60,7 +61,11 @@ export const executeArrears = (actor: StaffActor, input: CaseCommand, when?: Dat
           "The case has changed. Refresh before continuing.",
         )
       const at = when ?? (yield* now)
-      const review = yield* readPosition(current, at, true)
+      const before = yield* readPosition(current, at, true)
+      const review =
+        action.kind === "sweep" || action.kind === "escalate"
+          ? yield* matchRentReceipts(before)
+          : before
       const { account: a, position: p, today } = review
       switch (action.kind) {
         case "sweep":
@@ -245,7 +250,7 @@ export const reviewTenancy = (ctx: TenantScope, when?: Date) =>
       const account = yield* lockCase(id, ctx)
       const initial = digest(account.state)
       const at = when ?? (yield* now)
-      const review = yield* readPosition(account, at, true)
+      const review = yield* matchRentReceipts(yield* readPosition(account, at, true))
       yield* sweep(review)
       if (initial !== digest(review.account.state)) {
         yield* save(review.account, at)

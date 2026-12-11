@@ -16,6 +16,7 @@ import {
   tenancies,
 } from "@proply/db"
 
+import { reconcileRentReceipt } from "../arrears/sweep"
 import { addLondonDays } from "../appraisal/domain/dates"
 import { LETTINGS } from "../lettings/config"
 import { adjustment, clearedFee, invoice, item, setBalance, type Invoice } from "./invoices"
@@ -194,6 +195,10 @@ export const allocate = Effect.fn("Accounts.allocate")(function* (
     .set({ unallocatedPence: remaining })
     .where(eq(bankPayments.id, paymentId))
     .pipe(Effect.orDie)
+  if (!deposit && amounts.length)
+    yield* reconcileRentReceipt(ctx, row.tenancyId, false).pipe(
+      Effect.mapError((e) => fail(e.message)),
+    )
   return paymentId
 })
 export const record = Effect.fn("Accounts.record")(function* (ctx: Context, input: Receipt) {
@@ -345,6 +350,10 @@ export const reverseReceipt = (actor: StaffActor, input: typeof Reverse.Type) =>
           amountPence: -row.amountPence,
           vatPence: 0n,
         })
+      if (row.kind === "rent_receipt" && allocations.length)
+        yield* reconcileRentReceipt(ctx, row.tenancyId, true).pipe(
+          Effect.mapError((e) => fail(e.message)),
+        )
       yield* emit(ctx, "ledger", row.id, "accounts.receipt.reversed", input.reason)
       return result
     }),

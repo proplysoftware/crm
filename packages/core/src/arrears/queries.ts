@@ -153,6 +153,10 @@ export const getArrearsCase = Effect.fn("Arrears.get")(function* (
   )
   return {
     summary: summarise(review),
+    lifecycleAvailable: review.lifecycleAvailable,
+    lifecycle: review.life
+      ? { notice: review.life.notice, possession: review.life.possession }
+      : null,
     state: a.state,
     policy: a.policy,
     readiness: readiness(p, a.state, today, at, a.policy.region),

@@ -1,3 +1,6 @@
+import { OutboundMessaging } from "../integrations"
+import { dispatchOne } from "./delivery"
+import { claimPack, letterPdf } from "./reports"
 import { assert, describe, layer } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { Charge } from "@proply/contracts/accounting"
@@ -5,11 +8,13 @@ import { OrganisationId, type StaffActor } from "@proply/contracts/appraisal"
 import { CaseDetail, Demand, type Action } from "@proply/contracts/arrears"
 import {
   arrearsCommands,
+  arrearsDeliveries,
   arrearsBankChecks,
   bankAccounts,
   Database,
   eq,
   tenancyParties,
+  tenancies,
   user,
   parties,
 } from "@proply/db"
@@ -19,10 +24,12 @@ import {
   createCharge,
   recordReceipt,
   reverseReceipt,
+  setRentAbatement,
   getTenancyBalances,
 } from "../accounting"
 import { hasDatabase } from "../appraisal/services/test-fixtures"
 import { ScenarioServices, withScenarioOrganisation } from "../appraisal/services/test-scenarios"
+import { sources } from "./position"
 import { defaultPolicy } from "./rules"
 import {
   applyArrearsAbatement,
@@ -120,6 +127,311 @@ const setup = Effect.fn(function* (b: Books, delay = 2) {
 })
 describe.skipIf(!hasDatabase)("arrears on the tenancy master and ledger", () =>
   layer(ScenarioServices(), { excludeTestServices: true })("collections", (test) => {
+    test.effect(
+      "honours an active non-credit decant hold, including branch scope and resumption",
+      () =>
+        withBooks((b) =>
+          Effect.gen(function* () {
+            const q = (yield* Database).$client
+            const x = yield* setup(b)
+            if (!(yield* sources).decantCases)
+              yield* q`create temporary table decant_cases(id text,tenancy_id text,organisation_id text,branch_id text,property_id text,state jsonb,active boolean,reference text,search_text text,marketing_hold boolean,version integer,updated_at timestamptz) on commit drop`.pipe(
+                Effect.orDie,
+              )
+            yield* q`insert into decant_cases (id,tenancy_id,organisation_id,branch_id,property_id,state,active,reference,search_text,marketing_hold,version,updated_at) values (${x.id},${b.tenancyId},${b.organisationId},'outside',${b.propertyId},'{"arrearsHeld":true,"abatement":null}'::jsonb,true,'t','t',false,1,now())`.pipe(
+              Effect.orDie,
+            )
+            assert.notInclude((yield* x.get()).summary.blockedBy, "decant_review")
+            yield* q`update decant_cases set branch_id=${b.branchId} where id=${x.id}`.pipe(
+              Effect.orDie,
+            )
+            yield* x.check(first)
+            yield* x.run(first)
+            const held = yield* x.get()
+            assert.include(held.summary.blockedBy, "decant_review")
+            assert.equal(held.deliveries.length, 0)
+            assert.equal(held.summary.principalPence, 100001n)
+            assert.isFalse(held.readiness.ground10)
+            assert.equal(held.state.abatements.length, 0)
+            yield* q`update decant_cases set active=false where id=${x.id}`.pipe(Effect.orDie)
+            yield* x.run(first)
+            assert.equal((yield* x.get()).summary.stage, 1)
+          }),
+        ),
+    )
+    for (const outcome of ["sent", "missing", "payment", "interrupted"] as const)
+      test.effect("handles email " + outcome + " without duplicate dispatch", () =>
+        withBooks((b) =>
+          Effect.gen(function* () {
+            const db = yield* Database
+            const x = yield* setup(b)
+            yield* db
+              .update(parties)
+              .set({ email: "tenant@example.test", phone: "+447555555555" })
+              .where(eq(parties.id, b.lead))
+              .pipe(Effect.orDie)
+            let calls = 0
+            const mail = OutboundMessaging.of({
+              ...OutboundMessaging.disabled,
+              mode: "smtp",
+              isEmailEnabled: true,
+              sendEmail: () =>
+                Effect.sync(() => {
+                  calls++
+                  return {
+                    provider: "smtp",
+                    messageId: outcome === "missing" ? null : "confirmed-1",
+                  }
+                }),
+            })
+            yield* x.check(first)
+            yield* x.run(first).pipe(Effect.provideService(OutboundMessaging, mail))
+            const msg = (yield* x.get()).deliveries.find((d) => d.channel === "email")
+            if (!msg) return yield* Effect.die("Missing email")
+            if (outcome === "payment") yield* x.pay(100001n, due, "paid")
+            if (outcome === "interrupted")
+              yield* db
+                .update(arrearsDeliveries)
+                .set({ status: "sending", nextAttemptAt: date(first, "09") })
+                .where(eq(arrearsDeliveries.id, msg.id))
+                .pipe(Effect.orDie)
+            const attempt = dispatchOne(msg.id, date(first)).pipe(
+              Effect.provideService(OutboundMessaging, mail),
+            )
+            yield* attempt
+            yield* attempt
+            const after = yield* x.get()
+            const expected =
+              outcome === "sent" ? "sent" : outcome === "payment" ? "cancelled" : "failed"
+            assert.equal(after.deliveries.find((d) => d.id === msg.id)?.status, expected)
+            assert.equal(calls, outcome === "sent" || outcome === "missing" ? 1 : 0)
+            if (expected === "failed")
+              assert.equal(
+                after.deliveries.filter((d) => d.channel === "post" && d.status === "pending")
+                  .length,
+                1,
+              )
+          }),
+        ),
+      )
+    test.effect(
+      "suppresses collections on an accounting abatement before the workflow message arrives",
+      () =>
+        withBooks((b) =>
+          Effect.gen(function* () {
+            const x = yield* setup(b)
+            const input = {
+              organisationId: b.organisationId,
+              branchId: b.branchId,
+              tenancyId: b.tenancyId,
+              decantId: "ledger-abatement",
+              startDate: first,
+              endDate: null,
+              percentBps: 2500,
+              permanent: false,
+            }
+            yield* setRentAbatement(b.actor, input)
+            yield* x.check(first)
+            yield* x.run(first)
+            const held = yield* x.get()
+            assert.include(held.summary.blockedBy, "decant_rent_abatement")
+            assert.equal(held.deliveries.length, 0)
+            yield* applyArrearsAbatement({ ...input, resumeAfter: null })
+            yield* setRentAbatement(b.actor, { ...input, endDate: "2026-06-05" })
+            yield* applyArrearsAbatement({
+              ...input,
+              endDate: "2026-06-05",
+              resumeAfter: "2026-06-10T10:00:00.000Z",
+            })
+            const day = "2026-06-10"
+            yield* x.check(day)
+            yield* x.execute(
+              { kind: "release", reason: "decant_rent_abatement", note: "Review complete" },
+              "release",
+              day,
+            )
+            yield* x.run(day)
+            assert.equal((yield* x.get(day)).summary.stage, 1)
+          }),
+        ),
+    )
+    test.effect(
+      "requires a matching lifecycle notice and possession record and pauses for a sharer swap",
+      () =>
+        withBooks((b) =>
+          Effect.gen(function* () {
+            const db = yield* Database
+            const q = db.$client
+            const x = yield* setup(b)
+            if (!(yield* sources).lifecycle)
+              yield* q`create temporary table tenancy_lifecycles(tenancy_id text,organisation_id text,branch_id text,state jsonb,updated_at timestamptz) on commit drop`.pipe(
+                Effect.orDie,
+              )
+            const init = {
+              stage: "sharer_swap_in_progress",
+              notice: null,
+              possession: null,
+              deceased: null,
+              settlement: null,
+            }
+            yield* q`insert into tenancy_lifecycles(tenancy_id,organisation_id,branch_id,state,updated_at) values(${b.tenancyId},${b.organisationId},${b.branchId},${JSON.stringify(init)}::jsonb,now())`.pipe(
+              Effect.orDie,
+            )
+            assert.include((yield* x.get()).summary.blockedBy, "sharer_swap_in_progress")
+            const update = (stage: string, notice: unknown = null, possession: unknown = null) =>
+              q`update tenancy_lifecycles set state=${JSON.stringify({ ...init, stage, notice, possession })}::jsonb where tenancy_id=${b.tenancyId}`.pipe(
+                Effect.orDie,
+              )
+            yield* update("active")
+            const day = "2026-06-22"
+            for (const d of [first, "2026-06-08", "2026-06-15", day]) {
+              yield* x.check(d)
+              yield* x.run(d)
+              yield* x.post(d)
+            }
+            const expiryDate = "2026-07-20"
+            const notice = {
+              kind: "notice",
+              notice: {
+                ground: 10,
+                landlordInstruction: "approval",
+                certificate: "certificate",
+                serviceDate: day,
+                expiryDate,
+                servedPartyIds: [b.lead],
+              },
+            } as const
+            assert.isTrue(yield* Effect.isFailure(x.execute(notice, "missing", day)))
+            const recorded = {
+              kind: "section_8",
+              deemedOn: day,
+              servedOn: day,
+              expiresOn: expiryDate,
+              grounds: ["10"],
+              method: "hand",
+              evidence: "certificate",
+              arrearsSchedule: "rent",
+              excludedBenefitsPence: "0",
+              agreement: null,
+            }
+            yield* update("notice_served", recorded)
+            assert.isTrue(
+              yield* Effect.isFailure(
+                x.execute(
+                  { ...notice, notice: { ...notice.notice, certificate: "wrong" } },
+                  "mismatch",
+                  day,
+                ),
+              ),
+            )
+            yield* x.execute(notice, "served", day)
+            const after = "2026-07-21"
+            const action = {
+              kind: "possession",
+              proceedings: {
+                claim: "N5",
+                solicitor: "Legal team",
+                hearingDate: "2026-09-01",
+                occupationConfirmed: true,
+              },
+            } as const
+            yield* x.check(after)
+            assert.isTrue(yield* Effect.isFailure(x.execute(action, "no-claim", after)))
+            yield* update("holdover_possession", recorded, {
+              claim: "N5",
+              hearing: "2026-09-01",
+              issuedOn: after,
+              order: null,
+              warrant: null,
+              eviction: null,
+            })
+            yield* x.execute(action, "possess", after)
+            assert.equal((yield* x.get(after)).state.proceedings?.claim, "N5")
+          }),
+        ),
+    )
+    for (const payment of [50000n, 100001n, 125000n])
+      test.effect(
+        "matches allocated tenancy and exact normalised bank reference once for " +
+          payment +
+          " pence",
+        () =>
+          withBooks((b) =>
+            Effect.gen(function* () {
+              const db = yield* Database
+              const x = yield* setup(b)
+              yield* db
+                .update(tenancies)
+                .set({ tenantBankReference: "RNT-123" })
+                .where(eq(tenancies.id, b.tenancyId))
+                .pipe(Effect.orDie)
+              const paid = yield* recordReceipt(b.actor, {
+                branchId: b.branchId,
+                tenancyId: b.tenancyId,
+                kind: "rent_receipt",
+                paymentDate: due,
+                amountPence: payment,
+                reference: "rnt 123",
+                idempotencyKey: "import",
+                allocations: [],
+              })
+              yield* x.check(first)
+              yield* x.run(first)
+              yield* x.run(first)
+              const after = yield* x.get()
+              const balance = payment > 100001n ? 0n : 100001n - payment
+              assert.equal(after.summary.principalPence, balance)
+              assert.equal(after.demands[0]?.allocations.length, 1)
+              assert.equal(
+                (yield* getTenancyBalances(b.actor, b)).suspensePence,
+                payment > 100001n ? payment - 100001n : 0n,
+              )
+              if (payment === 100001n) {
+                yield* reverseReceipt(b.actor, {
+                  branchId: b.branchId,
+                  paymentId: paid.id,
+                  reason: "Reversal",
+                  idempotencyKey: "contra",
+                })
+                yield* x.run(first)
+                assert.equal((yield* x.get()).summary.principalPence, 100001n)
+              }
+            }),
+          ),
+      )
+    test.effect(
+      "creates private, scoped PDFs and blocks printing when rent is paid before dispatch",
+      () =>
+        withBooks((b) =>
+          Effect.gen(function* () {
+            const x = yield* setup(b)
+            yield* x.execute(
+              {
+                kind: "configure",
+                policy: {
+                  ...defaultPolicy,
+                  rgi: { policyNumber: "Insured", notifyWithinDays: 20, expires: "2026-12-31" },
+                },
+              },
+              "policy",
+            )
+            yield* x.check(first)
+            yield* x.run(first)
+            const letter = (yield* x.get()).deliveries[0]
+            if (!letter) return yield* Effect.die("Missing letter")
+            for (const bytes of [
+              yield* letterPdf(b.actor, x.id, letter.id, date(first)),
+              yield* claimPack(b.actor, x.id, date(first)),
+            ])
+              assert.equal(new TextDecoder().decode(bytes.slice(0, 5)), "%PDF-")
+            assert.isTrue(
+              yield* Effect.isFailure(claimPack({ ...b.actor, branchIds: [] }, x.id, date(first))),
+            )
+            yield* x.pay(100001n, first, "on-time")
+            assert.isTrue(yield* Effect.isFailure(letterPdf(b.actor, x.id, letter.id, date(first))))
+          }),
+        ),
+    )
     test.effect("serialises simultaneous independent confirmations for the same bank and day", () =>
       withScenarioOrganisation((b) =>
         Effect.gen(function* () {
@@ -326,6 +638,7 @@ describe.skipIf(!hasDatabase)("arrears on the tenancy master and ledger", () =>
             assert.equal(part.summary.principalPence, 80001n)
             assert.equal(part.state.oldestDue, due)
             const receipt = yield* x.pay(80001n, due, "clear")
+            assert.equal((yield* x.get()).state.outcome, "cleared")
             yield* x.run(first)
             const clear = yield* x.get()
             assert.equal(clear.state.outcome, "cleared")
@@ -337,6 +650,7 @@ describe.skipIf(!hasDatabase)("arrears on the tenancy master and ledger", () =>
               reason: "Bounced",
               idempotencyKey: "reverse",
             })
+            assert.equal((yield* x.get()).state.outcome, "open")
             yield* x.run(first)
             assert.equal((yield* x.get()).state.oldestDue, due)
             assert.equal((yield* x.get()).state.outcome, "open")
@@ -371,12 +685,30 @@ describe.skipIf(!hasDatabase)("arrears on the tenancy master and ledger", () =>
             )
             assert.isTrue((yield* executeArrears(b.actor, payload, date(first))).replayed)
             assert.equal((yield* getTenancyBalances(b.actor, b)).tenantPence, 103001n)
-            yield* x.pay(50000n, first, "partial")
+            const payment = yield* x.pay(50000n, first, "partial")
+            assert.equal((yield* getTenancyBalances(b.actor, b)).suspensePence, 50000n)
             yield* x.run(first)
             yield* x.run(first)
             const after = yield* x.get()
             assert.equal(after.summary.principalPence, 50001n)
             assert.equal(after.postings.length, 2)
+            assert.equal((yield* getTenancyBalances(b.actor, b)).suspensePence, 50000n)
+            yield* reverseReceipt(b.actor, {
+              branchId: b.branchId,
+              idempotencyKey: "undo",
+              paymentId: payment.id,
+              reason: "Payment bounced",
+            })
+            assert.equal((yield* getTenancyBalances(b.actor, b)).suspensePence, 0n)
+            assert.isTrue(
+              yield* Effect.isFailure(
+                x.execute(
+                  { kind: "reimburse", amountPence: 50000n, reference: "BACS-1" },
+                  "invalid-refund",
+                ),
+              ),
+            )
+            yield* x.pay(50000n, first, "replacement")
             assert.equal((yield* getTenancyBalances(b.actor, b)).suspensePence, 50000n)
             yield* x.execute(
               { kind: "reimburse", amountPence: 50000n, reference: "BACS-1" },
