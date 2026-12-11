@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./query": "./src/query.ts",
     "./realtime": "./src/realtime.ts",
+    "./decants": "./src/decants.ts",
     "./rpc": "./src/rpc.ts"
   },
   "scripts": {

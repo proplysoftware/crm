@@ -10,12 +10,24 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DecantsIndexRouteImport } from './routes/decants.index'
+import { Route as DecantsTokenRouteImport } from './routes/decants.$token'
 import { Route as PackTokenRouteImport } from './routes/pack.$token'
 import { Route as ProposalTokenRouteImport } from './routes/proposal.$token'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DecantsIndexRoute = DecantsIndexRouteImport.update({
+  id: '/decants/',
+  path: '/decants/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DecantsTokenRoute = DecantsTokenRouteImport.update({
+  id: '/decants/$token',
+  path: '/decants/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PackTokenRoute = PackTokenRouteImport.update({
@@ -31,32 +43,47 @@ const ProposalTokenRoute = ProposalTokenRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/decants/$token': typeof DecantsTokenRoute
   '/pack/$token': typeof PackTokenRoute
   '/proposal/$token': typeof ProposalTokenRoute
+  '/decants/': typeof DecantsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/decants/$token': typeof DecantsTokenRoute
   '/pack/$token': typeof PackTokenRoute
   '/proposal/$token': typeof ProposalTokenRoute
+  '/decants': typeof DecantsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/decants/$token': typeof DecantsTokenRoute
   '/pack/$token': typeof PackTokenRoute
   '/proposal/$token': typeof ProposalTokenRoute
+  '/decants/': typeof DecantsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/pack/$token' | '/proposal/$token'
+  fullPaths:
+    '/' | '/decants/$token' | '/pack/$token' | '/proposal/$token' | '/decants/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/pack/$token' | '/proposal/$token'
-  id: '__root__' | '/' | '/pack/$token' | '/proposal/$token'
+  to: '/' | '/decants/$token' | '/pack/$token' | '/proposal/$token' | '/decants'
+  id:
+    | '__root__'
+    | '/'
+    | '/decants/$token'
+    | '/pack/$token'
+    | '/proposal/$token'
+    | '/decants/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DecantsTokenRoute: typeof DecantsTokenRoute
   PackTokenRoute: typeof PackTokenRoute
   ProposalTokenRoute: typeof ProposalTokenRoute
+  DecantsIndexRoute: typeof DecantsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -66,6 +93,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/decants/': {
+      id: '/decants/'
+      path: '/decants'
+      fullPath: '/decants/'
+      preLoaderRoute: typeof DecantsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/decants/$token': {
+      id: '/decants/$token'
+      path: '/decants/$token'
+      fullPath: '/decants/$token'
+      preLoaderRoute: typeof DecantsTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pack/$token': {
@@ -87,8 +128,10 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DecantsTokenRoute: DecantsTokenRoute,
   PackTokenRoute: PackTokenRoute,
   ProposalTokenRoute: ProposalTokenRoute,
+  DecantsIndexRoute: DecantsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

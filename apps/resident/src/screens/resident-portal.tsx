@@ -372,6 +372,9 @@ export function ResidentPortalScreen() {
             <PageHeader
               actions={
                 <>
+                  <Button render={<a href="/decants" />} size="sm" variant="outline">
+                    Accommodation
+                  </Button>
                   <Button onClick={handleConfirmSlot} size="sm" variant="outline">
                     <CalendarCheck2Icon />
                     {slotConfirmed ? "Reconfirm Slot" : "Confirm Attendance"}

@@ -144,7 +144,7 @@ export function buildAgencyNavGroups(
       items: [
         { id: "tenancies", label: "All tenancies", icon: FileSignatureIcon },
         { id: "tenancies-rent-increases", label: "Rent increases", icon: TrendingUpIcon, count: 4 },
-        { id: "tenancies-decants", label: "Decants", icon: HomeIcon, count: 2 },
+        { id: "tenancies-decants", label: "Decants", icon: HomeIcon },
       ],
     },
     {
