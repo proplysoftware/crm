@@ -1,0 +1,5785 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "0bf919f3-e16b-4d4b-9c15-68cde1cca01d",
+  "prevIds": [
+    "70e414da-deea-48e5-859f-cc927893117a"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_banks"
+      ],
+      "writes": [
+        "s|tbl|public.payout_banks",
+        "n|tbl|public.payout_banks",
+        "e|tbl|public.payout_banks",
+        "n|rel|public.payout_banks",
+        "n|type|public.payout_banks",
+        "n|rel|public.payout_banks_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_commands"
+      ],
+      "writes": [
+        "s|tbl|public.payout_commands",
+        "n|tbl|public.payout_commands",
+        "e|tbl|public.payout_commands",
+        "n|rel|public.payout_commands",
+        "n|type|public.payout_commands",
+        "n|rel|public.payout_commands_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_cycles"
+      ],
+      "writes": [
+        "s|tbl|public.payout_cycles",
+        "n|tbl|public.payout_cycles",
+        "e|tbl|public.payout_cycles",
+        "n|rel|public.payout_cycles",
+        "n|type|public.payout_cycles",
+        "n|rel|public.payout_cycles_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_deductions"
+      ],
+      "writes": [
+        "s|tbl|public.payout_deductions",
+        "n|tbl|public.payout_deductions",
+        "e|tbl|public.payout_deductions",
+        "n|rel|public.payout_deductions",
+        "n|type|public.payout_deductions",
+        "n|rel|public.payout_deductions_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_files"
+      ],
+      "writes": [
+        "s|tbl|public.payout_files",
+        "n|tbl|public.payout_files",
+        "e|tbl|public.payout_files",
+        "n|rel|public.payout_files",
+        "n|type|public.payout_files",
+        "n|rel|public.payout_files_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_items"
+      ],
+      "writes": [
+        "s|tbl|public.payout_items",
+        "n|tbl|public.payout_items",
+        "e|tbl|public.payout_items",
+        "n|rel|public.payout_items",
+        "n|type|public.payout_items",
+        "n|rel|public.payout_items_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_limits"
+      ],
+      "writes": [
+        "s|tbl|public.payout_limits",
+        "n|tbl|public.payout_limits",
+        "e|tbl|public.payout_limits",
+        "n|rel|public.payout_limits",
+        "n|type|public.payout_limits",
+        "n|rel|public.payout_limits_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_owners"
+      ],
+      "writes": [
+        "s|tbl|public.payout_owners",
+        "n|tbl|public.payout_owners",
+        "e|tbl|public.payout_owners",
+        "n|rel|public.payout_owners",
+        "n|type|public.payout_owners",
+        "n|rel|public.payout_owners_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_payees"
+      ],
+      "writes": [
+        "s|tbl|public.payout_payees",
+        "n|tbl|public.payout_payees",
+        "e|tbl|public.payout_payees",
+        "n|rel|public.payout_payees",
+        "n|type|public.payout_payees",
+        "n|rel|public.payout_payees_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_returns"
+      ],
+      "writes": [
+        "s|tbl|public.payout_returns",
+        "n|tbl|public.payout_returns",
+        "e|tbl|public.payout_returns",
+        "n|rel|public.payout_returns",
+        "n|type|public.payout_returns",
+        "n|rel|public.payout_returns_pkey",
+        "n|rel|public.payout_returns_item_id_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_runs"
+      ],
+      "writes": [
+        "s|tbl|public.payout_runs",
+        "n|tbl|public.payout_runs",
+        "e|tbl|public.payout_runs",
+        "n|rel|public.payout_runs",
+        "n|type|public.payout_runs",
+        "n|rel|public.payout_runs_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_schedules"
+      ],
+      "writes": [
+        "s|tbl|public.payout_schedules",
+        "n|tbl|public.payout_schedules",
+        "e|tbl|public.payout_schedules",
+        "n|rel|public.payout_schedules",
+        "n|type|public.payout_schedules",
+        "n|rel|public.payout_schedules_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_statements"
+      ],
+      "writes": [
+        "s|tbl|public.payout_statements",
+        "n|tbl|public.payout_statements",
+        "e|tbl|public.payout_statements",
+        "n|rel|public.payout_statements",
+        "n|type|public.payout_statements",
+        "n|rel|public.payout_statements_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payout_banks",
+        "payout_banks_branch_id_party_id_index"
+      ],
+      "writes": [
+        "s|idx|public.payout_banks_branch_id_party_id_index",
+        "n|idx|public.payout_banks_branch_id_party_id_index",
+        "e|idx|public.payout_banks_branch_id_party_id_index",
+        "n|rel|public.payout_banks_branch_id_party_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.payout_banks",
+        "n|sch|public",
+        "n|col|public.payout_banks.branch_id",
+        "n|col|public.payout_banks.party_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payout_commands",
+        "payout_commands_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.payout_commands_created_at_index",
+        "n|idx|public.payout_commands_created_at_index",
+        "e|idx|public.payout_commands_created_at_index",
+        "n|rel|public.payout_commands_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.payout_commands",
+        "n|sch|public",
+        "n|col|public.payout_commands.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payout_cycles",
+        "payout_open_cycle"
+      ],
+      "writes": [
+        "s|idx|public.payout_open_cycle",
+        "n|idx|public.payout_open_cycle",
+        "e|idx|public.payout_open_cycle",
+        "n|rel|public.payout_open_cycle"
+      ],
+      "reads": [
+        "n|tbl|public.payout_cycles",
+        "n|sch|public",
+        "n|col|public.payout_cycles.property_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payout_cycles",
+        "payout_cycles_branch_id_cutoff_index"
+      ],
+      "writes": [
+        "s|idx|public.payout_cycles_branch_id_cutoff_index",
+        "n|idx|public.payout_cycles_branch_id_cutoff_index",
+        "e|idx|public.payout_cycles_branch_id_cutoff_index",
+        "n|rel|public.payout_cycles_branch_id_cutoff_index"
+      ],
+      "reads": [
+        "n|tbl|public.payout_cycles",
+        "n|sch|public",
+        "n|col|public.payout_cycles.branch_id",
+        "n|col|public.payout_cycles.cutoff"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payout_files",
+        "payout_files_archived_at_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.payout_files_archived_at_created_at_index",
+        "n|idx|public.payout_files_archived_at_created_at_index",
+        "e|idx|public.payout_files_archived_at_created_at_index",
+        "n|rel|public.payout_files_archived_at_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.payout_files",
+        "n|sch|public",
+        "n|col|public.payout_files.archived_at",
+        "n|col|public.payout_files.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payout_items",
+        "payout_items_run_id_index"
+      ],
+      "writes": [
+        "s|idx|public.payout_items_run_id_index",
+        "n|idx|public.payout_items_run_id_index",
+        "e|idx|public.payout_items_run_id_index",
+        "n|rel|public.payout_items_run_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.payout_items",
+        "n|sch|public",
+        "n|col|public.payout_items.run_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payout_items",
+        "payout_item_claim"
+      ],
+      "writes": [
+        "s|idx|public.payout_item_claim",
+        "n|idx|public.payout_item_claim",
+        "e|idx|public.payout_item_claim",
+        "n|rel|public.payout_item_claim"
+      ],
+      "reads": [
+        "n|tbl|public.payout_items",
+        "n|sch|public",
+        "n|col|public.payout_items.organisation_id",
+        "n|col|public.payout_items.kind",
+        "n|col|public.payout_items.source_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payout_items",
+        "payout_items_organisation_id_entry_id_index"
+      ],
+      "writes": [
+        "s|idx|public.payout_items_organisation_id_entry_id_index",
+        "n|idx|public.payout_items_organisation_id_entry_id_index",
+        "e|idx|public.payout_items_organisation_id_entry_id_index",
+        "n|rel|public.payout_items_organisation_id_entry_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.payout_items",
+        "n|sch|public",
+        "n|col|public.payout_items.organisation_id",
+        "n|col|public.payout_items.entry_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payout_owners",
+        "payout_owners_branch_id_party_id_index"
+      ],
+      "writes": [
+        "s|idx|public.payout_owners_branch_id_party_id_index",
+        "n|idx|public.payout_owners_branch_id_party_id_index",
+        "e|idx|public.payout_owners_branch_id_party_id_index",
+        "n|rel|public.payout_owners_branch_id_party_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.payout_owners",
+        "n|sch|public",
+        "n|col|public.payout_owners.branch_id",
+        "n|col|public.payout_owners.party_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payout_payees",
+        "payout_payees_portal_user_index"
+      ],
+      "writes": [
+        "s|idx|public.payout_payees_portal_user_index",
+        "n|idx|public.payout_payees_portal_user_index",
+        "e|idx|public.payout_payees_portal_user_index",
+        "n|rel|public.payout_payees_portal_user_index"
+      ],
+      "reads": [
+        "n|tbl|public.payout_payees",
+        "n|sch|public",
+        "n|col|public.payout_payees.portal_user"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payout_returns",
+        "payout_returns_organisation_id_reference_index"
+      ],
+      "writes": [
+        "s|idx|public.payout_returns_organisation_id_reference_index",
+        "n|idx|public.payout_returns_organisation_id_reference_index",
+        "e|idx|public.payout_returns_organisation_id_reference_index",
+        "n|rel|public.payout_returns_organisation_id_reference_index"
+      ],
+      "reads": [
+        "n|tbl|public.payout_returns",
+        "n|sch|public",
+        "n|col|public.payout_returns.organisation_id",
+        "n|col|public.payout_returns.reference"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payout_runs",
+        "payout_runs_branch_id_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.payout_runs_branch_id_created_at_index",
+        "n|idx|public.payout_runs_branch_id_created_at_index",
+        "e|idx|public.payout_runs_branch_id_created_at_index",
+        "n|rel|public.payout_runs_branch_id_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.payout_runs",
+        "n|sch|public",
+        "n|col|public.payout_runs.branch_id",
+        "n|col|public.payout_runs.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payout_runs",
+        "payout_runs_organisation_id_bank_reference_index"
+      ],
+      "writes": [
+        "s|idx|public.payout_runs_organisation_id_bank_reference_index",
+        "n|idx|public.payout_runs_organisation_id_bank_reference_index",
+        "e|idx|public.payout_runs_organisation_id_bank_reference_index",
+        "n|rel|public.payout_runs_organisation_id_bank_reference_index"
+      ],
+      "reads": [
+        "n|tbl|public.payout_runs",
+        "n|sch|public",
+        "n|col|public.payout_runs.organisation_id",
+        "n|col|public.payout_runs.bank_reference"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payout_schedules",
+        "payout_schedules_organisation_id_branch_id_due_index"
+      ],
+      "writes": [
+        "s|idx|public.payout_schedules_organisation_id_branch_id_due_index",
+        "n|idx|public.payout_schedules_organisation_id_branch_id_due_index",
+        "e|idx|public.payout_schedules_organisation_id_branch_id_due_index",
+        "n|rel|public.payout_schedules_organisation_id_branch_id_due_index"
+      ],
+      "reads": [
+        "n|tbl|public.payout_schedules",
+        "n|sch|public",
+        "n|col|public.payout_schedules.organisation_id",
+        "n|col|public.payout_schedules.branch_id",
+        "n|col|public.payout_schedules.due"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payout_statements",
+        "payout_statements_organisation_id_number_index"
+      ],
+      "writes": [
+        "s|idx|public.payout_statements_organisation_id_number_index",
+        "n|idx|public.payout_statements_organisation_id_number_index",
+        "e|idx|public.payout_statements_organisation_id_number_index",
+        "n|rel|public.payout_statements_organisation_id_number_index"
+      ],
+      "reads": [
+        "n|tbl|public.payout_statements",
+        "n|sch|public",
+        "n|col|public.payout_statements.organisation_id",
+        "n|col|public.payout_statements.number"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payout_statements",
+        "payout_statements_cycle_id_owner_id_index"
+      ],
+      "writes": [
+        "s|idx|public.payout_statements_cycle_id_owner_id_index",
+        "n|idx|public.payout_statements_cycle_id_owner_id_index",
+        "e|idx|public.payout_statements_cycle_id_owner_id_index",
+        "n|rel|public.payout_statements_cycle_id_owner_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.payout_statements",
+        "n|sch|public",
+        "n|col|public.payout_statements.cycle_id",
+        "n|col|public.payout_statements.owner_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payout_statements",
+        "payout_statements_branch_id_owner_id_index"
+      ],
+      "writes": [
+        "s|idx|public.payout_statements_branch_id_owner_id_index",
+        "n|idx|public.payout_statements_branch_id_owner_id_index",
+        "e|idx|public.payout_statements_branch_id_owner_id_index",
+        "n|rel|public.payout_statements_branch_id_owner_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.payout_statements",
+        "n|sch|public",
+        "n|col|public.payout_statements.branch_id",
+        "n|col|public.payout_statements.owner_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payout_statements",
+        "payout_statements_property_id_status_index"
+      ],
+      "writes": [
+        "s|idx|public.payout_statements_property_id_status_index",
+        "n|idx|public.payout_statements_property_id_status_index",
+        "e|idx|public.payout_statements_property_id_status_index",
+        "n|rel|public.payout_statements_property_id_status_index"
+      ],
+      "reads": [
+        "n|tbl|public.payout_statements",
+        "n|sch|public",
+        "n|col|public.payout_statements.property_id",
+        "n|col|public.payout_statements.status"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_banks"
+      ],
+      "writes": [
+        "s|fk|public.payout_banks.payout_banks_organisation_id_organisations_id_fkey",
+        "n|fk|public.payout_banks.payout_banks_organisation_id_organisations_id_fkey",
+        "e|fk|public.payout_banks.payout_banks_organisation_id_organisations_id_fkey",
+        "n|con|public.payout_banks.payout_banks_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_banks",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.payout_banks.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_banks"
+      ],
+      "writes": [
+        "s|fk|public.payout_banks.payout_banks_branch_id_branches_id_fkey",
+        "n|fk|public.payout_banks.payout_banks_branch_id_branches_id_fkey",
+        "e|fk|public.payout_banks.payout_banks_branch_id_branches_id_fkey",
+        "n|con|public.payout_banks.payout_banks_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_banks",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.payout_banks.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_commands"
+      ],
+      "writes": [
+        "s|fk|public.payout_commands.payout_commands_organisation_id_organisations_id_fkey",
+        "n|fk|public.payout_commands.payout_commands_organisation_id_organisations_id_fkey",
+        "e|fk|public.payout_commands.payout_commands_organisation_id_organisations_id_fkey",
+        "n|con|public.payout_commands.payout_commands_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_commands",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.payout_commands.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_commands"
+      ],
+      "writes": [
+        "s|fk|public.payout_commands.payout_commands_branch_id_branches_id_fkey",
+        "n|fk|public.payout_commands.payout_commands_branch_id_branches_id_fkey",
+        "e|fk|public.payout_commands.payout_commands_branch_id_branches_id_fkey",
+        "n|con|public.payout_commands.payout_commands_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_commands",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.payout_commands.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_cycles"
+      ],
+      "writes": [
+        "s|fk|public.payout_cycles.payout_cycles_organisation_id_organisations_id_fkey",
+        "n|fk|public.payout_cycles.payout_cycles_organisation_id_organisations_id_fkey",
+        "e|fk|public.payout_cycles.payout_cycles_organisation_id_organisations_id_fkey",
+        "n|con|public.payout_cycles.payout_cycles_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_cycles",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.payout_cycles.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_cycles"
+      ],
+      "writes": [
+        "s|fk|public.payout_cycles.payout_cycles_branch_id_branches_id_fkey",
+        "n|fk|public.payout_cycles.payout_cycles_branch_id_branches_id_fkey",
+        "e|fk|public.payout_cycles.payout_cycles_branch_id_branches_id_fkey",
+        "n|con|public.payout_cycles.payout_cycles_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_cycles",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.payout_cycles.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_cycles"
+      ],
+      "writes": [
+        "s|fk|public.payout_cycles.payout_cycles_property_id_properties_id_fkey",
+        "n|fk|public.payout_cycles.payout_cycles_property_id_properties_id_fkey",
+        "e|fk|public.payout_cycles.payout_cycles_property_id_properties_id_fkey",
+        "n|con|public.payout_cycles.payout_cycles_property_id_properties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_cycles",
+        "n|sch|public",
+        "n|tbl|public.properties",
+        "n|sch|public",
+        "n|col|public.payout_cycles.property_id",
+        "n|col|public.properties.id",
+        "e|uniqueness|public.properties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_deductions"
+      ],
+      "writes": [
+        "s|fk|public.payout_deductions.payout_deductions_organisation_id_organisations_id_fkey",
+        "n|fk|public.payout_deductions.payout_deductions_organisation_id_organisations_id_fkey",
+        "e|fk|public.payout_deductions.payout_deductions_organisation_id_organisations_id_fkey",
+        "n|con|public.payout_deductions.payout_deductions_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_deductions",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.payout_deductions.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_deductions"
+      ],
+      "writes": [
+        "s|fk|public.payout_deductions.payout_deductions_branch_id_branches_id_fkey",
+        "n|fk|public.payout_deductions.payout_deductions_branch_id_branches_id_fkey",
+        "e|fk|public.payout_deductions.payout_deductions_branch_id_branches_id_fkey",
+        "n|con|public.payout_deductions.payout_deductions_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_deductions",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.payout_deductions.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_deductions"
+      ],
+      "writes": [
+        "s|fk|public.payout_deductions.payout_deductions_property_id_properties_id_fkey",
+        "n|fk|public.payout_deductions.payout_deductions_property_id_properties_id_fkey",
+        "e|fk|public.payout_deductions.payout_deductions_property_id_properties_id_fkey",
+        "n|con|public.payout_deductions.payout_deductions_property_id_properties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_deductions",
+        "n|sch|public",
+        "n|tbl|public.properties",
+        "n|sch|public",
+        "n|col|public.payout_deductions.property_id",
+        "n|col|public.properties.id",
+        "e|uniqueness|public.properties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_files"
+      ],
+      "writes": [
+        "s|fk|public.payout_files.payout_files_organisation_id_organisations_id_fkey",
+        "n|fk|public.payout_files.payout_files_organisation_id_organisations_id_fkey",
+        "e|fk|public.payout_files.payout_files_organisation_id_organisations_id_fkey",
+        "n|con|public.payout_files.payout_files_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_files",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.payout_files.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_files"
+      ],
+      "writes": [
+        "s|fk|public.payout_files.payout_files_branch_id_branches_id_fkey",
+        "n|fk|public.payout_files.payout_files_branch_id_branches_id_fkey",
+        "e|fk|public.payout_files.payout_files_branch_id_branches_id_fkey",
+        "n|con|public.payout_files.payout_files_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_files",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.payout_files.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_items"
+      ],
+      "writes": [
+        "s|fk|public.payout_items.payout_items_organisation_id_organisations_id_fkey",
+        "n|fk|public.payout_items.payout_items_organisation_id_organisations_id_fkey",
+        "e|fk|public.payout_items.payout_items_organisation_id_organisations_id_fkey",
+        "n|con|public.payout_items.payout_items_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_items",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.payout_items.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_items"
+      ],
+      "writes": [
+        "s|fk|public.payout_items.payout_items_branch_id_branches_id_fkey",
+        "n|fk|public.payout_items.payout_items_branch_id_branches_id_fkey",
+        "e|fk|public.payout_items.payout_items_branch_id_branches_id_fkey",
+        "n|con|public.payout_items.payout_items_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_items",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.payout_items.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_items"
+      ],
+      "writes": [
+        "s|fk|public.payout_items.payout_items_property_id_properties_id_fkey",
+        "n|fk|public.payout_items.payout_items_property_id_properties_id_fkey",
+        "e|fk|public.payout_items.payout_items_property_id_properties_id_fkey",
+        "n|con|public.payout_items.payout_items_property_id_properties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_items",
+        "n|sch|public",
+        "n|tbl|public.properties",
+        "n|sch|public",
+        "n|col|public.payout_items.property_id",
+        "n|col|public.properties.id",
+        "e|uniqueness|public.properties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_items"
+      ],
+      "writes": [
+        "s|fk|public.payout_items.payout_items_run_id_payout_runs_id_fkey",
+        "n|fk|public.payout_items.payout_items_run_id_payout_runs_id_fkey",
+        "e|fk|public.payout_items.payout_items_run_id_payout_runs_id_fkey",
+        "n|con|public.payout_items.payout_items_run_id_payout_runs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_items",
+        "n|sch|public",
+        "n|tbl|public.payout_runs",
+        "n|sch|public",
+        "n|col|public.payout_items.run_id",
+        "n|col|public.payout_runs.id",
+        "e|uniqueness|public.payout_runs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_items"
+      ],
+      "writes": [
+        "s|fk|public.payout_items.payout_items_statement_id_payout_statements_id_fkey",
+        "n|fk|public.payout_items.payout_items_statement_id_payout_statements_id_fkey",
+        "e|fk|public.payout_items.payout_items_statement_id_payout_statements_id_fkey",
+        "n|con|public.payout_items.payout_items_statement_id_payout_statements_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_items",
+        "n|sch|public",
+        "n|tbl|public.payout_statements",
+        "n|sch|public",
+        "n|col|public.payout_items.statement_id",
+        "n|col|public.payout_statements.id",
+        "e|uniqueness|public.payout_statements.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_items"
+      ],
+      "writes": [
+        "s|fk|public.payout_items.payout_items_bank_id_payout_banks_id_fkey",
+        "n|fk|public.payout_items.payout_items_bank_id_payout_banks_id_fkey",
+        "e|fk|public.payout_items.payout_items_bank_id_payout_banks_id_fkey",
+        "n|con|public.payout_items.payout_items_bank_id_payout_banks_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_items",
+        "n|sch|public",
+        "n|tbl|public.payout_banks",
+        "n|sch|public",
+        "n|col|public.payout_items.bank_id",
+        "n|col|public.payout_banks.id",
+        "e|uniqueness|public.payout_banks.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_limits"
+      ],
+      "writes": [
+        "s|fk|public.payout_limits.payout_limits_organisation_id_organisations_id_fkey",
+        "n|fk|public.payout_limits.payout_limits_organisation_id_organisations_id_fkey",
+        "e|fk|public.payout_limits.payout_limits_organisation_id_organisations_id_fkey",
+        "n|con|public.payout_limits.payout_limits_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_limits",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.payout_limits.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_limits"
+      ],
+      "writes": [
+        "s|fk|public.payout_limits.payout_limits_branch_id_branches_id_fkey",
+        "n|fk|public.payout_limits.payout_limits_branch_id_branches_id_fkey",
+        "e|fk|public.payout_limits.payout_limits_branch_id_branches_id_fkey",
+        "n|con|public.payout_limits.payout_limits_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_limits",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.payout_limits.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_owners"
+      ],
+      "writes": [
+        "s|fk|public.payout_owners.payout_owners_organisation_id_organisations_id_fkey",
+        "n|fk|public.payout_owners.payout_owners_organisation_id_organisations_id_fkey",
+        "e|fk|public.payout_owners.payout_owners_organisation_id_organisations_id_fkey",
+        "n|con|public.payout_owners.payout_owners_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_owners",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.payout_owners.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_owners"
+      ],
+      "writes": [
+        "s|fk|public.payout_owners.payout_owners_branch_id_branches_id_fkey",
+        "n|fk|public.payout_owners.payout_owners_branch_id_branches_id_fkey",
+        "e|fk|public.payout_owners.payout_owners_branch_id_branches_id_fkey",
+        "n|con|public.payout_owners.payout_owners_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_owners",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.payout_owners.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_owners"
+      ],
+      "writes": [
+        "s|fk|public.payout_owners.payout_owners_property_id_properties_id_fkey",
+        "n|fk|public.payout_owners.payout_owners_property_id_properties_id_fkey",
+        "e|fk|public.payout_owners.payout_owners_property_id_properties_id_fkey",
+        "n|con|public.payout_owners.payout_owners_property_id_properties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_owners",
+        "n|sch|public",
+        "n|tbl|public.properties",
+        "n|sch|public",
+        "n|col|public.payout_owners.property_id",
+        "n|col|public.properties.id",
+        "e|uniqueness|public.properties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_owners"
+      ],
+      "writes": [
+        "s|fk|public.payout_owners.payout_owners_property_id_payout_schedules_property_id_fkey",
+        "n|fk|public.payout_owners.payout_owners_property_id_payout_schedules_property_id_fkey",
+        "e|fk|public.payout_owners.payout_owners_property_id_payout_schedules_property_id_fkey",
+        "n|con|public.payout_owners.payout_owners_property_id_payout_schedules_property_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_owners",
+        "n|sch|public",
+        "n|tbl|public.payout_schedules",
+        "n|sch|public",
+        "n|col|public.payout_owners.property_id",
+        "n|col|public.payout_schedules.property_id",
+        "e|uniqueness|public.payout_schedules.property_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_payees"
+      ],
+      "writes": [
+        "s|fk|public.payout_payees.payout_payees_organisation_id_organisations_id_fkey",
+        "n|fk|public.payout_payees.payout_payees_organisation_id_organisations_id_fkey",
+        "e|fk|public.payout_payees.payout_payees_organisation_id_organisations_id_fkey",
+        "n|con|public.payout_payees.payout_payees_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_payees",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.payout_payees.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_payees"
+      ],
+      "writes": [
+        "s|fk|public.payout_payees.payout_payees_branch_id_branches_id_fkey",
+        "n|fk|public.payout_payees.payout_payees_branch_id_branches_id_fkey",
+        "e|fk|public.payout_payees.payout_payees_branch_id_branches_id_fkey",
+        "n|con|public.payout_payees.payout_payees_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_payees",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.payout_payees.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_returns"
+      ],
+      "writes": [
+        "s|fk|public.payout_returns.payout_returns_organisation_id_organisations_id_fkey",
+        "n|fk|public.payout_returns.payout_returns_organisation_id_organisations_id_fkey",
+        "e|fk|public.payout_returns.payout_returns_organisation_id_organisations_id_fkey",
+        "n|con|public.payout_returns.payout_returns_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_returns",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.payout_returns.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_returns"
+      ],
+      "writes": [
+        "s|fk|public.payout_returns.payout_returns_branch_id_branches_id_fkey",
+        "n|fk|public.payout_returns.payout_returns_branch_id_branches_id_fkey",
+        "e|fk|public.payout_returns.payout_returns_branch_id_branches_id_fkey",
+        "n|con|public.payout_returns.payout_returns_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_returns",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.payout_returns.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_returns"
+      ],
+      "writes": [
+        "s|fk|public.payout_returns.payout_returns_item_id_payout_items_id_fkey",
+        "n|fk|public.payout_returns.payout_returns_item_id_payout_items_id_fkey",
+        "e|fk|public.payout_returns.payout_returns_item_id_payout_items_id_fkey",
+        "n|con|public.payout_returns.payout_returns_item_id_payout_items_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_returns",
+        "n|sch|public",
+        "n|tbl|public.payout_items",
+        "n|sch|public",
+        "n|col|public.payout_returns.item_id",
+        "n|col|public.payout_items.id",
+        "e|uniqueness|public.payout_items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_runs"
+      ],
+      "writes": [
+        "s|fk|public.payout_runs.payout_runs_organisation_id_organisations_id_fkey",
+        "n|fk|public.payout_runs.payout_runs_organisation_id_organisations_id_fkey",
+        "e|fk|public.payout_runs.payout_runs_organisation_id_organisations_id_fkey",
+        "n|con|public.payout_runs.payout_runs_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_runs",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.payout_runs.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_runs"
+      ],
+      "writes": [
+        "s|fk|public.payout_runs.payout_runs_branch_id_branches_id_fkey",
+        "n|fk|public.payout_runs.payout_runs_branch_id_branches_id_fkey",
+        "e|fk|public.payout_runs.payout_runs_branch_id_branches_id_fkey",
+        "n|con|public.payout_runs.payout_runs_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_runs",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.payout_runs.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_schedules"
+      ],
+      "writes": [
+        "s|fk|public.payout_schedules.payout_schedules_organisation_id_organisations_id_fkey",
+        "n|fk|public.payout_schedules.payout_schedules_organisation_id_organisations_id_fkey",
+        "e|fk|public.payout_schedules.payout_schedules_organisation_id_organisations_id_fkey",
+        "n|con|public.payout_schedules.payout_schedules_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_schedules",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.payout_schedules.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_schedules"
+      ],
+      "writes": [
+        "s|fk|public.payout_schedules.payout_schedules_branch_id_branches_id_fkey",
+        "n|fk|public.payout_schedules.payout_schedules_branch_id_branches_id_fkey",
+        "e|fk|public.payout_schedules.payout_schedules_branch_id_branches_id_fkey",
+        "n|con|public.payout_schedules.payout_schedules_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_schedules",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.payout_schedules.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_schedules"
+      ],
+      "writes": [
+        "s|fk|public.payout_schedules.payout_schedules_property_id_properties_id_fkey",
+        "n|fk|public.payout_schedules.payout_schedules_property_id_properties_id_fkey",
+        "e|fk|public.payout_schedules.payout_schedules_property_id_properties_id_fkey",
+        "n|con|public.payout_schedules.payout_schedules_property_id_properties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_schedules",
+        "n|sch|public",
+        "n|tbl|public.properties",
+        "n|sch|public",
+        "n|col|public.payout_schedules.property_id",
+        "n|col|public.properties.id",
+        "e|uniqueness|public.properties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_schedules"
+      ],
+      "writes": [
+        "s|fk|public.payout_schedules.payout_schedules_instruction_id_instructions_id_fkey",
+        "n|fk|public.payout_schedules.payout_schedules_instruction_id_instructions_id_fkey",
+        "e|fk|public.payout_schedules.payout_schedules_instruction_id_instructions_id_fkey",
+        "n|con|public.payout_schedules.payout_schedules_instruction_id_instructions_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_schedules",
+        "n|sch|public",
+        "n|tbl|public.instructions",
+        "n|sch|public",
+        "n|col|public.payout_schedules.instruction_id",
+        "n|col|public.instructions.id",
+        "e|uniqueness|public.instructions.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_statements"
+      ],
+      "writes": [
+        "s|fk|public.payout_statements.payout_statements_organisation_id_organisations_id_fkey",
+        "n|fk|public.payout_statements.payout_statements_organisation_id_organisations_id_fkey",
+        "e|fk|public.payout_statements.payout_statements_organisation_id_organisations_id_fkey",
+        "n|con|public.payout_statements.payout_statements_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_statements",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.payout_statements.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_statements"
+      ],
+      "writes": [
+        "s|fk|public.payout_statements.payout_statements_branch_id_branches_id_fkey",
+        "n|fk|public.payout_statements.payout_statements_branch_id_branches_id_fkey",
+        "e|fk|public.payout_statements.payout_statements_branch_id_branches_id_fkey",
+        "n|con|public.payout_statements.payout_statements_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_statements",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.payout_statements.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_statements"
+      ],
+      "writes": [
+        "s|fk|public.payout_statements.payout_statements_property_id_properties_id_fkey",
+        "n|fk|public.payout_statements.payout_statements_property_id_properties_id_fkey",
+        "e|fk|public.payout_statements.payout_statements_property_id_properties_id_fkey",
+        "n|con|public.payout_statements.payout_statements_property_id_properties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_statements",
+        "n|sch|public",
+        "n|tbl|public.properties",
+        "n|sch|public",
+        "n|col|public.payout_statements.property_id",
+        "n|col|public.properties.id",
+        "e|uniqueness|public.properties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_statements"
+      ],
+      "writes": [
+        "s|fk|public.payout_statements.payout_statements_cycle_id_payout_cycles_id_fkey",
+        "n|fk|public.payout_statements.payout_statements_cycle_id_payout_cycles_id_fkey",
+        "e|fk|public.payout_statements.payout_statements_cycle_id_payout_cycles_id_fkey",
+        "n|con|public.payout_statements.payout_statements_cycle_id_payout_cycles_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_statements",
+        "n|sch|public",
+        "n|tbl|public.payout_cycles",
+        "n|sch|public",
+        "n|col|public.payout_statements.cycle_id",
+        "n|col|public.payout_cycles.id",
+        "e|uniqueness|public.payout_cycles.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_statements"
+      ],
+      "writes": [
+        "s|fk|public.payout_statements.payout_statements_run_id_payout_runs_id_fkey",
+        "n|fk|public.payout_statements.payout_statements_run_id_payout_runs_id_fkey",
+        "e|fk|public.payout_statements.payout_statements_run_id_payout_runs_id_fkey",
+        "n|con|public.payout_statements.payout_statements_run_id_payout_runs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_statements",
+        "n|sch|public",
+        "n|tbl|public.payout_runs",
+        "n|sch|public",
+        "n|col|public.payout_statements.run_id",
+        "n|col|public.payout_runs.id",
+        "e|uniqueness|public.payout_runs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_statements"
+      ],
+      "writes": [
+        "s|fk|public.payout_statements.payout_statements_sweep_id_payout_runs_id_fkey",
+        "n|fk|public.payout_statements.payout_statements_sweep_id_payout_runs_id_fkey",
+        "e|fk|public.payout_statements.payout_statements_sweep_id_payout_runs_id_fkey",
+        "n|con|public.payout_statements.payout_statements_sweep_id_payout_runs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_statements",
+        "n|sch|public",
+        "n|tbl|public.payout_runs",
+        "n|sch|public",
+        "n|col|public.payout_statements.sweep_id",
+        "n|col|public.payout_runs.id",
+        "e|uniqueness|public.payout_runs.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "payout_banks",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "payout_commands",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "payout_cycles",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "payout_deductions",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "payout_files",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "payout_items",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "payout_limits",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "payout_owners",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "payout_payees",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "payout_returns",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "payout_runs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "payout_schedules",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "payout_statements",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_banks",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_banks",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_banks",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_banks",
+        "name": "party_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_banks",
+        "name": "sealed",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_banks",
+        "name": "last_four",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_banks",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_banks",
+        "name": "maker",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_banks",
+        "name": "checker",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_banks",
+        "name": "verified_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_banks",
+        "name": "cooldown_until",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_banks",
+        "name": "proof",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_banks",
+        "name": "return_code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_banks",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_commands",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_commands",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_commands",
+        "name": "key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_commands",
+        "name": "actor_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_commands",
+        "name": "digest",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_commands",
+        "name": "result",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_commands",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_cycles",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_cycles",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_cycles",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_cycles",
+        "name": "property_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_cycles",
+        "name": "cutoff",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_cycles",
+        "name": "final",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_cycles",
+        "name": "sources",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_cycles",
+        "name": "locked_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_cycles",
+        "name": "closed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_cycles",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_deductions",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_deductions",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_deductions",
+        "name": "property_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_deductions",
+        "name": "item_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_deductions",
+        "name": "fingerprint",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_deductions",
+        "name": "decision",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_deductions",
+        "name": "allowable",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_deductions",
+        "name": "evidence",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_deductions",
+        "name": "reviewer",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_files",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_files",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_files",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_files",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_files",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_files",
+        "name": "data",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_files",
+        "name": "sha256",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_files",
+        "name": "archived_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_files",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_items",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_items",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_items",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_items",
+        "name": "property_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_items",
+        "name": "run_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_items",
+        "name": "statement_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_items",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_items",
+        "name": "source_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_items",
+        "name": "party_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_items",
+        "name": "bank_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_items",
+        "name": "amount_pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_items",
+        "name": "reference",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_items",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_items",
+        "name": "replacement_for",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_items",
+        "name": "entry_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_items",
+        "name": "released_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_limits",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_limits",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_limits",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_limits",
+        "name": "limit_pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_owners",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_owners",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_owners",
+        "name": "property_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_owners",
+        "name": "party_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_owners",
+        "name": "share_bps",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_owners",
+        "name": "tax",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_owners",
+        "name": "exemption",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_owners",
+        "name": "exempt_from",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_owners",
+        "name": "held_float_pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_owners",
+        "name": "held_retention_pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_owners",
+        "name": "carry_pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_owners",
+        "name": "loss_pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_payees",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_payees",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_payees",
+        "name": "party_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_payees",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_payees",
+        "name": "email",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_payees",
+        "name": "phone",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_payees",
+        "name": "portal_user",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_payees",
+        "name": "bank_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_returns",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_returns",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_returns",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_returns",
+        "name": "item_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_returns",
+        "name": "entry_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_returns",
+        "name": "restore_entry_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_returns",
+        "name": "code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_returns",
+        "name": "reference",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_returns",
+        "name": "date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_returns",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_runs",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_runs",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_runs",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_runs",
+        "name": "rail",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_runs",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_runs",
+        "name": "total_pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_runs",
+        "name": "senior",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_runs",
+        "name": "maker",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_runs",
+        "name": "checker",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_runs",
+        "name": "approved_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_runs",
+        "name": "sha256",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_runs",
+        "name": "submitted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_runs",
+        "name": "confirmed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_runs",
+        "name": "bank_reference",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_runs",
+        "name": "cancel_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_runs",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_schedules",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_schedules",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_schedules",
+        "name": "property_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_schedules",
+        "name": "instruction_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_schedules",
+        "name": "service",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_schedules",
+        "name": "cadence",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_schedules",
+        "name": "region",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_schedules",
+        "name": "first_due",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_schedules",
+        "name": "due",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_schedules",
+        "name": "last_cutoff",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_schedules",
+        "name": "emit_zero",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_schedules",
+        "name": "minimum_balance_pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_schedules",
+        "name": "threshold_pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_schedules",
+        "name": "retention_pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_schedules",
+        "name": "created_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_schedules",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "property_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "cycle_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "owner_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "number",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "cutoff",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "snapshot",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "revision",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "hold",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "payout_pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "top_up_pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "carry_proof",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "tax_entry_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "sha256",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "finalized_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "run_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "sweep_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "payment_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "settled_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_banks",
+        "name": "payout_banks_branch_id_party_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "branch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "party_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_commands",
+        "name": "payout_commands_created_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_cycles",
+        "name": "payout_open_cycle",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "property_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"closed_at\" IS NULL",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_cycles",
+        "name": "payout_cycles_branch_id_cutoff_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "branch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "cutoff",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_files",
+        "name": "payout_files_archived_at_created_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "archived_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_items",
+        "name": "payout_items_run_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "run_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_items",
+        "name": "payout_item_claim",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "kind",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "source_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"released_at\" IS NULL",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_items",
+        "name": "payout_items_organisation_id_entry_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "entry_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_owners",
+        "name": "payout_owners_branch_id_party_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "branch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "party_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_payees",
+        "name": "payout_payees_portal_user_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "portal_user",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_returns",
+        "name": "payout_returns_organisation_id_reference_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "reference",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_runs",
+        "name": "payout_runs_branch_id_created_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "branch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_runs",
+        "name": "payout_runs_organisation_id_bank_reference_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "bank_reference",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_schedules",
+        "name": "payout_schedules_organisation_id_branch_id_due_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "branch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "due",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "payout_statements_organisation_id_number_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "number",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "payout_statements_cycle_id_owner_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "cycle_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "owner_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "payout_statements_branch_id_owner_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "branch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "owner_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "payout_statements_property_id_status_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "property_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_banks",
+        "name": "payout_banks_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_banks",
+        "name": "payout_banks_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_commands",
+        "name": "payout_commands_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_commands",
+        "name": "payout_commands_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_cycles",
+        "name": "payout_cycles_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_cycles",
+        "name": "payout_cycles_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_cycles",
+        "name": "payout_cycles_property_id_properties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "property_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "properties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_deductions",
+        "name": "payout_deductions_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_deductions",
+        "name": "payout_deductions_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_deductions",
+        "name": "payout_deductions_property_id_properties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "property_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "properties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_files",
+        "name": "payout_files_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_files",
+        "name": "payout_files_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_items",
+        "name": "payout_items_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_items",
+        "name": "payout_items_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_items",
+        "name": "payout_items_property_id_properties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "property_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "properties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_items",
+        "name": "payout_items_run_id_payout_runs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "run_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "payout_runs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_items",
+        "name": "payout_items_statement_id_payout_statements_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "statement_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "payout_statements",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_items",
+        "name": "payout_items_bank_id_payout_banks_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "bank_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "payout_banks",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_limits",
+        "name": "payout_limits_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_limits",
+        "name": "payout_limits_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_owners",
+        "name": "payout_owners_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_owners",
+        "name": "payout_owners_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_owners",
+        "name": "payout_owners_property_id_properties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "property_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "properties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_owners",
+        "name": "payout_owners_property_id_payout_schedules_property_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "property_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "payout_schedules",
+        "columnsTo": [
+          "property_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_payees",
+        "name": "payout_payees_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_payees",
+        "name": "payout_payees_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_returns",
+        "name": "payout_returns_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_returns",
+        "name": "payout_returns_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_returns",
+        "name": "payout_returns_item_id_payout_items_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "payout_items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_runs",
+        "name": "payout_runs_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_runs",
+        "name": "payout_runs_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_schedules",
+        "name": "payout_schedules_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_schedules",
+        "name": "payout_schedules_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_schedules",
+        "name": "payout_schedules_property_id_properties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "property_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "properties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_schedules",
+        "name": "payout_schedules_instruction_id_instructions_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "instruction_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "instructions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "payout_statements_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "payout_statements_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "payout_statements_property_id_properties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "property_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "properties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "payout_statements_cycle_id_payout_cycles_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "cycle_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "payout_cycles",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "payout_statements_run_id_payout_runs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "run_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "payout_runs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "payout_statements_sweep_id_payout_runs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "sweep_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "payout_runs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_commands",
+        "name": "payout_commands_pkey",
+        "columns": [
+          "organisation_id",
+          "branch_id",
+          "key"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_deductions",
+        "name": "payout_deductions_pkey",
+        "columns": [
+          "property_id",
+          "item_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_files",
+        "name": "payout_files_pkey",
+        "columns": [
+          "id",
+          "kind"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_limits",
+        "name": "payout_limits_pkey",
+        "columns": [
+          "branch_id",
+          "user_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_owners",
+        "name": "payout_owners_pkey",
+        "columns": [
+          "property_id",
+          "party_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_payees",
+        "name": "payout_payees_pkey",
+        "columns": [
+          "branch_id",
+          "party_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_banks",
+        "name": "payout_banks_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_cycles",
+        "name": "payout_cycles_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_items",
+        "name": "payout_items_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_returns",
+        "name": "payout_returns_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_runs",
+        "name": "payout_runs_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_schedules",
+        "name": "payout_schedules_pkey",
+        "columns": [
+          "property_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "payout_statements_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_returns",
+        "name": "payout_returns_item_id_key",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_banks",
+        "name": "payout_bank_dual_control",
+        "value": "\"status\"<>'verified' OR (\"checker\" IS NOT NULL AND \"checker\"<>\"maker\" AND \"verified_at\" IS NOT NULL AND \"proof\" IS NOT NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_items",
+        "name": "payout_item_positive",
+        "value": "\"amount_pence\">0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_limits",
+        "name": "payout_limit_positive",
+        "value": "\"limit_pence\">=0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_owners",
+        "name": "payout_owner_share_valid",
+        "value": "\"share_bps\" BETWEEN 1 AND 10000 AND \"held_float_pence\">=0 AND \"held_retention_pence\">=0 AND \"loss_pence\">=0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_runs",
+        "name": "payout_dual_control",
+        "value": "\"total_pence\">0 AND (\"status\" NOT IN ('exported','completed') OR (\"checker\" IS NOT NULL AND \"checker\"<>\"maker\" AND \"sha256\" IS NOT NULL))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_schedules",
+        "name": "payout_terms_valid",
+        "value": "\"minimum_balance_pence\">=0 AND \"threshold_pence\">0 AND \"retention_pence\">=0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_statements",
+        "name": "payout_statement_locked",
+        "value": "(\"status\" IN ('draft','held','deleted') AND \"number\" IS NULL AND \"finalized_at\" IS NULL) OR (\"status\" IN ('finalized','settled_zero','paid','returned') AND \"number\" IS NOT NULL AND \"finalized_at\" IS NOT NULL AND \"sha256\" IS NOT NULL AND \"hold\" IS NULL AND \"payout_pence\">=0)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}
