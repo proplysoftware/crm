@@ -21,3 +21,4 @@ export const PgLive = PgClient.layerConfig({
 })
 
 export const DatabaseLive = Database.layer.pipe(Layer.provide(PgLive))
+export * from "./operators"

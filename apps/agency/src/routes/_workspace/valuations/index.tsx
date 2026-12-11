@@ -1,7 +1,22 @@
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, useNavigate } from "@tanstack/react-router"
 
-import { ValuationsHubRouteView } from "../../../screens/workspace"
+import { ValuationsListScreen } from "../../../screens/valuations/valuations-list"
+import { SectionPanel } from "../../../screens/workspace"
 
 export const Route = createFileRoute("/_workspace/valuations/")({
-  component: ValuationsHubRouteView,
+  component: ValuationsRoute,
 })
+
+function ValuationsRoute() {
+  const navigate = useNavigate()
+  return (
+    <>
+      <SectionPanel />
+      <ValuationsListScreen
+        onOpenValuation={(valuationId) =>
+          void navigate({ to: "/valuations/$valuationId", params: { valuationId } })
+        }
+      />
+    </>
+  )
+}

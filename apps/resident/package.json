@@ -11,9 +11,11 @@
   },
   "dependencies": {
     "@proply/client": "workspace:*",
+    "@proply/contracts": "workspace:*",
     "@proply/ui": "workspace:*",
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-router": "^1.171.0",
+    "effect": "^4.1.4",
     "lucide-react": "^1.89.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"

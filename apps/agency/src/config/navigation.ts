@@ -4,18 +4,22 @@ import {
   CalendarCheckIcon,
   ContactRoundIcon,
   DoorOpenIcon,
+  FileCheckIcon,
   FileSignatureIcon,
   FlagIcon,
   FolderOpenIcon,
+  GaugeIcon,
   HandCoinsIcon,
   HardHatIcon,
   HomeIcon,
   HouseIcon,
+  InboxIcon,
   KanbanIcon,
   KeyRoundIcon,
   LandmarkIcon,
   LayoutDashboardIcon,
   LayoutGridIcon,
+  LockIcon,
   type LucideIcon,
   MessageSquareWarningIcon,
   PhoneCallIcon,
@@ -82,12 +86,19 @@ export const AGENCY_PRIMARY_NAV: ShellNavItem[] = [
   { id: "reports", label: "Reports", icon: BarChart3Icon },
 ]
 
-export function buildAgencyNavGroups(counts: {
-  sales: number
-  lettings: number
-  boards: number
-  archived: number
-}): ShellNavGroup[] {
+export interface AgencyNavAccess {
+  complianceHolds: boolean
+}
+
+export function buildAgencyNavGroups(
+  counts: {
+    sales: number
+    lettings: number
+    boards: number
+    archived: number
+  },
+  access: AgencyNavAccess = { complianceHolds: false },
+): ShellNavGroup[] {
   return [
     {
       id: "sales",
@@ -114,7 +125,17 @@ export function buildAgencyNavGroups(counts: {
         { id: "lettings-applicants", label: "Applicants", icon: UserSearchIcon },
       ],
     },
-    section("valuations", "Valuations", ScaleIcon, 5),
+    {
+      id: "valuations",
+      label: "Valuations",
+      icon: ScaleIcon,
+      items: [
+        { id: "valuations", label: "All valuations", icon: ScaleIcon },
+        { id: "appraisal-queues", label: "Queues", icon: InboxIcon },
+        { id: "instructions", label: "Instructions", icon: FileCheckIcon },
+        { id: "appraisal-dashboard", label: "Dashboard", icon: GaugeIcon },
+      ],
+    },
     section("viewings", "Viewings", CalendarCheckIcon, 6),
     {
       id: "tenancies",
@@ -137,7 +158,17 @@ export function buildAgencyNavGroups(counts: {
       ],
     },
     section("maintenance", "Maintenance", WrenchIcon, 4),
-    section("compliance", "Compliance", ShieldCheckIcon),
+    access.complianceHolds
+      ? {
+          id: "compliance",
+          label: "Compliance",
+          icon: ShieldCheckIcon,
+          items: [
+            { id: "compliance", label: "Certificates", icon: ShieldCheckIcon },
+            { id: "compliance-holds", label: "AML holds", icon: LockIcon },
+          ],
+        }
+      : section("compliance", "Compliance", ShieldCheckIcon),
     section("contractors", "Contractors", HardHatIcon),
     section("people", "People", ContactRoundIcon),
     {

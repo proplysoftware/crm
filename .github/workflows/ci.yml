@@ -13,6 +13,19 @@ jobs:
   verify:
     name: Lint, Typecheck & Build
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: proplycrm
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d proplycrm"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
@@ -34,6 +47,13 @@ jobs:
 
       - name: Typecheck
         run: pnpm typecheck
+
+      - name: Migrate PostgreSQL and run core tests
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/proplycrm
+        run: |
+          pnpm db:migrate
+          pnpm --filter @proply/core test --no-file-parallelism
 
       - name: Build
         run: pnpm build

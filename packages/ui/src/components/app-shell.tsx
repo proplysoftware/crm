@@ -134,6 +134,7 @@ export interface AppShellProps {
   onNavigate: (id: string) => void
   onSettingsOpen?: () => void
   onHelpOpen?: () => void
+  onSignOut?: () => void
   menuLinks?: ShellMenuLink[]
   topActions?: ShellTopAction[]
   user: ShellUser
@@ -702,12 +703,14 @@ function UserMenu({
   darkMode,
   onToggleDarkMode,
   onSettingsOpen,
+  onSignOut,
   menuLinks,
 }: {
   user: ShellUser
   darkMode?: boolean
   onToggleDarkMode?: () => void
   onSettingsOpen?: () => void
+  onSignOut?: () => void
   menuLinks: ShellMenuLink[]
 }): ReactElement {
   return (
@@ -767,7 +770,7 @@ function UserMenu({
           </>
         )}
         <MenuSeparator />
-        <MenuItem variant="destructive">
+        <MenuItem onClick={onSignOut} variant="destructive">
           <LogOutIcon />
           Sign out
         </MenuItem>
@@ -848,6 +851,7 @@ export function AppShell({
   onNavigate,
   onSettingsOpen,
   onHelpOpen,
+  onSignOut,
   menuLinks = [],
   topActions = [],
   user,
@@ -982,6 +986,7 @@ export function AppShell({
                     darkMode={darkMode}
                     menuLinks={menuLinks}
                     onSettingsOpen={onSettingsOpen}
+                    onSignOut={onSignOut}
                     onToggleDarkMode={onToggleDarkMode}
                     user={user}
                   />

@@ -11,6 +11,7 @@
   "scripts": {
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:seed": "tsx --env-file-if-exists=../../.env src/seed.ts",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "typecheck": "tsc --noEmit"
@@ -26,6 +27,7 @@
     "@types/node": "^22",
     "@types/pg": "^8",
     "drizzle-kit": "1.0.0-rc.5",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }
