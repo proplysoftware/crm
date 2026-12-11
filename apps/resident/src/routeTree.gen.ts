@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApproveTokenRouteImport } from './routes/approve.$token'
 import { Route as ConfirmLimitsTokenRouteImport } from './routes/confirm-limits.$token'
 import { Route as LandlordApprovalsRouteImport } from './routes/landlord.approvals'
+import { Route as NoticeTokenRouteImport } from './routes/notice.$token'
 import { Route as PackTokenRouteImport } from './routes/pack.$token'
 import { Route as ProposalTokenRouteImport } from './routes/proposal.$token'
 import { Route as QuoteTokenRouteImport } from './routes/quote.$token'
@@ -39,6 +40,11 @@ const ConfirmLimitsTokenRoute = ConfirmLimitsTokenRouteImport.update({
 const LandlordApprovalsRoute = LandlordApprovalsRouteImport.update({
   id: '/landlord/approvals',
   path: '/landlord/approvals',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NoticeTokenRoute = NoticeTokenRouteImport.update({
+  id: '/notice/$token',
+  path: '/notice/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PackTokenRoute = PackTokenRouteImport.update({
@@ -82,6 +88,7 @@ export interface FileRoutesByFullPath {
   '/approve/$token': typeof ApproveTokenRoute
   '/confirm-limits/$token': typeof ConfirmLimitsTokenRoute
   '/landlord/approvals': typeof LandlordApprovalsRoute
+  '/notice/$token': typeof NoticeTokenRoute
   '/pack/$token': typeof PackTokenRoute
   '/proposal/$token': typeof ProposalTokenRoute
   '/quote/$token': typeof QuoteTokenRoute
@@ -95,6 +102,7 @@ export interface FileRoutesByTo {
   '/approve/$token': typeof ApproveTokenRoute
   '/confirm-limits/$token': typeof ConfirmLimitsTokenRoute
   '/landlord/approvals': typeof LandlordApprovalsRoute
+  '/notice/$token': typeof NoticeTokenRoute
   '/pack/$token': typeof PackTokenRoute
   '/proposal/$token': typeof ProposalTokenRoute
   '/quote/$token': typeof QuoteTokenRoute
@@ -109,6 +117,7 @@ export interface FileRoutesById {
   '/approve/$token': typeof ApproveTokenRoute
   '/confirm-limits/$token': typeof ConfirmLimitsTokenRoute
   '/landlord/approvals': typeof LandlordApprovalsRoute
+  '/notice/$token': typeof NoticeTokenRoute
   '/pack/$token': typeof PackTokenRoute
   '/proposal/$token': typeof ProposalTokenRoute
   '/quote/$token': typeof QuoteTokenRoute
@@ -124,6 +133,7 @@ export interface FileRouteTypes {
     | '/approve/$token'
     | '/confirm-limits/$token'
     | '/landlord/approvals'
+    | '/notice/$token'
     | '/pack/$token'
     | '/proposal/$token'
     | '/quote/$token'
@@ -137,6 +147,7 @@ export interface FileRouteTypes {
     | '/approve/$token'
     | '/confirm-limits/$token'
     | '/landlord/approvals'
+    | '/notice/$token'
     | '/pack/$token'
     | '/proposal/$token'
     | '/quote/$token'
@@ -150,6 +161,7 @@ export interface FileRouteTypes {
     | '/approve/$token'
     | '/confirm-limits/$token'
     | '/landlord/approvals'
+    | '/notice/$token'
     | '/pack/$token'
     | '/proposal/$token'
     | '/quote/$token'
@@ -164,6 +176,7 @@ export interface RootRouteChildren {
   ApproveTokenRoute: typeof ApproveTokenRoute
   ConfirmLimitsTokenRoute: typeof ConfirmLimitsTokenRoute
   LandlordApprovalsRoute: typeof LandlordApprovalsRoute
+  NoticeTokenRoute: typeof NoticeTokenRoute
   PackTokenRoute: typeof PackTokenRoute
   ProposalTokenRoute: typeof ProposalTokenRoute
   QuoteTokenRoute: typeof QuoteTokenRoute
@@ -201,6 +214,13 @@ declare module '@tanstack/react-router' {
       path: '/landlord/approvals'
       fullPath: '/landlord/approvals'
       preLoaderRoute: typeof LandlordApprovalsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notice/$token': {
+      id: '/notice/$token'
+      path: '/notice/$token'
+      fullPath: '/notice/$token'
+      preLoaderRoute: typeof NoticeTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pack/$token': {
@@ -260,6 +280,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApproveTokenRoute: ApproveTokenRoute,
   ConfirmLimitsTokenRoute: ConfirmLimitsTokenRoute,
   LandlordApprovalsRoute: LandlordApprovalsRoute,
+  NoticeTokenRoute: NoticeTokenRoute,
   PackTokenRoute: PackTokenRoute,
   ProposalTokenRoute: ProposalTokenRoute,
   QuoteTokenRoute: QuoteTokenRoute,

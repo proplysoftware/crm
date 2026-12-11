@@ -43,10 +43,11 @@ export function WorkActions({ order: o, change, keys, occupied = true }: WorkPro
         <Expand title={staff ? "Arrange a visit" : "Propose a visit"}>
           <ActionForm
             label="Save appointment"
-            submit={(f, key) =>
+            submit={async (f, key) =>
               change(
                 {
                   _tag: "book",
+                  ...(value(f, "access") === "notice" ? { noticeProof: await attachment(f) } : {}),
                   orderId,
                   startsAt: instant(f, "start"),
                   endsAt: instant(f, "end"),
@@ -83,6 +84,12 @@ export function WorkActions({ order: o, change, keys, occupied = true }: WorkPro
                   label="Access arrangements, emergency reason or written notice record"
                   optional
                 />
+                {occupied && (
+                  <Attachment
+                    label="Copy served on all occupiers, required for written notice"
+                    optional
+                  />
+                )}
                 <Expand title="Manager overrides">
                   <Field
                     name="dependency"

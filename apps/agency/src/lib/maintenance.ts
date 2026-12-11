@@ -14,7 +14,10 @@ export function useMaintenance(
   const { query, command, link, document } = repairs.useDesk({ branchId, issueId, cursor })
   const share = async (input: LinkRequest) => {
     const result = await link(input)
-    return new URL(result.path, input.kind === "jobs" ? contractor : resident).href
+    return new URL(
+      result.path,
+      input.kind === "jobs" || input.kind === "quote" ? contractor : resident,
+    ).href
   }
   const office = query.data ? { desk: query.data, command, link: share } : null
   return { query, office, document }

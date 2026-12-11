@@ -61,6 +61,7 @@ const linkNames = {
   jobs: "Work order",
   quote: "Quote request",
   approve: "Quote decision",
+  notice: "Landlord notice",
   "confirm-limits": "Grant one-off authority",
 }
 function Account({ access, token }: { access: AccessProps; token?: string }) {
@@ -204,6 +205,7 @@ function RepairView({
   const change: Change = (action, key) =>
     send({ _tag: "change", issueId: i.id, version: i.version, action }, key)
   const supplier = view.kind === "jobs"
+  const owner = view.kind === "approve" || view.kind === "confirm-limits" || view.kind === "notice"
   const closed = i.status === "closed"
   return (
     <>
@@ -270,10 +272,10 @@ function RepairView({
           )}
         </Section>
       ))}
-      {!view.communal && (i.messages.length > 0 || supplier || view.kind === "track") && (
+      {!view.communal && (i.messages.length > 0 || owner || supplier || view.kind === "track") && (
         <Section title="Updates">
           <Messages items={i.messages} />
-          {!closed && (supplier || view.kind === "track") && (
+          {!closed && (owner || supplier || view.kind === "track") && (
             <ActionForm
               label="Send message"
               reset
@@ -282,7 +284,11 @@ function RepairView({
                   {
                     _tag: "message",
                     body: value(f, "message"),
-                    audience: supplier ? "contractor_visible" : "tenant_visible",
+                    audience: owner
+                      ? "landlord_visible"
+                      : supplier
+                        ? "contractor_visible"
+                        : "tenant_visible",
                     contractorId: null,
                   },
                   key,
@@ -290,7 +296,9 @@ function RepairView({
               }
             >
               <Field
-                label={supplier ? "Message the agency" : "Message the agency and co-tenants"}
+                label={
+                  owner || supplier ? "Message the agency" : "Message the agency and co-tenants"
+                }
                 type="textarea"
                 name="message"
               />
@@ -324,7 +332,7 @@ export function RepairAccess({
         ? ["report", "track"].includes(l.kind)
         : role === "contractor"
           ? ["quote", "jobs"].includes(l.kind)
-          : ["approve", "confirm-limits"].includes(l.kind),
+          : ["approve", "confirm-limits", "notice"].includes(l.kind),
     ) ?? []
   const title =
     role === "tenant"

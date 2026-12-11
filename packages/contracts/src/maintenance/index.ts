@@ -43,6 +43,7 @@ const order = { orderId: id }
 const evidence = { file: Upload }
 const decision = { quoteId: id, decision: S.Literals(["approve", "reject", "alternative"]) }
 export const RepairAction = S.Union([
+  cmd("landlordNotice", { body: text }),
   cmd("authority", { wal: money, evidence: n(Upload) }),
   cmd("warrantyDeclined", { reason: text }),
   cmd("requestQuotes", {
@@ -74,6 +75,7 @@ export const RepairAction = S.Union([
     reason: n(text),
     override: n(text),
     dependencyReason: n(text),
+    noticeProof: S.optionalKey(Upload),
   }),
   cmd("confirmVisit", { ...order, visitId: id }),
   cmd("cancelVisit", { ...order, reason: text }),

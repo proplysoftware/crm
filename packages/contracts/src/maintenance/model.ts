@@ -65,6 +65,7 @@ export const GrantKind = S.Literals([
   "report",
   "track",
   "confirm-limits",
+  "notice",
   "approve",
   "quote",
   "jobs",
@@ -247,6 +248,7 @@ export const Visit = S.Struct({
   reason: n(text),
   confirmedAt: n(instant),
   noticeAt: n(instant),
+  noticeProof: S.optionalKey(DocumentRef),
   arrivedAt: n(instant),
   proof: n(DocumentRef),
 })
@@ -354,6 +356,7 @@ export const Issue = S.Struct({
   mergedInto: n(id),
   files: S.Array(DocumentRef),
   reportFiles: S.Array(DocumentRef),
+  landlordNotices: S.optionalKey(S.Array(DocumentRef)),
   quotes: S.Array(Quote),
   orders: S.Array(WorkOrder),
   messages: S.Array(Message),

@@ -24,6 +24,7 @@ import {
   diaryEvents,
   viewingSiteVisits,
 } from "@proply/db"
+import { reportPdf } from "../accounting/pdf"
 import { disputeMaintenanceRecharge } from "../accounting"
 import { intakeMaintenance } from "./intake"
 import { withBooks } from "../accounting/fixtures"
@@ -34,7 +35,7 @@ import { DAY_MS, HOUR_MS, MINUTE_MS } from "../units"
 import { changeCustody, keySetAvailable } from "../viewing/keys"
 import { price, workingDays, deadlines } from "./domain"
 import { withRepairs } from "./fixtures"
-import { portalCommand, portalView, repairLink } from "./portal"
+import { portalCommand, portalView, repairLink, portalDocument } from "./portal"
 import { defaultTerms } from "./registry"
 import { changeIssue, getDesk, maintenanceCommand } from "./service"
 import { atomic, staffPrincipal, staffIssue } from "./store"
@@ -43,7 +44,9 @@ import { checkRepair } from "./jobs"
 const invoice: Upload = {
   name: "supplier.pdf",
   mediaType: "application/pdf",
-  content: Buffer.from("%PDF-1.7\n%%EOF").toString("base64"),
+  content: Buffer.from(
+    await Effect.runPromise(reportPdf("Supplier invoice", ["Professional services"])),
+  ).toString("base64"),
 }
 const allocation: Allocation = { kind: "landlord", tenantBps: 0, evidence: null, costCodeId: null }
 const lines = [{ kind: "labour", description: "Repair", netPence: 10000, vat: 20 }] as const
@@ -272,6 +275,16 @@ describe.skipIf(!hasDatabase)("repair journeys", () => {
               override: null,
             })
             const quoteId = (yield* view(id)).quotes[0]?.id ?? ""
+            const db = yield* Database
+            const delivered = yield* db.query.maintenanceGrants.findMany({
+              where: { issueId: id, kind: "quote", subjectId: quoteId },
+            })
+            assert.lengthOf(delivered, 1)
+            const invite = yield* db.query.outboundMessages.findFirst({
+              where: { relatedId: delivered[0]?.id ?? "" },
+            })
+            assert.include(invite?.body ?? "", "/quote/")
+            assert.notInclude(invite?.body ?? "", "Side gate")
             const quote = yield* link("quote", contractorId, id, quoteId)
             const submitted = {
               _tag: "change",
@@ -306,6 +319,10 @@ describe.skipIf(!hasDatabase)("repair journeys", () => {
             assert.notInclude(supplier, "landlordId")
             assert.notInclude(supplier, "Confidential")
             assert.include(supplier, "Side gate")
+            const messages = yield* db.query.maintenanceGrants.findMany({
+              where: { issueId: id, kind: "jobs", subjectId: approved.workOrderId ?? "" },
+            })
+            assert.lengthOf(messages, 2)
             const access = yield* portalView(token)
             assert.equal(access.issue?.files.length, 1)
             assert.equal(
@@ -525,7 +542,7 @@ describe.skipIf(!hasDatabase)("repair journeys", () => {
           const p = yield* staffPrincipal(actor, branchId)
           const time = (yield* now).getTime()
           const visit = new Date(time + 2 * DAY_MS)
-          yield* change(id, 1, {
+          const notice = {
             _tag: "book",
             orderId,
             access: "notice",
@@ -535,7 +552,9 @@ describe.skipIf(!hasDatabase)("repair journeys", () => {
             reason: "Notice issued",
             override: null,
             dependencyReason: null,
-          })
+          } as const
+          yield* Effect.flip(change(id, 1, notice))
+          yield* change(id, 1, { ...notice, noticeProof: invoice })
           yield* changeIssue(p, id, 2, { _tag: "attend", orderId }, visit, actor)
           yield* changeIssue(
             p,
@@ -565,6 +584,72 @@ describe.skipIf(!hasDatabase)("repair journeys", () => {
             .where(eq(complianceEvents.id, event))
           yield* approve()
           assert.equal((yield* view(id)).orders[0]?.status, "invoiced")
+        }),
+      ),
+    )
+    test.effect("enforces hazard evidence, manager-only notices and private document access", () =>
+      withBooks((b) =>
+        Effect.gen(function* () {
+          const { actor, branchId, propertyId, owner, lead } = b
+          const { command, change, link, view } = yield* setup(actor, branchId, propertyId, owner)
+          const report = yield* link("report", lead, null)
+          const draft = {
+            fault: "damp",
+            description: "Damp patch",
+            emergency: false,
+            vulnerable: false,
+            accessNotes: null,
+            allowKeys: false,
+          } as const
+          yield* Effect.flip(
+            portal(report, {
+              _tag: "draft",
+              draft,
+              file: { ...invoice, content: Buffer.from("%PDF-1.7\n%%EOF").toString("base64") },
+            }),
+          )
+          const saved = yield* portal(report, { _tag: "draft", draft, file: null })
+          const { id } = yield* portal(report, {
+            _tag: "commit",
+            draftId: saved.id,
+            acknowledged: false,
+          })
+          const close = { _tag: "close", reason: "Verified", disengagement: null } as const
+          assert.equal(
+            (yield* Effect.flip(change(id, 1, close))).code,
+            "STATUTORY_HAZARD_CLOSE_BLOCKED",
+          )
+          const overdue = new Date((yield* view(id)).investigationDueAt)
+          const p = yield* staffPrincipal(actor, branchId)
+          assert.equal(yield* checkRepair(p, id, overdue), 1)
+          assert.equal(yield* checkRepair(p, id, overdue), 0)
+          assert.isTrue((yield* view(id)).escalated)
+          const action = { _tag: "landlordNotice", body: "Agency approved warning text." } as const
+          const request = { _tag: "change", issueId: id, version: 2, action } as const
+          yield* Effect.flip(
+            maintenanceCommand(
+              { ...actor, role: "negotiator" },
+              { branchId, key: randomUUID(), command: request },
+            ),
+          )
+          const key = randomUUID()
+          const result = yield* command(request, key)
+          assert.deepEqual(yield* command(request, key), result)
+          const doc = (yield* view(id)).landlordNotices?.[0]
+          if (!doc) return yield* Effect.die("Expected landlord letter")
+          yield* Effect.flip(portalDocument(report, doc.id))
+          const ownerLink = yield* link("notice", owner, id, doc.id)
+          const pdf = yield* portalDocument(ownerLink, doc.id)
+          assert.equal(pdf.mediaType, "application/pdf")
+          assert.notInclude(JSON.stringify(yield* portalView(report)), "Agency approved")
+          yield* Effect.flip(
+            change(id, 3, { _tag: "hazardEvidence", step: "remediation", file: invoice }),
+          )
+          yield* change(id, 3, { _tag: "hazardEvidence", step: "inspection", file: invoice })
+          yield* change(id, 4, { _tag: "hazardEvidence", step: "findings", file: invoice })
+          yield* change(id, 5, { _tag: "hazardEvidence", step: "remediation", file: invoice })
+          yield* change(id, 6, close)
+          assert.equal((yield* view(id)).closedReason, close.reason)
         }),
       ),
     )
@@ -621,15 +706,13 @@ describe.skipIf(!hasDatabase)("repair journeys", () => {
             ] as const)
               yield* Effect.flip(intakeMaintenance(actor, { ...request, ...invalid }))
             const spare = keySetId + "_spare"
-            yield* db
-              .insert(keySets)
-              .values({
-                id: spare,
-                tag: "Spare",
-                organisationId: actor.organisationId,
-                branchId: scope.branchId,
-                propertyId: scope.propertyId,
-              })
+            yield* db.insert(keySets).values({
+              id: spare,
+              tag: "Spare",
+              organisationId: actor.organisationId,
+              branchId: scope.branchId,
+              propertyId: scope.propertyId,
+            })
             yield* db
               .update(diaryEvents)
               .set({ keySetId: spare })

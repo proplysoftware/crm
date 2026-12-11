@@ -22,6 +22,7 @@ import {
 } from "@proply/db"
 import { Audit, Ids, Outbox, Tasks, Transaction, hasBranchAccess, now } from "../platform"
 import { fail, forbidden, missing, issueStatus, conflict, type Repair } from "./domain"
+import { validatePdf } from "../accounting/pdf"
 import { REPAIRS as C } from "./config"
 
 export interface Scope {
@@ -302,6 +303,12 @@ export const attach = Effect.fn("Repair.attach")(function* (
     /[\\/\p{Cc}]/u.test(file.name)
   )
     return yield* fail("Choose a valid PDF, JPEG or PNG file.", "INVALID")
+  if (file.mediaType === "application/pdf")
+    yield* validatePdf(file.content).pipe(
+      Effect.mapError(() =>
+        fail("Upload a readable PDF without encryption or active content.", "INVALID"),
+      ),
+    )
   const id = yield* (yield* Ids).make("media")
   const db = yield* Database
   yield* db
@@ -319,7 +326,7 @@ export const document = Effect.fn("Repair.document")(function* (
   const row = yield* db.query.maintenanceDocuments
     .findFirst({ where: { ...scopeOf(s), id, issueId } })
     .pipe(Effect.orDie)
-  if (!row) return yield* missing()
+  if (!row || hash(Buffer.from(row.content, "base64")) !== row.sha256) return yield* missing()
   return yield* decode(Upload, row)
 })
 export const currentVisit = (order: WorkOrder) => order.visits.at(-1)

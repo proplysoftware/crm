@@ -62,6 +62,8 @@ import { createIssue } from "./intake"
 import { instruct, quoteAction, type Action } from "./dispatch"
 import { orderFor, work } from "./work"
 import { billing } from "./billing"
+import { landlordNotice } from "./notices"
+import { inviteParticipants } from "./links"
 import { notifyChanges } from "./notifications"
 
 export const staffDocument = Effect.fn("Repair.file")(function* (
@@ -239,6 +241,7 @@ const merge = Effect.fn("Repair.merge")(function* (
     [i, duplicate].some(
       (x) =>
         x.orders.some((o) => o.invoice) ||
+        !!x.landlordNotices?.length ||
         x.source === "viewing" ||
         x.source === "compliance" ||
         x.source === "decant" ||
@@ -352,6 +355,16 @@ export const changeIssue = Effect.fn("Repair.change")(function* (
   const previousOrders = i.orders.length
   let result = receipt(id, i.reference)
   switch (c["_tag"]) {
+    case "landlordNotice": {
+      if (!manager(p) || !p.userId || !i.escalated || i.remediation || !i.target.terms.landlordId)
+        return yield* forbidden()
+      yield* verifyCurrent(p, i.target)
+      const letter = yield* landlordNotice(p, p.userId, i, c.body, at)
+      i.files = [...i.files, letter]
+      i.landlordNotices = [...(i.landlordNotices ?? []), letter]
+      note(i, at, "internal", "Landlord notice prepared for " + i.reference + ".")
+      break
+    }
     case "authority": {
       if (
         i.authority !== "landlord_self_managed" ||
@@ -483,7 +496,8 @@ export const changeIssue = Effect.fn("Repair.change")(function* (
         : "maintenance.issue.status_changed",
     "reason" in c ? (c.reason ?? undefined) : undefined,
   )
-  yield* notifyChanges(p, i, i.messages.slice(before))
+  yield* inviteParticipants(p, i, at, c)
+  if (c["_tag"] !== "merge") yield* notifyChanges(p, i, i.messages.slice(before))
   return result
 })
 
