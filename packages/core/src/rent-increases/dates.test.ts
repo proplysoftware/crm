@@ -13,6 +13,8 @@ const monthly = {
   lastIncrease: null,
 } as const
 
+const preview = (time: string) => previewDates(monthly, "email_consented", new Date(time))
+
 describe("Form 4A dates", () => {
   it("rejects rolled and partial dates", () => {
     for (const date of ["2026-02-29", "2026-02-31", "2026-4-01", "2026-01-01Z"]) {
@@ -38,7 +40,6 @@ describe("Form 4A dates", () => {
   })
 
   it("uses the London cutoff including the exact minute and BST", () => {
-    const preview = (time: string) => previewDates(monthly, "email_consented", new Date(time))
     expect(preview("2026-06-12T15:29Z").deemedServiceDate).toBe("2026-06-12")
     expect(preview("2026-06-12T15:30Z").deemedServiceDate).toBe("2026-06-15")
     expect(preview("2026-06-12T15:45Z").earliestValidEffectiveDate).toBe("2026-08-15")

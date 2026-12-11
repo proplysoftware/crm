@@ -83,7 +83,7 @@ export const once = <R>(
 
 export const staffScope = (actor: StaffActor) =>
   sha256(
-    JSON.stringify([actor.organisationId, actor.userId, [...actor.branchIds].sort(), actor.role]),
+    JSON.stringify([actor.organisationId, actor.userId, [...actor.branchIds].toSorted(), actor.role]),
   )
 
 export interface ReviewCase {

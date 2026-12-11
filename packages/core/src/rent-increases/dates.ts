@@ -34,6 +34,8 @@ export const addWorkingDays = (date: string, count: number) => {
   return result
 }
 
+const monthIndex = (value: string) => Number(value.slice(0, 4)) * 12 + Number(value.slice(5, 7))
+
 export const nextPeriod = (terms: Terms, date: string) => {
   const anchor = terms.periodAnchor
   if (date <= anchor) return anchor
@@ -41,7 +43,6 @@ export const nextPeriod = (terms: Terms, date: string) => {
     const interval = REVIEW.daysPerWeek * (terms.frequency === "weekly" ? 1 : 4)
     return addLondonDays(anchor, Math.ceil(days(anchor, date) / interval) * interval)
   }
-  const monthIndex = (value: string) => Number(value.slice(0, 4)) * 12 + Number(value.slice(5, 7))
   const count = monthIndex(date) - monthIndex(anchor)
   const candidate = addLondonMonths(anchor, count)
   return candidate >= date ? candidate : addLondonMonths(anchor, count + 1)
@@ -60,7 +61,7 @@ export const anniversary = (terms: Terms) => {
   const anniversaries = [year - 1, year, year + 1].map((y) =>
     addLondonMonths(terms.firstIncrease ?? anchor, (y - firstYear) * 12),
   )
-  const nearest = anniversaries.sort(
+  const nearest = anniversaries.toSorted(
     (a, b) => Math.abs(days(a, week53)) - Math.abs(days(b, week53)),
   )[0]
   return nearest && days(week53, nearest) > REVIEW.driftDays

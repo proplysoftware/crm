@@ -18,7 +18,7 @@ import {
   properties,
   rentIncreaseCases as cases,
   rentIncreaseSettings as settings,
-  tenancies,
+  type tenancies,
   tenancyParties,
 } from "@proply/db"
 import { Audit, now } from "../platform"
@@ -151,7 +151,7 @@ export const sourceFor = Effect.fn("RentIncrease.sourceFor")(function* (
         (!l.movedInDate || l.movedInDate <= today) && (!l.movedOutDate || l.movedOutDate > today),
     )
     .map((l) => l.partyId)
-    .sort()
+    .toSorted()
   const ids = [...tenantIds, ...instruction.ownerPartyIds]
   const contacts = yield* db
     .select()
