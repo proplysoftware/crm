@@ -7,6 +7,7 @@ import {
   getAvailableBalance,
   listStatementItems,
   postJournal,
+  recordReceipt,
 } from "../accounting"
 import { failure, conflict, insufficient, missing } from "./domain"
 
@@ -44,6 +45,7 @@ export interface Ledger {
   readonly bank: Wrapped<typeof bankPosition>
   readonly claim: Wrapped<typeof claimStatementItems>
   readonly post: Wrapped<typeof postJournal>
+  readonly receive: Wrapped<typeof recordReceipt>
 }
 export const ledger: Ledger = {
   items: accounting(listStatementItems),
@@ -51,4 +53,5 @@ export const ledger: Ledger = {
   bank: accounting(bankPosition),
   claim: accounting(claimStatementItems),
   post: accounting(postJournal),
+  receive: accounting(recordReceipt),
 } as const

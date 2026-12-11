@@ -45,6 +45,7 @@ const perform = (ctx: Desk, command: PayoutCommand) => {
     case "deleteDraftStatement":
     case "finalizeStatement":
     case "confirmDeficitCarryForward":
+    case "recordClearedTopUp":
     case "requestLandlordTopUp":
       return review(ctx, command)
     case "createPaymentRun":

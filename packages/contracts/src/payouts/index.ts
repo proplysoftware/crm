@@ -211,6 +211,12 @@ export const PayoutCommand = Schema.Union([
   command("deleteDraftStatement", statement),
   command("finalizeStatement", versioned),
   command("requestLandlordTopUp", versioned),
+  command("recordClearedTopUp", {
+    ...versioned,
+    amount: positive,
+    paymentDate: BusinessDate,
+    bankMovementId: reference.check(Schema.isTrimmed()),
+  }),
   command("confirmDeficitCarryForward", { ...versioned, evidence }),
   command("createPaymentRun", { statementIds: ids, rail }),
   command("reissuePayout", { ...statement, paymentId: id, rail }),
@@ -284,6 +290,7 @@ export const StaffStatement = Schema.Struct({
   reconciled: Schema.Boolean,
   sweepId: nullable(id),
   topUp: nullable(amount),
+  topUpReference: nullable(id),
   carryApproved: Schema.Boolean,
 })
 const plan = Schema.Struct({

@@ -460,6 +460,46 @@ export function LandlordPayoutsScreen() {
                           Request top-up
                         </Button>
                       )}
+                      {s.topUpReference && (
+                        <form
+                          key={revision}
+                          className="flex flex-wrap items-end gap-3"
+                          onSubmit={submit(
+                            (form) => ({
+                              _tag: "recordClearedTopUp",
+                              statementId,
+                              revision,
+                              bankMovementId: field(form, "movement").toUpperCase(),
+                              paymentDate: field(form, "date"),
+                              amount: amount(form, "amount"),
+                            }),
+                            "Record cleared client funds?",
+                            "Check the bank transaction for " +
+                              s.topUpReference +
+                              ". Only record funds once, after they clear.",
+                          )}
+                        >
+                          <p className="basis-full text-sm">
+                            Match the client bank credit to {s.topUpReference}. Check Accounts for
+                            an existing receipt first.
+                          </p>
+                          <Label>
+                            Bank transaction ID
+                            <Input name="movement" required maxLength={64} />
+                          </Label>
+                          <Label>
+                            Cleared on
+                            <Input name="date" type="date" max={desk.today} required />
+                          </Label>
+                          <Label>
+                            Amount received (£)
+                            <Input name="amount" inputMode="decimal" required />
+                          </Label>
+                          <Button type="submit" disabled={busy}>
+                            Record cleared funds
+                          </Button>
+                        </form>
+                      )}
                       {manager && (
                         <form
                           className="flex flex-wrap items-end gap-2"
@@ -533,7 +573,7 @@ export function LandlordPayoutsScreen() {
                       </Button>
                       <Button
                         variant="ghost"
-                        disabled={busy}
+                        disabled={busy || !!s.topUpReference}
                         onClick={() =>
                           perform(
                             { _tag: "deleteDraftStatement", statementId },
@@ -783,9 +823,10 @@ export function LandlordPayoutsScreen() {
           {!desk.properties.length && (
             <Card>
               <CardHeader>
-                <CardTitle>No active tenancies</CardTitle>
+                <CardTitle>No managed properties</CardTitle>
                 <CardDescription>
-                  Activate a tenancy under a signed lettings instruction to set a payout schedule.
+                  A schedule needs an active tenancy or a signed full management agreement for a
+                  vacant property.
                 </CardDescription>
               </CardHeader>
             </Card>

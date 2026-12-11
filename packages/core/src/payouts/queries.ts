@@ -8,6 +8,8 @@ import {
   eq,
   inArray,
   isNull,
+  isNotNull,
+  instructions,
   properties,
   payoutPayees,
   payoutStatements,
@@ -22,7 +24,7 @@ import { missing } from "./domain"
 import { bankKey, loadFile, readProof } from "./files"
 import { exportFile } from "./runs"
 import { taxReports } from "./tax"
-import { ownersAt } from "./setup"
+import { managedVacancy, ownersAt } from "./setup"
 import { topUpRef, contextFor, decodeSnapshot, invalidStored, type Statement } from "./shared"
 
 const present = Effect.fn("Payout.present")(function* (row: Statement) {
@@ -101,6 +103,41 @@ export const payoutDesk = Effect.fn("Payout.desk")(function* (
     )
     .orderBy(properties.line1)
     .pipe(Effect.orDie)
+  const occupied = new Set(locations.map((t) => t.propertyId))
+  const managed = yield* db
+    .selectDistinct({
+      propertyId: properties.id,
+      line1: properties.line1,
+      town: properties.town,
+      postcode: properties.postcode,
+    })
+    .from(properties)
+    .innerJoin(instructions, eq(instructions.propertyId, properties.id))
+    .where(
+      and(
+        eq(properties.organisationId, scope.organisationId),
+        eq(properties.branchId, branchId),
+        eq(instructions.organisationId, scope.organisationId),
+        eq(instructions.branchId, branchId),
+        eq(instructions.kind, "lettings"),
+        isNotNull(instructions.signedAt),
+        isNull(instructions.revokedAt),
+        isNull(properties.archivedAt),
+      ),
+    )
+    .orderBy(properties.line1)
+    .pipe(Effect.orDie)
+  for (const location of managed) {
+    if (occupied.has(location.propertyId)) continue
+    const instruction = yield* managedVacancy(ctx, location.propertyId)
+    if (instruction)
+      locations.push({
+        ...location,
+        instructionId: instruction.id,
+        service: "fully_managed",
+        minimumBalance: 0n,
+      })
+  }
   const propertyPlans = yield* Effect.forEach(locations, (t) =>
     Effect.gen(function* () {
       const plan = plans.find((p) => p.propertyId === t.propertyId)
@@ -238,6 +275,7 @@ export const payoutDesk = Effect.fn("Payout.desk")(function* (
         reconciled: row.status === "paid" && !!entry && reconciled.has(entry),
         sweepId: row.sweepId,
         topUp: row.topUp,
+        topUpReference: row.topUp ? topUpRef(row.id) : null,
         carryApproved: !!row.carryProof,
       }
     }),

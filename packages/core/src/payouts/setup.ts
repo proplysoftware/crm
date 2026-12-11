@@ -1,6 +1,6 @@
 import { Effect, Schema } from "effect"
 import { verifyBankAccount } from "uk-account-check"
-import { LettingsServiceLevel } from "@proply/contracts/appraisal"
+import { LettingsServiceLevel, LettingsTerms } from "@proply/contracts/appraisal"
 import { BankDetails, type Command, type HoldReason } from "@proply/contracts/payouts"
 import {
   and,
@@ -55,8 +55,30 @@ export const occupants = Effect.fn("Payout.occupancy")(function* (ctx: Desk, pro
     .orderBy(asc(tenancies.id))
     .for("update")
     .pipe(Effect.orDie)
-  if (!rows.length) return yield* conflict("An active or ending tenancy is required.")
   return rows
+})
+
+export const managedVacancy = Effect.fn("Payout.managedVacancy")(function* (
+  ctx: Desk,
+  propertyId: string,
+) {
+  const signed = yield* ctx.db.query.instructions
+    .findMany({
+      where: {
+        ...ctx.scope,
+        propertyId,
+        kind: "lettings",
+        signedAt: { isNotNull: true },
+        revokedAt: { isNull: true },
+      },
+    })
+    .pipe(Effect.orDie)
+  const instruction = signed[0]
+  if (!instruction || signed.length !== 1) return null
+  const terms = yield* Schema.decodeUnknownEffect(LettingsTerms)(instruction.terms).pipe(
+    Effect.mapError(() => invalid("Check the signed lettings terms.")),
+  )
+  return terms.proposedServiceLevel === "fully_managed" ? instruction : null
 })
 
 export const setDue = Effect.fn("Payout.setDue")(function* (
@@ -134,8 +156,11 @@ export const configure = Effect.fn("Payout.configure")(function* (
   const [property] = yield* lockProperties(ctx, [propertyId])
   if (!property || property.archivedAt) return yield* missing()
   const active = yield* occupants(ctx, propertyId)
+  const vacancy = !active.length ? yield* managedVacancy(ctx, propertyId) : null
+  if (!active.length && !vacancy)
+    return yield* conflict("A vacant property requires one signed full management agreement.")
   const service = yield* Schema.decodeUnknownEffect(LettingsServiceLevel)(
-    active[0]?.serviceLevel,
+    vacancy ? "fully_managed" : active[0]?.serviceLevel,
   ).pipe(Effect.mapError(() => invalid("Invalid service level.")))
   if (active.some((t) => t.serviceLevel !== service))
     return yield* invalid("Room tenancies must share the same service level.")
@@ -150,7 +175,13 @@ export const configure = Effect.fn("Payout.configure")(function* (
   const where = { ...ctx.scope, propertyId }
   const existing = yield* ctx.db.query.payoutSchedules.findFirst({ where }).pipe(Effect.orDie)
   if (input["_tag"] === "changeSchedule") {
-    if (!existing || !existing.due || existing.service !== service) return yield* missing()
+    if (
+      !existing ||
+      !existing.due ||
+      existing.service !== service ||
+      (vacancy && vacancy.id !== existing.instructionId)
+    )
+      return yield* missing()
     if (existing.lastCutoff && firstDue < existing.lastCutoff)
       return yield* invalid("Choose a date after the last statement.")
     const current = yield* ctx.db.query.payoutCycles
@@ -177,9 +208,11 @@ export const configure = Effect.fn("Payout.configure")(function* (
       !instruction ||
       !instruction.signedAt ||
       instruction.revokedAt ||
-      !active.some((t) => t.instructionId === instruction.id)
+      (vacancy
+        ? vacancy.id !== instruction.id
+        : active.some((t) => t.instructionId !== instruction.id))
     )
-      return yield* invalid("A signed lettings instruction for the active tenancy is required.")
+      return yield* invalid("Check the signed lettings agreement for this property.")
     if (
       service === "let_only" &&
       (!input.depositResolved ||
@@ -196,6 +229,9 @@ export const configure = Effect.fn("Payout.configure")(function* (
     if (
       !sharesValid(rows) ||
       rows.length !== input.owners.length ||
+      (vacancy &&
+        (rows.length !== vacancy.ownerPartyIds.length ||
+          rows.some((r) => !vacancy.ownerPartyIds.includes(r.partyId)))) ||
       active.some((t) => !rows.some((r) => r.partyId === t.landlordPartyId))
     )
       return yield* invalid("Verify owners and shares totalling 100% on the property.")

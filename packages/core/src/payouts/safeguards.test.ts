@@ -5,6 +5,7 @@ import {
   Database,
   eq,
   instructions,
+  tenancies,
   parties,
   payoutBanks,
   payoutItems,
@@ -19,6 +20,7 @@ import { withBooks } from "../accounting/fixtures"
 import {
   configureBilling,
   createCharge,
+  postMaintenanceInvoice,
   recordReceipt,
   reconcileStatement,
   reverseReceipt,
@@ -37,7 +39,7 @@ import { makeId } from "./shared"
 type Books = Parameters<Parameters<typeof withBooks>[0]>[0]
 const phone = "+447700900123"
 const environment = envLayer({ PAYOUT_ENCRYPTION_KEY: "cd".repeat(32) })
-const setup = Effect.fn(function* (b: Books, joint = false) {
+const agreement = Effect.fn(function* (b: Books, joint = false, vacant = false) {
   const { actor, branchId, tenancyId, propertyId, instructionId, owner, organisationId } = b
   const checker = yield* staffActor(b, "checker", "manager")
   const db = yield* Database
@@ -53,6 +55,12 @@ const setup = Effect.fn(function* (b: Books, joint = false) {
     autoBill: true,
   })
   const today = (yield* view()).today
+  if (vacant)
+    yield* db
+      .update(tenancies)
+      .set({ status: "cancelled" })
+      .where(eq(tenancies.id, tenancyId))
+      .pipe(Effect.orDie)
   yield* db
     .update(instructions)
     .set({ signedAt: new Date() })
@@ -135,6 +143,14 @@ const setup = Effect.fn(function* (b: Books, joint = false) {
     .set({ cooldownUntil: new Date(0) })
     .where(eq(payoutBanks.id, bankId))
     .pipe(Effect.orDie)
+  const generate = () => act({ _tag: "generateStatement", propertyId, cutoff: today, final: false })
+  return { checker, db, view, act, other, generate, today }
+})
+const setup = Effect.fn(function* (b: Books, joint = false) {
+  const fixture = yield* agreement(b, joint)
+  const { today } = fixture
+  const { actor, branchId, tenancyId } = b
+  const common = { branchId, tenancyId }
   yield* createCharge(actor, {
     ...common,
     idempotencyKey: "rent",
@@ -162,12 +178,129 @@ const setup = Effect.fn(function* (b: Books, joint = false) {
     idempotencyKey: "recon",
     zeroMovement: false,
   })
-  const generate = () => act({ _tag: "generateStatement", propertyId, cutoff: today, final: false })
-  return { checker, db, view, act, other, receipt, generate, today }
+  return { ...fixture, receipt }
 })
 
 describe.skipIf(!hasDatabase)("payout safeguards", () =>
   layer(ScenarioServices(), { excludeTestServices: true })("payouts", (test) => {
+    test.effect(
+      "funds a vacant property against its signed instruction and matches each cleared bank movement once",
+      () =>
+        withBooks((b) =>
+          Effect.gen(function* () {
+            const { actor, organisationId, branchId, propertyId, owner } = b
+            const { view, act, db, today, generate } = yield* agreement(b, false, true)
+            assert.equal((yield* view()).properties[0]?.propertyId, propertyId)
+            const supplier = makeId()
+            yield* db
+              .insert(parties)
+              .values({
+                id: supplier,
+                organisationId,
+                displayName: "Vacant property supplier",
+                kind: "company",
+                email: supplier + "@example.test",
+                phone,
+              })
+              .pipe(Effect.orDie)
+            yield* postMaintenanceInvoice(actor, {
+              branchId,
+              propertyId,
+              idempotencyKey: "void",
+              blockId: null,
+              tenancyId: null,
+              landlordId: owner,
+              workOrderId: "order",
+              contractorId: supplier,
+              supplierInvoiceNumber: "invoice",
+              documentId: "doc",
+              entryDate: today,
+              netPence: 15000n,
+              vatPence: 3000n,
+              landlordPence: 12000n,
+              tenantPence: 0n,
+              agencyPence: 6000n,
+              blockPence: 0n,
+              costCodeId: null,
+              markupNetPence: 0n,
+              markupVatPence: 0n,
+            })
+            yield* reconcileStatement(actor, {
+              branchId,
+              bank: "client_account",
+              paymentIds: [],
+              statementDate: today,
+              closingPence: 0n,
+              idempotencyKey: "recon",
+              zeroMovement: true,
+            })
+            const cost = (yield* view()).deductions[0]
+            if (!cost) return yield* Effect.die("Missing deduction")
+            yield* act({
+              _tag: "reviewDeduction",
+              propertyId,
+              itemId: cost.itemId,
+              evidence: "Approved to pay",
+              decision: "approved",
+              allowable: true,
+            })
+            yield* generate()
+            const draft = (yield* view()).statements[0]
+            if (!draft) return yield* Effect.die("Missing draft")
+            assert.equal(draft.snapshot.breakdown.available, -12000n)
+            const details = { statementId: draft.id, revision: draft.revision }
+            const receipt = {
+              _tag: "recordClearedTopUp",
+              ...details,
+              amount: 6000n,
+              bankMovementId: "BANK-01",
+              paymentDate: today,
+            } as const
+            assert.include(yield* Effect.flip(act(receipt)), { code: "INVALID_TRANSITION" })
+            yield* act({ _tag: "requestLandlordTopUp", ...details })
+            assert.include(yield* Effect.flip(act({ ...receipt, amount: 12001n })), {
+              code: "INVALID_INPUT",
+            })
+            assert.include(
+              yield* Effect.flip(act({ _tag: "deleteDraftStatement", statementId: draft.id })),
+              { code: "INVALID_TRANSITION" },
+            )
+            const request = { branchId, key: makeId(), command: receipt }
+            const first = yield* payoutAction(actor, request)
+            assert.deepEqual(yield* payoutAction(actor, request), first)
+            const partial = (yield* view()).statements[0]
+            if (!partial) return yield* Effect.die("Missing partial")
+            assert.equal(partial.snapshot.breakdown.available, -6000n)
+            assert.include(yield* Effect.flip(act(receipt)), { code: "VERSION_CONFLICT" })
+            const second = { ...receipt, revision: partial.revision }
+            assert.include(yield* Effect.flip(act(second)), { code: "INVALID_TRANSITION" })
+            yield* act({ ...second, bankMovementId: "BANK-02" })
+            const cleared = (yield* view()).statements[0]
+            if (!cleared) return yield* Effect.die("Missing cleared")
+            assert.equal(cleared.status, "draft")
+            assert.equal(cleared.snapshot.breakdown.available, 0n)
+            assert.equal(cleared.snapshot.breakdown.fee, 0n)
+            assert.lengthOf(cleared.snapshot.sources, 3)
+            assert.isTrue(cleared.snapshot.sources.every((s) => s.tenancyId === null))
+            yield* act({
+              _tag: "finalizeStatement",
+              statementId: cleared.id,
+              revision: cleared.revision,
+            })
+            assert.equal((yield* view()).statements[0]?.status, "settled_zero")
+            yield* reverseReceipt(actor, {
+              branchId,
+              paymentId: first.id,
+              idempotencyKey: "reverse-topup",
+              reason: "Bank reversal",
+            })
+            yield* generate()
+            const correction = (yield* view()).statements.find((s) => s.id !== cleared.id)
+            assert.equal(correction?.snapshot.breakdown.available, -6000n)
+            assert.equal(correction?.hold, "negative_balance")
+          }).pipe(Effect.provide(environment)),
+        ),
+    )
     test.effect("requires two authorised administrators at exactly the single payout limit", () =>
       withBooks((b) =>
         Effect.gen(function* () {
@@ -194,14 +327,14 @@ describe.skipIf(!hasDatabase)("payout safeguards", () =>
             rail: "bacs",
           })
           const submit = { _tag: "submitPaymentRun", runId } as const
-          assert.equal((yield* Effect.flip(act(submit))).code, "APPROVAL_REQUIRED")
+          assert.include(yield* Effect.flip(act(submit)), { code: "APPROVAL_REQUIRED" })
           yield* act({ _tag: "setApprovalLimit", userId: actor.userId, limit: 1000000n }, director)
           yield* act(submit)
           const approve = { _tag: "approveAndExportBacs", runId } as const
           yield* act({ _tag: "setApprovalLimit", userId: checker.userId, limit: 1000000n })
-          assert.equal((yield* Effect.flip(act(approve, checker))).code, "APPROVAL_REQUIRED")
+          assert.include(yield* Effect.flip(act(approve, checker)), { code: "APPROVAL_REQUIRED" })
           yield* act({ _tag: "setApprovalLimit", userId: director.userId, limit: 999999n })
-          assert.equal((yield* Effect.flip(act(approve, director))).code, "APPROVAL_REQUIRED")
+          assert.include(yield* Effect.flip(act(approve, director)), { code: "APPROVAL_REQUIRED" })
           yield* act({ _tag: "setApprovalLimit", userId: director.userId, limit: 1000000n })
           yield* act(approve, director)
         }).pipe(Effect.provide(environment)),
@@ -239,7 +372,7 @@ describe.skipIf(!hasDatabase)("payout safeguards", () =>
           assert.equal(first?.status, "settled_zero")
           assert.equal(first?.snapshot.breakdown.carry, -11999n)
           const sweep = { _tag: "createFeeSweepRun", statementIds: [statementId] } as const
-          assert.equal((yield* Effect.flip(act(sweep))).code, "INSUFFICIENT_CLEARED_FUNDS")
+          assert.include(yield* Effect.flip(act(sweep)), { code: "INSUFFICIENT_CLEARED_FUNDS" })
           yield* recordReceipt(actor, {
             branchId,
             tenancyId,
