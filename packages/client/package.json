@@ -8,6 +8,8 @@
     ".": "./src/index.ts",
     "./query": "./src/query.ts",
     "./realtime": "./src/realtime.ts",
+    "./tenancy": "./src/tenancy.ts",
+    "./rent-increases": "./src/rent-increases.ts",
     "./rpc": "./src/rpc.ts"
   },
   "scripts": {

@@ -23,16 +23,24 @@ import {
   isNull,
   journalEntries,
   maintenanceIssues,
-  sql,
 } from "@proply/db"
-import { getTenancyBalances, postJournal } from "../accounting"
-import { londonDate, londonDayStart } from "../appraisal/domain/dates"
+import {
+  setRentAbatement,
+  applyAbatement,
+  hasComplaintHold,
+  isEnvelopeCompleted,
+  listTenancyInvoices,
+  getTenancyBalances,
+  postJournal,
+} from "../accounting"
+import { addLondonDays, londonDate, londonDayStart } from "../appraisal/domain/dates"
 import { getComplianceReadiness } from "../compliance"
 import { getTenancy, listActiveOccupiers } from "../lettings"
 import { getRepairProgress, intakeMaintenance } from "../maintenance"
 import { now } from "../platform"
 import { checkoutDecantKeys, keySetAvailable, returnDecantKeys } from "../viewing"
-import { fail, inSitu, type Draft } from "./rules"
+import { settleOriginal } from "./surrender"
+import { fail, inSitu, rentCredit, type Draft } from "./rules"
 
 const missing = () => fail("NOT_FOUND", "This record is unavailable in the selected branch.")
 const gate = (message: string) => fail("HABITABILITY_SIGNOFF_INCOMPLETE", message)
@@ -284,6 +292,16 @@ const checkEnvelope = Effect.fn("Decants.envelope")(function* (
       "EVIDENCE_REQUIRED",
       "Select the case’s matching signature envelope with the required status.",
     )
+  if (
+    completed &&
+    !(yield* isEnvelopeCompleted(actor, {
+      branchId: item.branchId,
+      envelopeId: id,
+      linkedEntityId: item.id,
+      category,
+    }).pipe(Effect.mapError(missing)))
+  )
+    return yield* fail("EVIDENCE_REQUIRED", "Wait for the signed copy and audit certificate.")
   const signers = yield* db.query.esignSigners
     .findMany({ where: { envelopeId: id } })
     .pipe(Effect.orDie)
@@ -291,9 +309,14 @@ const checkEnvelope = Effect.fn("Decants.envelope")(function* (
   if (
     item.tenancy.adultEmails.length !== item.tenancy.adultPartyIds.length ||
     expected.some(
-      (email) =>
+      (email, index) =>
         !email ||
-        !signers.some((s) => s.email.toLowerCase() === email && (!completed || s.signedAt)),
+        !signers.some(
+          (s) =>
+            s.email.toLowerCase() === email &&
+            s.role === (index === expected.length - 1 ? "landlord" : "tenant") &&
+            (!completed || s.signedAt),
+        ),
     )
   )
     return yield* fail(
@@ -331,18 +354,96 @@ const complaintGate = Effect.fn("Decants.complaints")(function* (
   actor: StaffActor,
   item: DecantCase,
 ) {
-  const db = yield* Database
-  const hold = yield* db.query.complaints
-    .findFirst({
-      where: {
-        organisationId: actor.organisationId,
-        branchId: item.branchId,
-        linkedEntityId: { in: [item.id, item.tenancyId, item.propertyId] },
-        closedAt: { isNull: true },
+  for (const linkedEntityId of [item.id, item.tenancyId, item.propertyId]) {
+    if (
+      yield* hasComplaintHold(actor, { branchId: item.branchId, linkedEntityId }).pipe(
+        Effect.mapError(missing),
+      )
+    )
+      return yield* fail("LEDGER_BLOCKED", "Resolve the linked complaint first.")
+  }
+})
+const applyCredits = Effect.fn("Decants.credits")(function* (actor: StaffActor, item: Draft) {
+  const period = item.abatement
+  if (!period?.endDate || period.startDate === period.endDate) return
+  const { branchId, tenancyId, propertyId } = item
+  const invoices = yield* listTenancyInvoices(actor, { branchId, tenancyId }).pipe(
+    Effect.mapError((e) => fail("LEDGER_BLOCKED", e.message)),
+  )
+  const bills = invoices
+    .filter((b) => b.kind === "rent_demand" && b.status !== "cancelled")
+    .toSorted((a, b) => a.dueDate.localeCompare(b.dueDate))
+  let coveredUntil = period.startDate
+  for (const bill of bills) {
+    if (!bill.periodStartDate || !bill.periodEndDate || bill.propertyId !== propertyId)
+      return yield* fail("LEDGER_BLOCKED", "Check the property and period on the rent demand.")
+    const next = addLondonDays(bill.periodEndDate, 1)
+    const start = period.startDate > bill.periodStartDate ? period.startDate : bill.periodStartDate
+    const end = period.endDate < next ? period.endDate : next
+    if (start >= end) continue
+    if (start < coveredUntil)
+      return yield* fail(
+        "LEDGER_BLOCKED",
+        "Resolve overlapping rent demands before applying rent credit.",
+      )
+    coveredUntil = end
+    const amountPence = rentCredit(
+      {
+        periodStartDate: bill.periodStartDate,
+        periodEndDate: bill.periodEndDate,
+        totalPence: bill.totalPence,
       },
-    })
-    .pipe(Effect.orDie)
-  if (hold) return yield* fail("LEDGER_BLOCKED", "Resolve the linked complaint first.")
+      start,
+      end,
+      period.percentBps,
+    )
+    if (!amountPence) continue
+    const idempotencyKey = "decant:" + item.id + ":" + bill.id
+    const reason = item.reference + " rent credit " + start + " to " + addLondonDays(end, -1)
+    const { id } = yield* applyAbatement(actor, {
+      branchId,
+      tenancyId,
+      invoiceId: bill.id,
+      amountPence,
+      reason,
+      idempotencyKey,
+    }).pipe(Effect.mapError((e) => fail("LEDGER_BLOCKED", e.message)))
+    const unpaid = amountPence < bill.balancePence ? amountPence : bill.balancePence
+    const lines: DecantPosting["lines"] = [
+      { account: "landlord_payable", debitPence: amountPence, creditPence: 0n },
+      ...(unpaid
+        ? [{ account: "tenant_receivable" as const, debitPence: 0n, creditPence: unpaid }]
+        : []),
+      ...(amountPence > unpaid
+        ? [
+            {
+              account: "suspense" as const,
+              debitPence: 0n,
+              creditPence: amountPence - unpaid,
+              tag: "unallocated_receipt",
+            },
+          ]
+        : []),
+    ]
+    item.creditPence += amountPence
+    item.postings = [
+      ...item.postings,
+      {
+        id,
+        request: {
+          sourceType: "rent_abatement",
+          sourceId: bill.id,
+          description: reason,
+          entryDate: period.endDate,
+          propertyId,
+          branchId,
+          tenancyId,
+          idempotencyKey,
+          lines,
+        },
+      },
+    ]
+  }
 })
 const settleTenancy = Effect.fn("Decants.surrender")(function* (
   actor: StaffActor,
@@ -363,6 +464,20 @@ const settleTenancy = Effect.fn("Decants.surrender")(function* (
       "Clear the original rent, landlord, deposit and suspense balances first.",
     )
   if (action.replacementTenancyId) {
+    const [locked] = yield* db
+      .select({ id: tenancies.id })
+      .from(tenancies)
+      .where(
+        and(
+          eq(tenancies.id, action.replacementTenancyId),
+          eq(tenancies.organisationId, actor.organisationId),
+          inArray(tenancies.branchId, [...actor.branchIds]),
+          isNull(tenancies.archivedAt),
+        ),
+      )
+      .for("update")
+      .pipe(Effect.orDie)
+    if (!locked) return yield* missing()
     const replacement = yield* getTenancy(actor, action.replacementTenancyId).pipe(
       Effect.mapError(missing),
     )
@@ -384,33 +499,33 @@ const settleTenancy = Effect.fn("Decants.surrender")(function* (
         "Verify the new active tenancy, household and deposit protection on the move date.",
       )
   }
-  const changed = yield* db
-    .update(tenancies)
-    .set({
-      status: "terminated",
-      terminatedAt: at,
-      vacateDate: today,
-      endDate: today,
-      nextRentDueDate: null,
-      version: sql`${tenancies.version}+1`,
+  yield* settleOriginal(actor, {
+    branchId: item.branchId,
+    tenancyId: item.tenancyId,
+    decantId: item.id,
+    envelopeId: action.completedDeed,
+    vacateDate: today,
+    depositSettlement: action.depositSettlement,
+  })
+  const closed = yield* db.query.tenancies
+    .findFirst({
+      where: {
+        id: item.tenancyId,
+        organisationId: actor.organisationId,
+        branchId: item.branchId,
+        status: "terminated",
+        vacateDate: today,
+      },
     })
-    .where(
-      and(
-        eq(tenancies.id, item.tenancyId),
-        eq(tenancies.organisationId, actor.organisationId),
-        eq(tenancies.branchId, item.branchId),
-        eq(tenancies.status, "active"),
-      ),
-    )
-    .returning({ id: tenancies.id })
     .pipe(Effect.orDie)
-  if (!changed.length) return yield* fail("VERSION_CONFLICT", "The original tenancy has changed.")
+  if (!closed) return yield* fail("LEDGER_BLOCKED", "The original tenancy remains open.")
 })
 export const executeEffects = Effect.fn("Decants.effects")(function* (
   actor: StaffActor,
   item: Draft,
   action: Action,
   postings: readonly DecantPosting[],
+  previous: DecantCase,
 ) {
   const db = yield* Database
   const { branchId, propertyId } = item
@@ -491,6 +606,15 @@ export const executeEffects = Effect.fn("Decants.effects")(function* (
     action._tag === "closeCase"
   )
     yield* clearKeys(actor, item)
+  if (
+    item.abatement &&
+    (!previous.abatement || previous.abatement.endDate !== item.abatement.endDate)
+  ) {
+    yield* setRentAbatement(actor, item.abatement).pipe(
+      Effect.mapError((e) => fail("LEDGER_BLOCKED", e.message)),
+    )
+    if (item.abatement.endDate) yield* applyCredits(actor, item)
+  }
   for (const request of postings) {
     const { id } = yield* postJournal(actor, request).pipe(
       Effect.mapError((e) => fail("LEDGER_BLOCKED", e.message)),

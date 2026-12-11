@@ -1,3 +1,5 @@
+import { signedDocuments } from "./agreements"
+import { reconcileRent } from "./billing"
 import { Effect, Result, Schema as S } from "effect"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import {
@@ -17,12 +19,13 @@ import {
   tenancyLifecycleEvents,
   tenancyLifecycles,
 } from "@proply/db"
-import { londonDate } from "../appraisal/domain/dates"
+import { availableActions } from "./actions"
+import { londonDate, addLondonDays } from "../appraisal/domain/dates"
 import { publicLinks } from "../appraisal/services/messages"
 import { Audit, Ids, now, Outbox, Transaction } from "../platform"
 import { TENANCY_LIFECYCLE_CONFIG as C } from "./lifecycle-config"
-import { notifyRepairs, readBalances, syncRent } from "./ports"
-import { depositCap, failure } from "./rules"
+import { notifyRepairs, unpaidRent, readBalances, syncRent } from "./ports"
+import { depositCap, claimable, failure } from "./rules"
 import { issuedKeys } from "./move"
 import { nextAction } from "./schedule"
 import { releasePlan } from "./settlement"
@@ -44,11 +47,21 @@ export const loadLifecycle = Effect.fn("Tenancy.get")(function* (actor: StaffAct
     state.settlement?.stage === "released"
       ? yield* Effect.result(readBalances(actor, source))
       : null
+  const today = londonDate(yield* now)
   const release = releasePlan(source, state.settlement)
+  const checked = balances && Result.isSuccess(balances) ? balances.success : null
+  const invoices =
+    manager(actor) &&
+    state.stage === "check_out_completed" &&
+    source.depositHeldBy === "agent" &&
+    source.depositPence > 0n
+      ? yield* unpaidRent(actor, source)
+      : []
   return {
     source,
     state,
     keys: yield* issuedKeys(actor, id),
+    agreements: manager(actor) && !state.checkout ? yield* signedDocuments(source) : [],
     history: history.map((e) => ({
       version: e.version,
       actor: e.actor,
@@ -56,12 +69,22 @@ export const loadLifecycle = Effect.fn("Tenancy.get")(function* (actor: StaffAct
       at: e.createdAt.toISOString(),
       detail: e.topic.replaceAll("_", " ").split(".").at(-1) ?? e.topic,
     })),
-    today: londonDate(yield* now),
+    today,
+    nextTermStart: source.endDate ? addLondonDays(source.endDate, 1) : null,
+    unpaidRent: invoices.map(({ id, invoiceNumber, dueDate, balancePence }) => ({
+      id,
+      invoiceNumber,
+      dueDate,
+      balancePence,
+    })),
+    claims:
+      state.checkout?.defects.map((item) => ({ id: item.id, amountPence: claimable(item) })) ?? [],
+    actions: availableActions(source, state, today, manager(actor), editable(actor), checked),
     depositCapPence: depositCap(source),
     canManage: manager(actor),
     canPost: manager(actor),
     canEdit: editable(actor),
-    balances: balances && Result.isSuccess(balances) ? balances.success : null,
+    balances: checked,
     balanceError: balances && Result.isFailure(balances) ? balances.failure.message : null,
     release: release
       ? {
@@ -106,6 +129,7 @@ export const persist = Effect.fn("Tenancy.persist")(function* (
   const outbox = yield* Outbox
   const { topic } = step
   yield* updateMaster(s, step.state, at)
+  if (actor) yield* reconcileRent(s, step, input.userId ? actor : null)
   if (step.state.rentSyncDue && actor) yield* syncRent(actor, s, step.state)
   const state = actor && step.state.rentSyncDue ? { ...step.state, rentSyncDue: false } : step.state
   const version = s.version + 1

@@ -219,6 +219,7 @@ export const Listed = Schema.Struct({
   serviceLevel: LettingsServiceLevel,
   companyLet: flag,
   hmoLicensed: flag,
+  bedrooms: maybe(Schema.Int),
 })
 export type Listed = typeof Listed.Type
 export const Summary = Schema.Struct({
@@ -251,6 +252,29 @@ export const LettingDetail = Schema.Struct({
   next: maybe(Link),
   tenancy: maybe(TenancySnapshot),
   inspection: maybe(Inspection),
+  envelopes: Schema.Array(
+    Schema.Struct({
+      id: Id,
+      title: Schema.String,
+      category: Schema.String,
+      status: Schema.String,
+      sealed: flag,
+    }),
+  ),
+  keys: Schema.Array(Schema.Struct({ keySetId: Id, tag: Schema.String, status: Schema.String })),
+  charges: Schema.Array(
+    Schema.Struct({
+      id: Id,
+      kind: Schema.String,
+      status: Schema.String,
+      dueDate: Day,
+      totalPence: Amount,
+      balancePence: Amount,
+    }),
+  ),
+  previous: maybe(Link),
+  propertyId: Id,
+  instructionId: Id,
   reminders: Schema.Array(Schema.Struct({ title: Schema.String, dueOn: Day, urgent: flag })),
   history: Schema.Array(
     Schema.Struct({ action: Schema.String, at: Schema.String, actor: maybe(Schema.String) }),

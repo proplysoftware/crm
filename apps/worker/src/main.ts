@@ -4,6 +4,7 @@ import { ACCOUNTING_JOBS, VaultLive } from "@proply/core/accounting"
 import { JOBS, WORKER } from "@proply/core/appraisal"
 import { APPRAISAL_JOBS, type JobDefinition } from "@proply/core/appraisal/services/jobs"
 import { ARREARS_JOBS } from "@proply/core/arrears"
+import { decantJob, handoffJob } from "@proply/core/decants"
 import { IntegrationsLive } from "@proply/core/integrations"
 import { LETTING_JOB } from "@proply/core/lettings"
 import { MAINTENANCE_JOBS } from "@proply/core/maintenance"
@@ -58,6 +59,8 @@ const jobs: ReadonlyArray<JobDefinition<unknown, Layer.Success<typeof WorkerLive
   ...ACCOUNTING_JOBS,
   ...LIFECYCLE_JOBS,
   ...RENT_INCREASE_JOBS,
+  decantJob,
+  handoffJob,
   ...ARREARS_JOBS,
 ]
 

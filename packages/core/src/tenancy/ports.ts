@@ -32,6 +32,8 @@ const unpaid = S.Array(
     tenancyId: S.String,
     propertyId: S.String,
     balancePence: S.BigInt,
+    invoiceNumber: S.String,
+    dueDate: S.String,
   }),
 )
 const issue = S.Struct({ issueId: S.NonEmptyString })

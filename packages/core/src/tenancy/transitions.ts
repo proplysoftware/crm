@@ -1,3 +1,6 @@
+import { occupationCharge } from "./billing"
+import { utilityHandover } from "./move"
+import { checkAgreement } from "./agreements"
 import { Effect } from "effect"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import type { Command, Source, State, Settlement } from "@proply/contracts/tenancy"
@@ -28,6 +31,7 @@ export interface Step {
   state: State
   topic: string
   termEnd?: string | null
+  renewedTerm?: NonNullable<State["renewal"]>
   extra: readonly string[]
 }
 export const change = (
@@ -78,6 +82,7 @@ export const applyRenewal = Effect.fn("Tenancy.renew")(function* (s: Source, sta
   yield* cancelPrompts(s, ["expiry", "renew"])
   return {
     termEnd: state.renewal.endDate,
+    renewedTerm: state.renewal,
     ...change(state, "tenancy.renewed", { stage: "active", renewal: null, expiryAlert: null }),
   }
 })
@@ -108,6 +113,14 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
       if (issued.length !== c.keySets.length || issued.some((k) => !c.keySets.includes(k.keySetId)))
         return yield* evidence("Use the current key register.")
 
+      if (
+        (s.moveIn?.inventory && c.inventory !== s.moveIn.inventory) ||
+        s.moveIn?.readings.some((r) => !c.utilities.includes(r.utility)) ||
+        (s.licenceCapacity && c.licenceLimit && c.licenceLimit > s.licenceCapacity)
+      )
+        return yield* evidence(
+          "Retain the signed move-in inventory, metered supplies and licensed capacity.",
+        )
       if (state.checkout || state.swap || state.renewal || (h && state.notice))
         return yield* invalid("The handover is locked during this change.")
       if (
@@ -152,6 +165,7 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
           "REPLACEMENT_TENANCY_EXISTS",
           "There is another tenancy on this property.",
         )
+      yield* checkAgreement(actor, s, c.signedAgreement, "tenancy_renewal_addendum")
       yield* fee(actor, s, renewal.feePence, true, today)
       const signed = { ...renewal, signed: c.signedAgreement }
       yield* cancelPrompts(s, ["renew", "expiry"])
@@ -205,13 +219,17 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
         return yield* invalid("Review the current renewal or move-out before recording notice.")
       if (s.serviceLevel !== "fully_managed" && c.kind !== "tenant_notice" && !h?.authority)
         return yield* evidence("Written authority is required for this service level.")
+      if (c.kind === "mutual_surrender")
+        yield* checkAgreement(actor, s, c.agreement, "mutual_surrender")
       const invoices = c.kind === "section_8" && arrearsGround(c) ? yield* unpaidRent(actor, s) : []
       const problem = noticeProblem(
         s,
         h,
         c,
         today,
-        invoices.reduce((sum, i) => sum + i.balancePence, 0n),
+        invoices
+          .filter((i) => i.dueDate <= c.servedOn)
+          .reduce((sum, i) => sum + i.balancePence, 0n),
       )
       if (problem) return yield* failure("INVALID_NOTICE", problem)
       yield* cancelPrompts(s, ["renew", "expiry"])
@@ -226,6 +244,7 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
         )
       return change(state, "tenancy.notice_served", {
         notice: c,
+        assignedUserId: actor.userId,
         stage: "notice_served",
         renewal: null,
         rentSyncDue: true,
@@ -295,7 +314,10 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
       if (problem) return yield* evidence(problem)
       yield* reconcileKeys(actor, s, c)
       yield* afterCheckout(actor, s, state, today)
-      const moveOut = state.moveOut ? { ...state.moveOut, ...finalPeriod(s, c.vacatedAt) } : null
+      const occupation = yield* occupationCharge(actor, s, state, c)
+      const moveOut = state.moveOut
+        ? { ...state.moveOut, ...finalPeriod(s, occupation ? state.moveOut.on : c.vacatedAt) }
+        : null
       const maintenanceDue =
         c.keys.some((k) => k.status === "lost") || c.defects.some((item) => item.repair)
       yield* db
@@ -310,6 +332,9 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
         {
           stage: "check_out_completed",
           checkout: c,
+          assignedUserId: actor.userId,
+          ...(occupation ? { occupation } : {}),
+          utilityHandover: yield* utilityHandover(s, c),
           moveOut,
           maintenanceDue,
           rentSyncDue: true,

@@ -180,6 +180,7 @@ export const AccountsView = Schema.Struct({
     Schema.Struct({
       ...TenancySource.fields,
       feeBps: Schema.Int,
+      fixedFeePence: nullable(Amount),
       vatRegistered: Schema.Boolean,
       autoBill: Schema.Boolean,
       address: Schema.String,
@@ -202,6 +203,8 @@ export const AccountsView = Schema.Struct({
       balancePence: Amount,
       status: Name,
       tdpReference: nullable(Name),
+      tdpScheme: nullable(Name),
+      insured: nullable(Schema.Boolean),
       informationServed: Schema.Boolean,
     }),
   ),
@@ -341,4 +344,30 @@ export const MaintenanceAdjustment = Schema.Struct({
   action: Schema.Literals(["disputed", "upheld", "reduced", "waived"]),
   creditPence: Amount,
   reason: Notes,
+})
+
+export const RentAbatement = Schema.Struct({
+  organisationId: Name,
+  branchId: Name,
+  tenancyId: Name,
+  decantId: Name,
+  startDate: Day,
+  endDate: Schema.NullOr(Day),
+  percentBps: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10000 })),
+  permanent: Schema.Boolean,
+})
+export type RentAbatement = typeof RentAbatement.Type
+
+export const MaintenanceReversal = Schema.Struct({
+  ...Request,
+  invoiceId: Name,
+  workOrderId: Name,
+  reason: Notes,
+})
+export const RentGrace = Schema.Struct({
+  organisationId: Name,
+  branchId: Name,
+  tenancyId: Name,
+  dueDate: Day,
+  days: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: limits.maxDelay })),
 })

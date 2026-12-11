@@ -64,6 +64,9 @@ describe("WF05 dates, rent and gates", () => {
   })
   it("preserves a four-week total of 100001p and the original anchor", () => {
     expect(depositCap(tenant)).toBe(125001n)
+    expect(
+      finalPeriod({ ...rent, firstRentDueDate: "2027-12-31" }, "2028-01-04").finalRentPence,
+    ).toBe(17769n)
     expect(finalPeriod(rent, "2026-01-28").finalRentPence).toBe(100001n)
     expect(finalPeriod(rent, "2026-01-29").finalPeriodStart).toBe("2026-01-29")
     expect(finalPeriod(rent, "2026-01-29").finalRentPence).toBe(3562n)

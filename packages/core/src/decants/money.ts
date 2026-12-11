@@ -176,10 +176,21 @@ export function journal(item: Draft, entryDate: string) {
       )
       item.committedSpendPence += expense.amountPence
     },
-    credit(amount: bigint) {
-      add("rent_abatement", "Rent abatement", [
-        line("landlord_payable", amount, 0n, party),
-        line("tenant_receivable", 0n, amount, item.tenancy.adultPartyIds[0]),
+    reimburse(expense: ExpenseRecord) {
+      add("decant_expense", "Tenant reimbursement", [
+        line(
+          "tenant_reimbursement_payable",
+          expense.amountPence,
+          0n,
+          item.tenancy.adultPartyIds[0],
+        ),
+        line(
+          "client_bank",
+          0n,
+          expense.amountPence,
+          undefined,
+          expense.payer === "agency" ? "office_account" : "client_account",
+        ),
       ])
     },
     settle(input: Extract<Action, { _tag: "settleInsurerClaim" }>) {

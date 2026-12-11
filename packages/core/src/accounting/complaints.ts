@@ -16,8 +16,8 @@ import { queueMessages } from "../appraisal/services/messages"
 import { References, Tasks, now } from "../platform"
 import { holidays } from "./bank-holidays"
 import { GOVERNANCE as G } from "./config"
-import { invoice, adjustment, item, setBalance } from "./invoices"
-import { cash, credit, debit, halfUp, nonzero, post } from "./ledger"
+import { creditFee } from "./invoices"
+import { cash, debit, post } from "./ledger"
 import { reportPdf } from "./pdf"
 import {
   access,
@@ -193,53 +193,6 @@ const log = Effect.fn(function* (
   yield* notify(row, "logged", "Acknowledge by " + row.ackDue)
   return row.id
 })
-const waive = Effect.fn(function* (ctx: Context, cmd: Extract<Change, { action: "fee_waiver" }>) {
-  const db = yield* Database
-  const bill = yield* invoice(ctx, cmd.invoiceId)
-  if (bill.kind !== "landlord_invoice" || bill.status === "cancelled")
-    return yield* missing("Fee invoice")
-  const prior = yield* db.query.accountingAdjustments
-    .findMany({ where: { invoiceId: bill.id, kind: "fee_waiver" } })
-    .pipe(Effect.orDie)
-  const waived = prior.reduce((n, r) => n + r.amountPence, 0n)
-  const amount = cmd.amountPence
-  if (amount + waived > bill.totalPence) return yield* fail("Waiver exceeds the remaining fee.")
-  const tax = (n: bigint) => halfUp(bill.vatPence * n, bill.totalPence)
-  const vat = tax(waived + amount) - tax(waived)
-  const paid = bill.balancePence === 0n
-  if (!paid) yield* setBalance(bill, bill.balancePence - amount)
-  const location = { propertyId: bill.propertyId, tenancyId: bill.tenancyId }
-  const entry = yield* post(ctx, {
-    ...location,
-    entryDate: yield* today,
-    sourceId: bill.id,
-    sourceType: "fee_waiver",
-    description: cmd.reason,
-    lines: nonzero([
-      debit("agency_commission", amount - vat),
-      debit("vat_control", vat),
-      credit("landlord_payable", amount),
-      ...(paid ? [cash("office_account", -amount), cash("client_account", amount)] : []),
-    ]),
-  })
-  yield* adjustment(ctx, {
-    ...location,
-    kind: "fee_waiver",
-    sourceId: cmd.complaintId,
-    invoiceId: bill.id,
-    amountPence: amount,
-    journalEntryId: entry,
-  })
-  yield* item(ctx, {
-    ...location,
-    id: entry,
-    invoiceId: bill.id,
-    kind: "fee",
-    amountPence: -amount,
-    vatPence: -vat,
-  })
-  return entry
-})
 const invalid = () => locked("Action unavailable at this stage.", "INVALID_TRANSITION")
 const change = Effect.fn(function* (
   ctx: Context,
@@ -345,7 +298,7 @@ const change = Effect.fn(function* (
       break
     case "fee_waiver":
       if (row.status === "ombudsman_referred") return yield* invalid()
-      entry = yield* waive(ctx, cmd)
+      entry = yield* creditFee(ctx, { ...cmd, sourceId: cmd.complaintId })
       detail = cmd.reason + "\nInvoice " + cmd.invoiceId
       break
     case "apology":

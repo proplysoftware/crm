@@ -1,7 +1,7 @@
 import { Effect, Schema } from "effect"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import { Change, Create } from "@proply/contracts/decants"
-import { Database } from "@proply/db"
+import { and, Database, eq, tenancies } from "@proply/db"
 import { Ids, References, now } from "../platform"
 import { openCase, changeCase } from "./case"
 import { executeEffects, lockTenancy, validateSources } from "./gates"
@@ -69,15 +69,18 @@ export const execute = (actor: StaffActor, input: Change) =>
       if (action._tag === "cancelCase" && action.disengagement && !senior(actor))
         return yield* denied()
       const db = yield* Database
-      const current = yield* db.query.tenancies
-        .findFirst({
-          where: {
-            id: before.tenancyId,
-            propertyId: before.propertyId,
-            branchId: before.branchId,
-            organisationId: actor.organisationId,
-          },
-        })
+      const [current] = yield* db
+        .select()
+        .from(tenancies)
+        .where(
+          and(
+            eq(tenancies.id, before.tenancyId),
+            eq(tenancies.propertyId, before.propertyId),
+            eq(tenancies.branchId, before.branchId),
+            eq(tenancies.organisationId, actor.organisationId),
+          ),
+        )
+        .for("update")
         .pipe(Effect.orDie)
       if (!current) return yield* denied()
       if (
@@ -98,7 +101,7 @@ export const execute = (actor: StaffActor, input: Change) =>
       }
       const at = yield* now
       const { item, topics, postings } = yield* decide(() => changeCase(before, action, at))
-      yield* executeEffects(actor, item, action, postings)
+      yield* executeEffects(actor, item, action, postings, before)
       return yield* persist(before, item, write, topics)
     }),
   )

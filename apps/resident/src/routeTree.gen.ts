@@ -12,10 +12,12 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApproveTokenRouteImport } from './routes/approve.$token'
 import { Route as ConfirmLimitsTokenRouteImport } from './routes/confirm-limits.$token'
+import { Route as DepositTokenRouteImport } from './routes/deposit.$token'
 import { Route as LandlordApprovalsRouteImport } from './routes/landlord.approvals'
 import { Route as PackTokenRouteImport } from './routes/pack.$token'
 import { Route as ProposalTokenRouteImport } from './routes/proposal.$token'
 import { Route as QuoteTokenRouteImport } from './routes/quote.$token'
+import { Route as RentIncreasesTokenRouteImport } from './routes/rent-increases.$token'
 import { Route as ReportTokenRouteImport } from './routes/report.$token'
 import { Route as TrackTokenRouteImport } from './routes/track.$token'
 import { Route as ViewingTokenRouteImport } from './routes/viewing.$token'
@@ -37,6 +39,11 @@ const ConfirmLimitsTokenRoute = ConfirmLimitsTokenRouteImport.update({
   path: '/confirm-limits/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DepositTokenRoute = DepositTokenRouteImport.update({
+  id: '/deposit/$token',
+  path: '/deposit/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LandlordApprovalsRoute = LandlordApprovalsRouteImport.update({
   id: '/landlord/approvals',
   path: '/landlord/approvals',
@@ -55,6 +62,11 @@ const ProposalTokenRoute = ProposalTokenRouteImport.update({
 const QuoteTokenRoute = QuoteTokenRouteImport.update({
   id: '/quote/$token',
   path: '/quote/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RentIncreasesTokenRoute = RentIncreasesTokenRouteImport.update({
+  id: '/rent-increases/$token',
+  path: '/rent-increases/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReportTokenRoute = ReportTokenRouteImport.update({
@@ -87,10 +99,12 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/approve/$token': typeof ApproveTokenRoute
   '/confirm-limits/$token': typeof ConfirmLimitsTokenRoute
+  '/deposit/$token': typeof DepositTokenRoute
   '/landlord/approvals': typeof LandlordApprovalsRoute
   '/pack/$token': typeof PackTokenRoute
   '/proposal/$token': typeof ProposalTokenRoute
   '/quote/$token': typeof QuoteTokenRoute
+  '/rent-increases/$token': typeof RentIncreasesTokenRoute
   '/report/$token': typeof ReportTokenRoute
   '/track/$token': typeof TrackTokenRoute
   '/viewing/$token': typeof ViewingTokenRoute
@@ -101,10 +115,12 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/approve/$token': typeof ApproveTokenRoute
   '/confirm-limits/$token': typeof ConfirmLimitsTokenRoute
+  '/deposit/$token': typeof DepositTokenRoute
   '/landlord/approvals': typeof LandlordApprovalsRoute
   '/pack/$token': typeof PackTokenRoute
   '/proposal/$token': typeof ProposalTokenRoute
   '/quote/$token': typeof QuoteTokenRoute
+  '/rent-increases/$token': typeof RentIncreasesTokenRoute
   '/report/$token': typeof ReportTokenRoute
   '/track/$token': typeof TrackTokenRoute
   '/viewing/$token': typeof ViewingTokenRoute
@@ -116,10 +132,12 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/approve/$token': typeof ApproveTokenRoute
   '/confirm-limits/$token': typeof ConfirmLimitsTokenRoute
+  '/deposit/$token': typeof DepositTokenRoute
   '/landlord/approvals': typeof LandlordApprovalsRoute
   '/pack/$token': typeof PackTokenRoute
   '/proposal/$token': typeof ProposalTokenRoute
   '/quote/$token': typeof QuoteTokenRoute
+  '/rent-increases/$token': typeof RentIncreasesTokenRoute
   '/report/$token': typeof ReportTokenRoute
   '/track/$token': typeof TrackTokenRoute
   '/viewing/$token': typeof ViewingTokenRoute
@@ -132,10 +150,12 @@ export interface FileRouteTypes {
     | '/'
     | '/approve/$token'
     | '/confirm-limits/$token'
+    | '/deposit/$token'
     | '/landlord/approvals'
     | '/pack/$token'
     | '/proposal/$token'
     | '/quote/$token'
+    | '/rent-increases/$token'
     | '/report/$token'
     | '/track/$token'
     | '/viewing/$token'
@@ -146,10 +166,12 @@ export interface FileRouteTypes {
     | '/'
     | '/approve/$token'
     | '/confirm-limits/$token'
+    | '/deposit/$token'
     | '/landlord/approvals'
     | '/pack/$token'
     | '/proposal/$token'
     | '/quote/$token'
+    | '/rent-increases/$token'
     | '/report/$token'
     | '/track/$token'
     | '/viewing/$token'
@@ -160,10 +182,12 @@ export interface FileRouteTypes {
     | '/'
     | '/approve/$token'
     | '/confirm-limits/$token'
+    | '/deposit/$token'
     | '/landlord/approvals'
     | '/pack/$token'
     | '/proposal/$token'
     | '/quote/$token'
+    | '/rent-increases/$token'
     | '/report/$token'
     | '/track/$token'
     | '/viewing/$token'
@@ -175,10 +199,12 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApproveTokenRoute: typeof ApproveTokenRoute
   ConfirmLimitsTokenRoute: typeof ConfirmLimitsTokenRoute
+  DepositTokenRoute: typeof DepositTokenRoute
   LandlordApprovalsRoute: typeof LandlordApprovalsRoute
   PackTokenRoute: typeof PackTokenRoute
   ProposalTokenRoute: typeof ProposalTokenRoute
   QuoteTokenRoute: typeof QuoteTokenRoute
+  RentIncreasesTokenRoute: typeof RentIncreasesTokenRoute
   ReportTokenRoute: typeof ReportTokenRoute
   TrackTokenRoute: typeof TrackTokenRoute
   ViewingTokenRoute: typeof ViewingTokenRoute
@@ -209,6 +235,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConfirmLimitsTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/deposit/$token': {
+      id: '/deposit/$token'
+      path: '/deposit/$token'
+      fullPath: '/deposit/$token'
+      preLoaderRoute: typeof DepositTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/landlord/approvals': {
       id: '/landlord/approvals'
       path: '/landlord/approvals'
@@ -235,6 +268,13 @@ declare module '@tanstack/react-router' {
       path: '/quote/$token'
       fullPath: '/quote/$token'
       preLoaderRoute: typeof QuoteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rent-increases/$token': {
+      id: '/rent-increases/$token'
+      path: '/rent-increases/$token'
+      fullPath: '/rent-increases/$token'
+      preLoaderRoute: typeof RentIncreasesTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/report/$token': {
@@ -279,10 +319,12 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApproveTokenRoute: ApproveTokenRoute,
   ConfirmLimitsTokenRoute: ConfirmLimitsTokenRoute,
+  DepositTokenRoute: DepositTokenRoute,
   LandlordApprovalsRoute: LandlordApprovalsRoute,
   PackTokenRoute: PackTokenRoute,
   ProposalTokenRoute: ProposalTokenRoute,
   QuoteTokenRoute: QuoteTokenRoute,
+  RentIncreasesTokenRoute: RentIncreasesTokenRoute,
   ReportTokenRoute: ReportTokenRoute,
   TrackTokenRoute: TrackTokenRoute,
   ViewingTokenRoute: ViewingTokenRoute,

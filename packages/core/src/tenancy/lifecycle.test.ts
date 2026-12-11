@@ -1,3 +1,8 @@
+import { lettingMoveIns } from "@proply/db"
+import { permanentDecantSurrender } from "./decant"
+import { lifecyclePack } from "./reports"
+import { PDFDocument } from "pdf-lib"
+import { signed, signing } from "./evidence-fixture"
 import { RentReviewSetup, TenancyId } from "@proply/contracts/rent-increases"
 import { RentReviewBillingLive, configureReview, createReview, getReview } from "../rent-increases"
 import { terms } from "../rent-increases/fixtures"
@@ -15,7 +20,13 @@ import {
   tenancies,
   tenancyParties,
 } from "@proply/db"
-import { createCharge, getTenancyBalances, recordReceipt, remitDeposit } from "../accounting"
+import {
+  createCharge,
+  outstandingRent,
+  getTenancyBalances,
+  recordReceipt,
+  remitDeposit,
+} from "../accounting"
 import { withBooks } from "../accounting/fixtures"
 import { addLondonDays as days, londonDate } from "../appraisal/domain/dates"
 import { hasDatabase } from "../appraisal/services/test-fixtures"
@@ -47,7 +58,7 @@ const setup: Action<"setup"> = {
 }
 const notice: Action<"notice"> = {
   _tag: "notice",
-  kind: "mutual_surrender",
+  kind: "tenant_notice",
   servedOn: days(today, -2),
   deemedOn: days(today, -2),
   expiresOn: today,
@@ -101,13 +112,304 @@ const open = Effect.fn("test.open")(function* (
 })
 
 describe.skipIf(!hasDatabase)("WF05 lifecycle", () => {
-  layer(Layer.mergeAll(ScenarioServices(), LifecycleDependencies.live, RentReviewBillingLive), {
-    excludeTestServices: true,
-  })("PostgreSQL", (test) => {
+  layer(
+    Layer.mergeAll(ScenarioServices(), LifecycleDependencies.live, RentReviewBillingLive, signing),
+    {
+      excludeTestServices: true,
+    },
+  )("PostgreSQL", (test) => {
+    test.effect("requires a complete signed surrender with matching tenancy and category", () =>
+      withBooks(({ actor, branchId, tenancyId }) =>
+        Effect.gen(function* () {
+          const { run } = yield* open(actor, tenancyId)
+          const surrender = { ...notice, kind: "mutual_surrender" } as const
+          yield* Effect.flip(run(surrender))
+          const agreement = yield* signed(actor, branchId, tenancyId, "mutual_surrender")
+          yield* run({ ...surrender, agreement })
+          yield* run({ _tag: "withdrawNotice", mutualConsent: "both parties" })
+          yield* Effect.flip(run({ ...surrender, agreement }))
+        }),
+      ),
+    )
+    test.effect(
+      "exports a scoped utility snapshot and attaches verified signed files to the evidence pack",
+      () =>
+        withBooks(({ actor, branchId, tenancyId }) =>
+          Effect.gen(function* () {
+            const { run, view } = yield* open(actor, tenancyId)
+            yield* run(setup)
+            const agreement = yield* signed(actor, branchId, tenancyId, "mutual_surrender")
+            assert.equal((yield* view()).agreements[0]?.id, agreement)
+            yield* run({ ...notice, kind: "mutual_surrender", agreement })
+            yield* sweepTenancy(actor, tenancyId)
+            const receipt = yield* run({
+              ...checkout,
+              meters: [
+                {
+                  _tag: "reading",
+                  utility: "electric",
+                  serial: "Meter-1",
+                  reading: "13.012",
+                  takenOn: today,
+                  photo: "Photo",
+                  supplyId: "MPAN",
+                },
+              ],
+            })
+            const request = { tenancyId, version: receipt.version, kind: "utilities" } as const
+            const report = yield* lifecyclePack(actor, request)
+            assert.include(report.manifest, "13.012")
+            assert.include(report.manifest, "landlord")
+            assert.notInclude(report.manifest, "signed surrender")
+            yield* Effect.flip(lifecyclePack({ ...actor, branchIds: [] }, request))
+            yield* Effect.flip(lifecyclePack({ ...actor, role: "negotiator" }, request))
+            const { version } = yield* run({
+              _tag: "propose",
+              authority: "Landlord letter",
+              lines: [],
+            })
+            yield* Effect.flip(lifecyclePack(actor, request))
+            const packed = yield* lifecyclePack(actor, {
+              tenancyId,
+              version,
+              kind: "deposit_evidence",
+            })
+            assert.include(packed.manifest, agreement + "-signed.pdf")
+            assert.notInclude(packed.manifest, "forwardingAddress")
+            const doc = yield* Effect.promise(() =>
+              PDFDocument.load(Buffer.from(packed.pdf, "base64")),
+            )
+            assert.isAbove(doc.getPageCount(), 0)
+          }),
+        ),
+    )
+    test.effect(
+      "terminates a verified permanent decant once and denies changed, wrong branch and open balance cases",
+      () =>
+        withBooks(({ actor, branchId, tenancyId }) =>
+          Effect.gen(function* () {
+            const { db, view } = yield* open(actor, tenancyId)
+            const decantId = "dec_" + tenancyId
+            const envelopeId = yield* signed(
+              actor,
+              branchId,
+              decantId,
+              "mutual_surrender",
+              tenancyId,
+            )
+            const input = {
+              tenancyId,
+              branchId,
+              decantId,
+              envelopeId,
+              vacateDate: today,
+              depositSettlement: "No deposit",
+            }
+            yield* Effect.flip(permanentDecantSurrender(actor, { ...input, branchId: "wrong" }))
+            yield* Effect.flip(permanentDecantSurrender(actor, { ...input, decantId: "other" }))
+            const deps = yield* LifecycleDependencies
+            yield* Effect.flip(
+              permanentDecantSurrender(actor, input).pipe(
+                Effect.provideService(LifecycleDependencies, {
+                  ...deps,
+                  countPendingRecharges: () => Effect.succeed(1),
+                }),
+              ),
+            )
+            assert.equal((yield* view()).state.stage, "active")
+            const result = yield* permanentDecantSurrender(actor, input)
+            assert.deepEqual(yield* permanentDecantSurrender(actor, input), result)
+            yield* Effect.flip(
+              permanentDecantSurrender(actor, { ...input, depositSettlement: "changed" }),
+            )
+            const t = yield* view()
+            assert.equal(t.state.stage, "terminated")
+            assert.equal(t.source.vacateDate, today)
+            assert.isTrue(t.source.parties.every((p) => p.movedOutDate === today))
+            assert.lengthOf(
+              yield* db.query.outboxEvents.findMany({
+                where: { entityId: tenancyId, topic: "tenancy.terminated" },
+              }),
+              1,
+            )
+          }),
+        ),
+    )
+    test.effect("preserves move-in inventory and utilities and supports a sole tenant estate", () =>
+      withBooks(({ actor, tenancyId, lead }) =>
+        Effect.gen(function* () {
+          const { db, run, view } = yield* open(actor, tenancyId)
+          yield* db.insert(lettingMoveIns).values({
+            tenancyId,
+            inspection: {
+              date: "2026-01-01",
+              inventory: "signed inventory",
+              keySetId: "keys_1",
+              managementKeyId: "keys_2",
+              recipientPartyId: lead,
+              alarmTestProof: "alarms",
+              readings: [{ utility: "gas", reading: "12", photo: "photo" }],
+              landlordReceipt: null,
+              overrideReason: null,
+            },
+          })
+          assert.equal((yield* view()).state.handover?.inventory, "signed inventory")
+          yield* Effect.flip(run(setup))
+          yield* run({ _tag: "recordDeath", evidence: "estate contact" })
+          assert.equal((yield* view()).state.stage, "active")
+          const move = {
+            _tag: "moveOut",
+            on: today,
+            inspection: true,
+            remarketAuthority: null,
+            availableFrom: null,
+            agreement: null,
+          } as const
+          yield* Effect.flip(run(move))
+          yield* run({ ...move, agreement: "Executor authority" })
+          const out = {
+            ...checkout,
+            meters: [{ _tag: "inaccessible", utility: "gas", reason: "supply capped" }],
+          } as const
+          yield* Effect.flip(run(out))
+          yield* run({ ...out, possession: "executor" })
+          assert.isTrue((yield* view()).state.checkout?.possession === "executor")
+        }),
+      ),
+    )
+    test.effect(
+      "keeps Section 8 separate from vacancy and never bills ordinary rent on holdover",
+      () =>
+        withBooks(({ actor, tenancyId, organisationId }) =>
+          Effect.gen(function* () {
+            const { db, run, view } = yield* open(actor, tenancyId)
+            yield* run(setup)
+            const served = {
+              ...notice,
+              kind: "section_8",
+              grounds: ["14"],
+              agreement: null,
+              expiresOn: days(today, -1),
+            } as const
+            yield* run(served)
+            assert.isNull((yield* getTenancy(actor, tenancyId)).vacateDate)
+            assert.isFalse(yield* sweepTenancy(actor, tenancyId))
+            const move = {
+              _tag: "moveOut",
+              on: days(today, -1),
+              inspection: true,
+              remarketAuthority: null,
+              availableFrom: null,
+              agreement: null,
+            } as const
+            yield* Effect.flip(run(move))
+            yield* run({ ...move, agreement: "Court order" })
+            assert.lengthOf(
+              yield* db.query.diaryEvents.findMany({
+                where: { organisationId, kind: "check_out", status: "proposed" },
+              }),
+              1,
+            )
+            assert.isTrue(yield* sweepTenancy(actor, tenancyId))
+            assert.isFalse(yield* sweepTenancy(actor, tenancyId))
+            assert.equal((yield* view()).state.stage, "holdover_possession")
+            assert.isNull((yield* getTenancy(actor, tenancyId)).nextRentDueDate)
+            yield* Effect.flip(run({ _tag: "withdrawNotice", mutualConsent: "invalid" }))
+            yield* Effect.flip(run({ ...checkout, possession: "bailiff" }))
+            yield* run({
+              _tag: "possession",
+              claim: "N5",
+              issuedOn: days(today, -1),
+              hearing: today,
+              order: today,
+              warrant: "warrant",
+              eviction: today,
+            })
+            yield* Effect.flip(run({ ...checkout, possession: "bailiff" }))
+            yield* run({ ...checkout, possession: "bailiff", occupationAuthority: "Court order" })
+            const bills = yield* db.query.lettingInvoices.findMany({
+              where: { organisationId, tenancyId },
+            })
+            assert.lengthOf(bills, 1)
+            assert.equal(bills[0]?.kind, "tenant_invoice")
+            assert.include(bills[0]?.description ?? "", "mesne profits")
+            assert.equal(bills[0]?.totalPence, 3562n)
+          }),
+        ),
+    )
+    test.effect("cancels the inspection when voluntary notice is withdrawn", () =>
+      withBooks(({ actor, tenancyId, organisationId }) =>
+        Effect.gen(function* () {
+          const { db, run } = yield* open(actor, tenancyId)
+          yield* run(notice)
+          yield* sweepTenancy(actor, tenancyId)
+          yield* run({ _tag: "withdrawNotice", mutualConsent: "Signed" })
+          assert.lengthOf(
+            yield* db.query.diaryEvents.findMany({
+              where: { organisationId, kind: "check_out", status: "cancelled" },
+            }),
+            1,
+          )
+        }),
+      ),
+    )
+    for (const existing of [true, false]) {
+      test.effect(
+        "reconciles rent through vacate and withdraws only once, existing bill " + existing,
+        () =>
+          withBooks(({ actor, branchId, tenancyId }) =>
+            Effect.gen(function* () {
+              const { db, run } = yield* open(actor, tenancyId)
+              const on = "2026-08-01"
+              yield* db
+                .update(tenancies)
+                .set({ firstRentDueDate: on, nextRentDueDate: on })
+                .where(eq(tenancies.id, tenancyId))
+              const due = {
+                tenancyId,
+                branchId,
+                kind: "rent_demand" as const,
+                idempotencyKey: "cycle",
+                description: "Rent",
+                amountPence: 100001n,
+                vat: "exempt" as const,
+                inclusive: true,
+                dueDate: on,
+              }
+              if (existing) yield* createCharge(actor, due)
+              yield* run({
+                ...notice,
+                servedOn: "2026-07-01",
+                deemedOn: "2026-07-01",
+                expiresOn: on,
+              })
+              if (!existing) yield* createCharge(actor, due)
+              const total = () =>
+                outstandingRent(actor, { branchId, tenancyId }).pipe(
+                  Effect.map((items) => items.reduce((n, i) => n + i.balancePence, 0n)),
+                )
+              assert.equal(yield* total(), 3562n)
+              yield* Effect.flip(
+                createCharge(actor, { ...due, idempotencyKey: "after", dueDate: days(on, 1) }),
+              )
+              const input = {
+                tenancyId,
+                version: (yield* getTenancy(actor, tenancyId)).version,
+                idempotencyKey: "withdraw-once",
+                command: { _tag: "withdrawNotice" as const, mutualConsent: "both parties signed" },
+              }
+              yield* executeLifecycle(actor, input)
+              yield* executeLifecycle(actor, input)
+              assert.equal(yield* total(), 100001n)
+              assert.equal((yield* getTenancy(actor, tenancyId)).nextRentDueDate, "2026-08-29")
+            }),
+          ),
+      )
+    }
     test.effect(
       "rolls forward the next expiry after a signed renewal and keeps the original term",
       () =>
-        withBooks(({ actor, tenancyId }) =>
+        withBooks(({ actor, tenancyId, branchId }) =>
           Effect.gen(function* () {
             const { run, db } = yield* open(actor, tenancyId)
             yield* db
@@ -122,7 +424,9 @@ describe.skipIf(!hasDatabase)("WF05 lifecycle", () => {
               authority: "landlord approval",
               rentPence: 105001n,
             })
-            yield* run({ _tag: "commitRenewal", signedAgreement: "all parties signed" })
+            yield* Effect.flip(run({ _tag: "commitRenewal", signedAgreement: "forged" }))
+            const agreement = yield* signed(actor, branchId, tenancyId, "tenancy_renewal_addendum")
+            yield* run({ _tag: "commitRenewal", signedAgreement: agreement })
             const t = yield* getTenancy(actor, tenancyId)
             assert.equal(t.originalTermStartDate, "2026-01-01")
             assert.equal(t.rentPence, 105001n)

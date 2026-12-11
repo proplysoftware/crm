@@ -2,9 +2,11 @@ import { Layer } from "effect"
 import { HttpMiddleware } from "effect/http"
 import { RpcSerialization } from "effect/rpc"
 
+import { DecantRoutes } from "./decants"
 import { ServicesLive } from "./layers"
 import { OutboxRelayLive } from "./relay"
 import { AuthRoute, CorsLive, EventsRoute, HealthRoute, VerificationWebhookRoute } from "./routes"
+import { DecantRpcLive } from "./rpc/decants"
 import { AgencyRpcLive } from "./rpc/agency"
 import { MaintenanceLive } from "./rpc/maintenance"
 import { PublicRpcLive } from "./rpc/public"
@@ -25,6 +27,8 @@ export const AppLive = Layer.mergeAll(
   ViewingRoutes,
   MaintenanceLive,
   RentIncreaseRpcLive,
+  DecantRpcLive,
+  DecantRoutes,
   SetupRpcLive,
   TenancyLive,
   PublicRpcLive,

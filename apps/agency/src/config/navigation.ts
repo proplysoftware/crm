@@ -123,6 +123,8 @@ export function buildAgencyNavGroups(
           count: counts.lettings,
         },
         { id: "lettings-applicants", label: "Applicants", icon: UserSearchIcon },
+        { id: "lettings-offers", label: "Offers", icon: HandCoinsIcon },
+        { id: "lettings-applications", label: "Applications", icon: FileCheckIcon },
       ],
     },
     {
@@ -143,7 +145,7 @@ export function buildAgencyNavGroups(
       icon: FileSignatureIcon,
       items: [
         { id: "tenancies", label: "All tenancies", icon: FileSignatureIcon },
-        { id: "tenancies-rent-increases", label: "Rent increases", icon: TrendingUpIcon, count: 4 },
+        { id: "tenancies-rent-increases", label: "Rent increases", icon: TrendingUpIcon },
         { id: "tenancies-decants", label: "Decants", icon: HomeIcon, count: 2 },
       ],
     },

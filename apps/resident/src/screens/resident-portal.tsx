@@ -2,7 +2,6 @@ import { RepairsScreen } from "./repairs"
 import {
   Building2Icon,
   CheckCircle2Icon,
-  Clock3Icon,
   FileCheck2Icon,
   HomeIcon,
   ShieldCheckIcon,
@@ -91,16 +90,10 @@ export function ResidentPortalScreen() {
   const [persona, setPersona] = useState<PortalPersona>("tenant")
   const [activeNavId, setActiveNavId] = useState<ResidentNavId>("tenant-home")
 
-  const [countdownMode, setCountdownMode] = useState<"section13" | "checkin">("section13")
-  const [section13Target] = useState(
-    () => Date.now() + RESIDENT_CONFIG.section13DaysRemaining * 86_400_000 + 14 * 3_600_000,
-  )
   const [checkInTarget] = useState(
     () => Date.now() + RESIDENT_CONFIG.checkInHoursRemaining * 3_600_000 + 22 * 60_000,
   )
-  const activeCountdown = useCountdown(
-    countdownMode === "section13" ? section13Target : checkInTarget,
-  )
+  const activeCountdown = useCountdown(checkInTarget)
 
   const [inventoryComment, setInventoryComment] = useState("")
   const [signedStampKey, setSignedStampKey] = useState<string | null>(null)
@@ -166,20 +159,12 @@ export function ResidentPortalScreen() {
           },
         ]
 
-  const flipUnits =
-    countdownMode === "section13"
-      ? [
-          { label: "Days", value: activeCountdown.days },
-          { label: "Hours", value: activeCountdown.hours },
-          { label: "Min", value: activeCountdown.minutes },
-          { label: "Sec", value: activeCountdown.seconds },
-        ]
-      : [
-          { label: "Days", value: activeCountdown.days },
-          { label: "Hours", value: activeCountdown.hours },
-          { label: "Min", value: activeCountdown.minutes },
-          { label: "Sec", value: activeCountdown.seconds },
-        ]
+  const flipUnits = [
+    { label: "Days", value: activeCountdown.days },
+    { label: "Hours", value: activeCountdown.hours },
+    { label: "Min", value: activeCountdown.minutes },
+    { label: "Sec", value: activeCountdown.seconds },
+  ]
 
   return (
     <AppShell
@@ -243,7 +228,7 @@ export function ResidentPortalScreen() {
               title="Rent Ledger, Deposit & Statutory Notices"
             />
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <Card>
                 <CardHeader className="pb-2">
                   <CardDescription>Current Monthly Rent</CardDescription>
@@ -278,82 +263,20 @@ export function ResidentPortalScreen() {
                   Up to date via Virtual IBAN
                 </CardPanel>
               </Card>
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardDescription>Section 13 Proposed Rent</CardDescription>
-                  <CardTitle className="font-mono text-2xl">
-                    {formatGbp(TENANCY_SUMMARY.section13ProposedRentGbp)}
-                  </CardTitle>
-                </CardHeader>
-                <CardPanel className="pt-0 text-xs text-muted-foreground">
-                  Effective {TENANCY_SUMMARY.section13EffectiveDate} (Form 4A)
-                </CardPanel>
-              </Card>
             </div>
-
             <Card>
               <CardHeader>
-                <CardTitle>
-                  {countdownMode === "section13"
-                    ? "Active Section 13 (Form 4A) Statutory Notice Countdown"
-                    : "7-Day Check-In Inventory Sign-Off Countdown"}
-                </CardTitle>
+                <CardTitle>Check-in inventory</CardTitle>
                 <CardDescription>
-                  {countdownMode === "section13"
-                    ? `Renters' Rights Act 2-month notice served for ${formatGbp(TENANCY_SUMMARY.section13CurrentRentGbp)} to ${formatGbp(TENANCY_SUMMARY.section13ProposedRentGbp)} effective ${TENANCY_SUMMARY.section13EffectiveDate}. You may refer to the First-tier Tribunal before the effective date.`
-                    : "Add condition comments and sign your baseline inventory before the 7-day statutory check-in window closes."}
+                  Add comments and sign your inventory before the deadline.
                 </CardDescription>
-                <CardAction>
-                  <SegmentedControl size="sm">
-                    <SegmentedControlItem
-                      data-checked={countdownMode === "section13" ? "" : undefined}
-                      onClick={() => setCountdownMode("section13")}
-                    >
-                      <Clock3Icon />
-                      Section 13 Form 4A
-                    </SegmentedControlItem>
-                    <SegmentedControlItem
-                      data-checked={countdownMode === "checkin" ? "" : undefined}
-                      onClick={() => setCountdownMode("checkin")}
-                    >
-                      7-Day Check-In
-                    </SegmentedControlItem>
-                  </SegmentedControl>
-                </CardAction>
               </CardHeader>
-              <CardPanel className="flex flex-col items-center justify-between gap-6 py-4 lg:flex-row">
+              <CardPanel>
                 <FlipClock
                   className="text-[32px] sm:text-[40px]"
-                  label={
-                    countdownMode === "section13"
-                      ? "Time remaining on Section 13 Form 4A notice"
-                      : "Time remaining to sign check-in inventory"
-                  }
+                  label="Time remaining to sign check-in inventory"
                   units={flipUnits}
                 />
-                <div className="flex flex-col gap-2 sm:flex-row lg:flex-col">
-                  <Button
-                    onClick={() => setActiveNavId("tenant-documents")}
-                    size="sm"
-                    variant="outline"
-                  >
-                    Open Form 4A & Comparables
-                  </Button>
-                  <Button
-                    onClick={() =>
-                      toastManager.add({
-                        title: "First-tier Tribunal guidance opened",
-                        description:
-                          "Under the Renters' Rights Act, FTT rent determinations cannot exceed the landlord's proposed market rent.",
-                        type: "info",
-                      })
-                    }
-                    size="sm"
-                    variant="ghost"
-                  >
-                    Review Tenant Rights
-                  </Button>
-                </div>
               </CardPanel>
             </Card>
 

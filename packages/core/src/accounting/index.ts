@@ -35,3 +35,5 @@ export {
 export { VaultLive } from "./pdf"
 export { complaintCommand, listComplaints, complaintPack, hasComplaintHold } from "./complaints"
 export { ACCOUNTING_JOBS } from "./jobs"
+export { activateScheduledAbatement, setRentAbatement } from "./abatements"
+export { financialCommand } from "./commands"

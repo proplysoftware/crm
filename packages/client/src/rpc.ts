@@ -8,11 +8,12 @@ import {
   PublicAppraisalRpcs,
   WorkspaceSetupRpcs,
 } from "@proply/contracts/appraisal"
+import { LettingsRpcs } from "@proply/contracts/lettings"
 import { PublicRentIncreaseRpcs, RentIncreaseRpcs } from "@proply/contracts/rent-increases"
 import { TenancyRpcs, tenancyRpcPath } from "@proply/contracts/tenancy"
 import { ViewingRpcs, PublicViewingRpcs } from "@proply/contracts/viewing"
 
-const AgencyGroup = AgencyAppraisalRpcs.merge(ViewingRpcs)
+const AgencyGroup = AgencyAppraisalRpcs.merge(ViewingRpcs, LettingsRpcs)
 const PublicGroup = PublicAppraisalRpcs.merge(PublicViewingRpcs)
 
 export type TenancyClient = RpcClient.FromGroup<typeof TenancyRpcs, RpcClientError>

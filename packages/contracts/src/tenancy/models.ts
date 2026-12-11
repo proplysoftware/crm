@@ -1,3 +1,4 @@
+import { Inspection } from "../lettings"
 import { Schema as S } from "effect"
 import { LettingsServiceLevel } from "../appraisal"
 
@@ -46,13 +47,18 @@ export const Source = S.Struct({
   protected: S.Boolean,
   piServed: S.Boolean,
   isHmo: S.Boolean,
+  moveIn: opt(Inspection),
+  licenceCapacity: opt(Count),
+  breakClauseDate: opt(DateOnly),
   originalTermStartDate: DateOnly,
   startDate: DateOnly,
   endDate: opt(DateOnly),
   firstRentDueDate: DateOnly,
   nextRentDueDate: opt(DateOnly),
+  vacateDate: opt(DateOnly),
   ...RentInterval.fields,
   depositPence: Pence,
+  depositPayerPartyId: opt(Id),
   depositHeldBy: S.Literals(["agent", "landlord"]),
   tdpScheme: opt(S.String),
   tdpReference: opt(S.String),
@@ -153,6 +159,7 @@ export const Defect = S.Struct({
 })
 export type Defect = typeof Defect.Type
 export const Checkout = S.Struct({
+  occupationAuthority: S.optional(opt(Evidence)),
   vacatedAt: DateOnly,
   possession: S.Literals(["surrender", "bailiff", "executor", "public_trustee", "abandonment"]),
   proof: Evidence,
@@ -222,7 +229,37 @@ export const Stage = S.Literals([
   "terminated",
 ])
 export type Stage = typeof Stage.Type
+export const UtilityHandover = S.Struct({
+  address: Evidence,
+  uprn: opt(S.String),
+  vacatedAt: DateOnly,
+  forwardingAddress: Evidence,
+  tenants: S.Array(Evidence),
+  landlord: Evidence,
+  branch: S.String,
+  email: opt(S.String),
+  phone: opt(S.String),
+  liability: S.Literals(["landlord", "incoming_tenant"]),
+  replacementStarts: opt(DateOnly),
+  meters: list(Meter),
+})
+export type UtilityHandover = typeof UtilityHandover.Type
+export const PermanentDecantSurrender = S.Struct({
+  branchId: Id,
+  tenancyId: Id,
+  decantId: Id,
+  envelopeId: Id,
+  vacateDate: DateOnly,
+  depositSettlement: Evidence,
+})
+export type PermanentDecantSurrender = typeof PermanentDecantSurrender.Type
 export const State = S.Struct({
+  assignedUserId: S.optional(Id),
+  occupation: S.optional(
+    S.Struct({ from: DateOnly, through: DateOnly, amountPence: Pence, invoiceId: opt(Id) }),
+  ),
+  permanentDecant: S.optional(PermanentDecantSurrender),
+  utilityHandover: S.optional(UtilityHandover),
   stage: Stage,
   handover: opt(Handover),
   renewal: opt(S.Struct({ ...Renewal.fields, endDate: DateOnly, signed: opt(Evidence) })),
@@ -235,6 +272,7 @@ export const State = S.Struct({
     S.Struct({
       on: DateOnly,
       inspection: S.Boolean,
+      inspectionId: S.optional(opt(Id)),
       remarket: S.Boolean,
       availableFrom: opt(DateOnly),
       finalPeriodStart: DateOnly,
@@ -270,7 +308,13 @@ export const ResidentReview = S.Struct({
   ),
   refundPence: Pence,
 })
-export const LifecycleView = S.Struct({
+export const LifecycleData = S.Struct({
+  agreements: S.Array(S.Struct({ id: Id, category: S.String, title: S.String })),
+  nextTermStart: opt(DateOnly),
+  unpaidRent: S.Array(
+    S.Struct({ id: Id, invoiceNumber: S.String, dueDate: DateOnly, balancePence: Pence }),
+  ),
+  claims: S.Array(S.Struct({ id: Id, amountPence: Pence })),
   source: Source,
   keys: S.Array(S.Struct({ keySetId: Id, tag: S.String })),
   state: State,
@@ -286,4 +330,3 @@ export const LifecycleView = S.Struct({
   balances: opt(Balances),
   balanceError: opt(S.String),
 })
-export type LifecycleView = typeof LifecycleView.Type

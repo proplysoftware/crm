@@ -1,3 +1,4 @@
+import { VaultLive } from "@proply/core/accounting"
 import { Effect, Layer, Schema as S } from "effect"
 import { HttpRouter, HttpServerResponse } from "effect/http"
 import { RpcServer } from "effect/rpc"
@@ -17,10 +18,12 @@ import {
   depositReview,
   executeLifecycle,
   loadLifecycle,
+  lifecyclePack,
 } from "@proply/core/tenancy"
 import { withActor } from "./shared"
 
 const handlers = TenancyRpcs.toLayer({
+  TenancyPack: (input) => withActor((actor) => lifecyclePack(actor, input)),
   TenancyLifecycle: ({ tenancyId }) => withActor((actor) => loadLifecycle(actor, tenancyId)),
   TenancyAction: (input) => withActor((actor) => executeLifecycle(actor, input)),
   DepositReview: ({ token }) => depositReview(token),
@@ -30,7 +33,7 @@ const rpc = RpcServer.layerHttp({
   group: TenancyRpcs,
   path: tenancyRpcPath,
   protocol: "http",
-}).pipe(Layer.provide(handlers), Layer.provide(StaffSessionLive))
+}).pipe(Layer.provide(handlers), Layer.provide(StaffSessionLive), Layer.provide(VaultLive))
 const actions = [
   ["renew", "renew"],
   ["renew/commit", "commitRenewal"],
