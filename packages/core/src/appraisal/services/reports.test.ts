@@ -1,5 +1,5 @@
 import { assert, describe, layer } from "@effect/vitest"
-import { Effect } from "effect"
+import { Effect, Result } from "effect"
 
 import {
   Forbidden,
@@ -13,6 +13,7 @@ import { Database } from "@proply/db"
 
 import { followUpDueDates } from "../domain"
 import { queueList } from "./queues"
+import { lockValuationRow } from "./read-models"
 import {
   publicReportGet,
   publicReportRespond,
@@ -24,7 +25,7 @@ import {
   reportRevoke,
   reportSaveDraft,
 } from "./reports"
-import { hasDatabase, type TestOrganisation } from "./test-fixtures"
+import { contendWithLock, hasDatabase, type TestOrganisation } from "./test-fixtures"
 import {
   addComparables,
   pricedValuation,
@@ -63,6 +64,25 @@ const tasksFor = (valuationId: string) =>
   Effect.gen(function* () {
     const db = yield* Database
     return yield* db.query.tasks.findMany({ where: { valuationId } }).pipe(Effect.orDie)
+  })
+
+const reportRow = (reportVersionId: string) =>
+  Effect.gen(function* () {
+    const db = yield* Database
+    const row = yield* db.query.valuationReportVersions
+      .findFirst({ where: { id: reportVersionId } })
+      .pipe(Effect.orDie)
+    if (row === undefined) return yield* Effect.die(`Report ${reportVersionId} is missing`)
+    return row
+  })
+
+const lockLikeReportWriter = (organisation: TestOrganisation, valuationId: string, id: string) =>
+  Effect.gen(function* () {
+    const db = yield* Database
+    yield* lockValuationRow(organisation.organisationId, valuationId).pipe(Effect.orDie)
+    yield* db.$client`SELECT id FROM valuation_report_versions WHERE id = ${id} FOR UPDATE`.pipe(
+      Effect.orDie,
+    )
   })
 
 describe.skipIf(!hasDatabase)(
@@ -288,6 +308,72 @@ describe.skipIf(!hasDatabase)(
               publicReportRespond({ token, leg: "lettings", response: "declined", message: null }),
             )
             assert.strictEqual(wrongLeg?.code, "INVALID_TRANSITION")
+          }),
+        ),
+      )
+
+      it.effect("does not publish content that a concurrent draft save unapproved", () =>
+        withScenarioOrganisation((organisation) =>
+          Effect.gen(function* () {
+            const admin = organisation.actor
+            yield* setBranch(organisation, { proposalApproval: "always", allowSelfApproval: true })
+            const { priced, draft } = yield* draftFor(organisation)
+            yield* reportRequestApproval(admin, draft.id)
+            const approved = yield* reportApprove(admin, draft.id)
+            assert.strictEqual(approved.status, "approved")
+
+            const { held, contended } = yield* contendWithLock({
+              hold: lockLikeReportWriter(organisation, priced.valuationId, draft.id),
+              whileHeld: reportSaveDraft(admin, {
+                valuationId: ValuationId.make(priced.valuationId),
+                mode: "sales",
+                marketingPlanCopy: "Unreviewed copy that nobody approved.",
+              }),
+              contender: Effect.result(
+                reportPublish(admin, { reportVersionId: draft.id, channels: ["copy_link"] }),
+              ),
+            })
+            assert.strictEqual(held.id, draft.id)
+            assert.strictEqual(held.status, "draft")
+            assert.isTrue(Result.isFailure(contended))
+            if (Result.isFailure(contended)) {
+              assert.instanceOf(contended.failure, PreconditionFailed)
+              assert.strictEqual(
+                contended.failure instanceof PreconditionFailed ? contended.failure.code : null,
+                "REPORT_APPROVAL_REQUIRED",
+              )
+            }
+            const stored = yield* reportRow(draft.id)
+            assert.strictEqual(stored.status, "draft")
+            assert.isNull(stored.token)
+            assert.isNull(stored.approvedAt)
+          }),
+        ),
+      )
+
+      it.effect("saves a new version instead of reopening a version published meanwhile", () =>
+        withScenarioOrganisation((organisation) =>
+          Effect.gen(function* () {
+            const admin = organisation.actor
+            yield* setBranch(organisation, { proposalApproval: "off" })
+            const { priced, draft } = yield* draftFor(organisation)
+
+            const { held, contended } = yield* contendWithLock({
+              hold: lockLikeReportWriter(organisation, priced.valuationId, draft.id),
+              whileHeld: reportPublish(admin, { reportVersionId: draft.id, channels: [] }),
+              contender: reportSaveDraft(admin, {
+                valuationId: ValuationId.make(priced.valuationId),
+                mode: "sales",
+                marketingPlanCopy: "A later edit.",
+              }),
+            })
+            assert.strictEqual(held.status, "published")
+            assert.notStrictEqual(contended.id, draft.id)
+            assert.strictEqual(contended.versionNumber, 2)
+            assert.strictEqual(contended.status, "draft")
+            const live = yield* reportRow(draft.id)
+            assert.strictEqual(live.status, "published")
+            assert.strictEqual(live.token, held.token)
           }),
         ),
       )
