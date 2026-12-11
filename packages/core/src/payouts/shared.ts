@@ -17,7 +17,7 @@ import { Audit, Outbox, Tasks, requireBranchAccess, requireRole, now } from "../
 import { londonDate } from "../appraisal/domain/dates"
 import { PAYOUTS as C } from "./config"
 import { failure, missing } from "./domain"
-import { PayoutLedger } from "./ledger"
+import { ledger } from "./ledger"
 
 export type ScheduleRow = typeof payoutSchedules.$inferSelect
 export type Statement = typeof payoutStatements.$inferSelect
@@ -45,7 +45,6 @@ export const contextFor = Effect.fn("Payout.context")(function* (
   yield* requireBranchAccess(actor, branchId)
   const db = yield* Database
   const at = yield* now
-  const ledger = yield* PayoutLedger
   const scope = { organisationId: actor.organisationId, branchId }
   return { actor, db, ledger, at, today: londonDate(at), scope }
 })
@@ -112,6 +111,8 @@ export const signal = Effect.fn("Payout.signal")(function* (
     detail: JSON.stringify(encoded),
     restricted: true,
   })
+  const q = ctx.db.$client
+  yield* q`select pg_notify('proply_events',${topic})`.pipe(Effect.orDie)
   yield* outbox.enqueue(
     { ...ctx.scope, entity: "ledger", entityId: payload.id, topic },
     { schema: LedgerEvent, value: payload },
@@ -126,7 +127,7 @@ export const task = Effect.fn("Payout.task")(function* (
   const tasks = yield* Tasks
   yield* tasks.create({
     ...ctx.scope,
-    kind: "approval_request",
+    kind: "accounts_review",
     title,
     detail,
     dueAt: ctx.at,
