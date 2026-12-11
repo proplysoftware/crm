@@ -1,0 +1,130 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "c5e64f4a-ddc1-45eb-951c-a05ad0a1ae19",
+  "prevIds": [
+    "d05d3937-281d-49a9-9b06-51e89af077ac",
+    "ba8977f6-c638-4071-80fe-232a626cb62e"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "key_checkouts",
+        "tenancy_id"
+      ],
+      "writes": [
+        "s|col|public.key_checkouts.tenancy_id",
+        "n|col|public.key_checkouts.tenancy_id",
+        "e|col|public.key_checkouts.tenancy_id"
+      ],
+      "reads": [
+        "n|tbl|public.key_checkouts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "key_checkouts",
+        "key_checkouts_tenancy_id_index"
+      ],
+      "writes": [
+        "s|idx|public.key_checkouts_tenancy_id_index",
+        "n|idx|public.key_checkouts_tenancy_id_index",
+        "e|idx|public.key_checkouts_tenancy_id_index",
+        "n|rel|public.key_checkouts_tenancy_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.key_checkouts",
+        "n|sch|public",
+        "n|col|public.key_checkouts.tenancy_id"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "key_checkouts"
+      ],
+      "writes": [
+        "s|ck|public.key_checkouts.custody_source"
+      ],
+      "reads": [
+        "n|tbl|public.key_checkouts",
+        "n|sch|public",
+        "n|col|public.key_checkouts.viewing_id",
+        "n|col|public.key_checkouts.work_order_id",
+        "n|col|public.key_checkouts.decant_id",
+        "n|col|public.key_checkouts.tenancy_id",
+        "n|col|public.key_checkouts.diary_event_id",
+        "n|col|public.key_checkouts.holder_user_id",
+        "n|col|public.key_checkouts.contractor_id",
+        "n|col|public.key_checkouts.holder_party_id",
+        "e|col|public.key_checkouts.viewing_id",
+        "e|col|public.key_checkouts.work_order_id",
+        "e|col|public.key_checkouts.decant_id",
+        "e|col|public.key_checkouts.diary_event_id",
+        "e|col|public.key_checkouts.holder_user_id",
+        "e|col|public.key_checkouts.contractor_id",
+        "e|col|public.key_checkouts.holder_party_id"
+      ],
+      "sqlHash": "f016bd623c7f5b64"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_checkouts",
+        "name": "tenancy_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "key_checkouts",
+        "name": "key_checkouts_tenancy_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "tenancy_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"key_checkouts\",\"custody_source\"]",
+      "set": {
+        "value": "num_nonnulls(\"viewing_id\",\"work_order_id\",\"decant_id\",\"tenancy_id\") = 1 and (\"viewing_id\" is null) = (\"diary_event_id\" is null) and (\"viewing_id\" is null) = (\"holder_user_id\" is null) and (\"work_order_id\" is null) = (\"contractor_id\" is null) and (coalesce(\"decant_id\",\"tenancy_id\") is null) = (\"holder_party_id\" is null)"
+      }
+    }
+  ]
+}

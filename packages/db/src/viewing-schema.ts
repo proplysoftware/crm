@@ -265,6 +265,7 @@ export const keyCheckouts = pgTable(
     workOrderId: text("work_order_id"),
     contractorId: text("contractor_id"),
     decantId: text("decant_id"),
+    tenancyId: text("tenancy_id"),
     holderPartyId: text("holder_party_id"),
     expectedReturnAt: ts("expected_return_at").notNull(),
     checkedOutAt: ts("checked_out_at").notNull(),
@@ -275,11 +276,12 @@ export const keyCheckouts = pgTable(
   (t) => [
     check(
       "custody_source",
-      sql`num_nonnulls(${t.viewingId},${t.workOrderId},${t.decantId}) = 1 and (${t.viewingId} is null) = (${t.diaryEventId} is null) and (${t.viewingId} is null) = (${t.holderUserId} is null) and (${t.workOrderId} is null) = (${t.contractorId} is null) and (${t.decantId} is null) = (${t.holderPartyId} is null)`,
+      sql`num_nonnulls(${t.viewingId},${t.workOrderId},${t.decantId},${t.tenancyId}) = 1 and (${t.viewingId} is null) = (${t.diaryEventId} is null) and (${t.viewingId} is null) = (${t.holderUserId} is null) and (${t.workOrderId} is null) = (${t.contractorId} is null) and (coalesce(${t.decantId},${t.tenancyId}) is null) = (${t.holderPartyId} is null)`,
     ),
     uniqueIndex()
       .on(t.keySetId)
       .where(sql`${t.closedAt} is null`),
     index().on(t.diaryEventId),
+    index().on(t.tenancyId),
   ],
 )
