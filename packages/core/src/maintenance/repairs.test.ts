@@ -620,6 +620,20 @@ describe.skipIf(!hasDatabase)("repair journeys", () => {
               },
             ] as const)
               yield* Effect.flip(intakeMaintenance(actor, { ...request, ...invalid }))
+            const spare = keySetId + "_spare"
+            yield* db
+              .insert(keySets)
+              .values({
+                id: spare,
+                tag: "Spare",
+                organisationId: actor.organisationId,
+                branchId: scope.branchId,
+                propertyId: scope.propertyId,
+              })
+            yield* db
+              .update(diaryEvents)
+              .set({ keySetId: spare })
+              .where(eq(diaryEvents.id, source.diaryEventId))
             const [first, second] = yield* Effect.all([submit(), submit()], {
               concurrency: "unbounded",
             })
@@ -641,15 +655,13 @@ describe.skipIf(!hasDatabase)("repair journeys", () => {
             assert.equal((yield* view(issue.id)).orders[0]?.allocation.kind, "agency")
             assert.deepEqual(yield* submit(), first)
             const maintenanceSet = keySetId + "_maintenance"
-            yield* db
-              .insert(keySets)
-              .values({
-                id: maintenanceSet,
-                tag: "Maintenance",
-                organisationId: actor.organisationId,
-                branchId: scope.branchId,
-                propertyId: scope.propertyId,
-              })
+            yield* db.insert(keySets).values({
+              id: maintenanceSet,
+              tag: "Maintenance",
+              organisationId: actor.organisationId,
+              branchId: scope.branchId,
+              propertyId: scope.propertyId,
+            })
             const maintenanceScope = { ...scope, keySetId: maintenanceSet }
             const custody = {
               workOrderId: (yield* view(id)).orders[0]?.id ?? "",

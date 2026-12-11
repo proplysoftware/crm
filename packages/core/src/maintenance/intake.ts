@@ -215,7 +215,7 @@ const verifyViewingLoss = Effect.fn("Repair.viewingLoss")(function* (
     .pipe(Effect.orDie)
   if (!visit) return yield* missing()
   const diary = yield* db.query.diaryEvents
-    .findFirst({ where: { ...scope, id: visit.diaryEventId, kind: "viewing", keySetId } })
+    .findFirst({ where: { ...scope, id: visit.diaryEventId, kind: "viewing" } })
     .pipe(Effect.orDie)
   if (!diary) return yield* missing()
   const checkout = yield* db.query.keyCheckouts
@@ -240,6 +240,7 @@ export const intakeMaintenance = (actor: StaffActor, input: MaintenanceIntake) =
       const p = yield* staffPrincipal(actor, c.branchId)
       if (!deskUser(p)) return yield* forbidden()
       const db = yield* Database
+      if (c.source === "viewing") yield* verifyViewingLoss(actor, c)
       const key = { organisationId: p.organisationId, source: c.source, sourceId: c.sourceId }
       yield* lock(digest(key))
       const requestHash = digest(c)
@@ -250,7 +251,6 @@ export const intakeMaintenance = (actor: StaffActor, input: MaintenanceIntake) =
           return yield* fail("Source already used for a different request.", "CONFLICT")
         return { issueId: prior.id, workOrderId: prior.originalOrderId }
       }
-      if (c.source === "viewing") yield* verifyViewingLoss(actor, c)
       if (c.source === "compliance") {
         const id = /^compliance:([^:]+):(planned|remedial)$/.exec(c.sourceId)?.[1]
         if (!id) return yield* fail("Invalid compliance request.", "INVALID")
