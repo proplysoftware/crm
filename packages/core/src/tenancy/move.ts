@@ -1,0 +1,182 @@
+import { Effect } from "effect"
+import type { StaffActor } from "@proply/contracts/appraisal"
+import type { Action, Source, State } from "@proply/contracts/tenancy"
+import { and, Database, eq, listings } from "@proply/db"
+import { evaluateGatesFor, writeListingState } from "../appraisal/services/instruction-state"
+import { TENANCY_LIFECYCLE_CONFIG as C } from "./lifecycle-config"
+import { evidence, failure, finalPeriod, invalid, restrictedRelet } from "./rules"
+import { cancelPrompts, prompt, replacement } from "./store"
+
+const changeListing = Effect.fn("Tenancy.listing")(function* (
+  s: Source,
+  user: string | null,
+  mode: "market" | "withdraw" | "vacant" | "pause",
+  today: string,
+) {
+  const db = yield* Database
+  if (!s.listingId || !s.instructionId)
+    return yield* invalid("A lettings instruction and listing are required.")
+  const [l] = yield* db
+    .select()
+    .from(listings)
+    .where(
+      and(
+        eq(listings.id, s.listingId),
+        eq(listings.propertyId, s.propertyId),
+        eq(listings.organisationId, s.organisationId),
+        eq(listings.instructionId, s.instructionId),
+        eq(listings.kind, "letting"),
+      ),
+    )
+    .for("update")
+    .pipe(Effect.orDie)
+  if (!l) return yield* evidence("Check the linked letting listing.")
+  if (l.status === "let_agreed") {
+    if (mode === "withdraw" || mode === "market")
+      return yield* failure(
+        "REPLACEMENT_TENANCY_EXISTS",
+        "Resolve the agreed replacement before continuing.",
+      )
+    return
+  }
+  if (mode === "market") {
+    const instruction = yield* db.query.instructions
+      .findFirst({
+        where: {
+          id: s.instructionId,
+          organisationId: s.organisationId,
+          branchId: s.branchId,
+          propertyId: s.propertyId,
+          status: "active",
+        },
+      })
+      .pipe(Effect.orDie)
+    if (
+      !instruction ||
+      l.status !== "let" ||
+      !(yield* evaluateGatesFor(instruction, l, "public")).passed
+    )
+      return yield* invalid("The active letting instruction must pass publication checks.")
+  } else if (l.status !== "available" && l.status !== "suspended") return
+  const status =
+    mode === "withdraw"
+      ? "let"
+      : mode === "pause"
+        ? "suspended"
+        : mode === "vacant"
+          ? l.status
+          : "available"
+  yield* writeListingState(
+    l,
+    {
+      status,
+      onMarket: status === "available",
+      marketFrom: mode === "market" ? today : l.marketFrom,
+      marketTo: mode === "withdraw" ? today : null,
+    },
+    user,
+    s.branchId,
+  ).pipe(Effect.mapError(() => invalid("The listing changed.")))
+})
+
+export const scheduleMove = Effect.fn("Tenancy.move")(function* (
+  s: Source,
+  state: State,
+  c: Action<"moveOut">,
+  actor: StaffActor | null,
+  today: string,
+) {
+  const n = state.notice
+  if (!n || state.stage !== "notice_served") return yield* invalid("Record notice first.")
+  if (
+    c.on < s.originalTermStartDate ||
+    ((n.kind === "section_8" || c.on !== n.expiresOn) && !c.agreement)
+  )
+    return yield* evidence(
+      "Provide an agreed move-out date or court order. A possession notice alone does not end the tenancy.",
+    )
+  if (s.serviceLevel === "fully_managed" && !c.inspection)
+    return yield* evidence("Book the managed check-out inspection.")
+  if (s.serviceLevel !== "fully_managed" && c.inspection && !state.handover?.authority)
+    return yield* evidence("Attach inspection authority first.")
+  const remarket = !!c.remarketAuthority
+  if (remarket) {
+    if (
+      !c.availableFrom ||
+      c.availableFrom <= c.on ||
+      restrictedRelet(n) ||
+      state.deceased ||
+      s.roomId
+    )
+      return yield* invalid("Re-letting is restricted or the availability date is too early.")
+    yield* changeListing(s, actor?.userId ?? null, "market", today)
+    yield* prompt(
+      s,
+      "viewings",
+      "Confirm access and give " + C.viewingHours + " hours’ notice before viewings",
+      today,
+    )
+  }
+  yield* cancelPrompts(s, ["legal", "move"])
+  yield* prompt(
+    s,
+    "checkout",
+    c.inspection ? "Complete check-out inspection" : "Obtain landlord check-out report",
+    c.on,
+  )
+  return {
+    on: c.on,
+    inspection: c.inspection,
+    remarket,
+    availableFrom: remarket ? c.availableFrom : null,
+    ...finalPeriod(s, c.on),
+  }
+})
+
+export const withdraw = Effect.fn("Tenancy.withdraw")(function* (
+  s: Source,
+  state: State,
+  actor: StaffActor,
+  today: string,
+) {
+  if (state.stage !== "notice_served" && state.stage !== "ending")
+    return yield* invalid("Withdrawal is unavailable after possession or check-out.")
+  if ((yield* replacement(s, true)).length)
+    return yield* failure(
+      "REPLACEMENT_TENANCY_EXISTS",
+      "Resolve the incoming tenancy before withdrawal.",
+    )
+  if (state.moveOut?.remarket) yield* changeListing(s, actor.userId, "withdraw", today)
+  if (state.moveOut)
+    yield* prompt(s, "billing", "Check the final rent demand for a reversal or top-up", today, true)
+  yield* cancelPrompts(s, ["move", "legal", "viewings", "checkout"])
+})
+export const holdover = Effect.fn("Tenancy.holdover")(function* (
+  s: Source,
+  state: State,
+  today: string,
+) {
+  if (!state.moveOut || state.stage !== "ending" || state.moveOut.on >= today || state.checkout)
+    return yield* invalid("The agreed date must have passed without vacant possession.")
+  if (state.moveOut.remarket) yield* changeListing(s, null, "pause", today)
+  yield* cancelPrompts(s, ["viewings", "checkout"])
+  yield* prompt(
+    s,
+    "legal",
+    "Verify occupation and possession proceedings. Standard rent demands paused",
+    today,
+    true,
+  )
+  for (const r of yield* replacement(s, true))
+    yield* prompt(s, "holdover-" + r.id, "Block incoming handover for " + r.id, today, true)
+})
+export const afterCheckout = Effect.fn("Tenancy.afterCheckout")(function* (
+  actor: StaffActor,
+  s: Source,
+  state: State,
+  today: string,
+) {
+  if (state.moveOut?.remarket) yield* changeListing(s, actor.userId, "vacant", today)
+  yield* cancelPrompts(s, ["legal", "checkout", "viewings"])
+  yield* prompt(s, "utility", "Send utility and council tax handover", today, true)
+})

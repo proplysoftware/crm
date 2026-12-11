@@ -1,0 +1,800 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "2aac81af-a3dd-4b95-a030-6d3c1ea49093",
+  "prevIds": [
+    "70e414da-deea-48e5-859f-cc927893117a"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "deposit_review_links"
+      ],
+      "writes": [
+        "s|tbl|public.deposit_review_links",
+        "n|tbl|public.deposit_review_links",
+        "e|tbl|public.deposit_review_links",
+        "n|rel|public.deposit_review_links",
+        "n|type|public.deposit_review_links",
+        "n|rel|public.deposit_review_links_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "tenancy_lifecycle_events"
+      ],
+      "writes": [
+        "s|tbl|public.tenancy_lifecycle_events",
+        "n|tbl|public.tenancy_lifecycle_events",
+        "e|tbl|public.tenancy_lifecycle_events",
+        "n|rel|public.tenancy_lifecycle_events",
+        "n|type|public.tenancy_lifecycle_events",
+        "n|rel|public.tenancy_lifecycle_events_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "tenancy_lifecycles"
+      ],
+      "writes": [
+        "s|tbl|public.tenancy_lifecycles",
+        "n|tbl|public.tenancy_lifecycles",
+        "e|tbl|public.tenancy_lifecycles",
+        "n|rel|public.tenancy_lifecycles",
+        "n|type|public.tenancy_lifecycles",
+        "n|rel|public.tenancy_lifecycles_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "deposit_review_links",
+        "deposit_review_links_organisation_id_tenancy_id_index"
+      ],
+      "writes": [
+        "s|idx|public.deposit_review_links_organisation_id_tenancy_id_index",
+        "n|idx|public.deposit_review_links_organisation_id_tenancy_id_index",
+        "e|idx|public.deposit_review_links_organisation_id_tenancy_id_index",
+        "n|rel|public.deposit_review_links_organisation_id_tenancy_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.deposit_review_links",
+        "n|sch|public",
+        "n|col|public.deposit_review_links.organisation_id",
+        "n|col|public.deposit_review_links.tenancy_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "tenancy_lifecycle_events",
+        "wf05_once"
+      ],
+      "writes": [
+        "s|idx|public.wf05_once",
+        "n|idx|public.wf05_once",
+        "e|idx|public.wf05_once",
+        "n|rel|public.wf05_once"
+      ],
+      "reads": [
+        "n|tbl|public.tenancy_lifecycle_events",
+        "n|sch|public",
+        "n|col|public.tenancy_lifecycle_events.organisation_id",
+        "n|col|public.tenancy_lifecycle_events.tenancy_id",
+        "n|col|public.tenancy_lifecycle_events.idempotency_key"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "tenancy_lifecycles",
+        "tenancy_lifecycles_next_action_on_tenancy_id_index"
+      ],
+      "writes": [
+        "s|idx|public.tenancy_lifecycles_next_action_on_tenancy_id_index",
+        "n|idx|public.tenancy_lifecycles_next_action_on_tenancy_id_index",
+        "e|idx|public.tenancy_lifecycles_next_action_on_tenancy_id_index",
+        "n|rel|public.tenancy_lifecycles_next_action_on_tenancy_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.tenancy_lifecycles",
+        "n|sch|public",
+        "n|col|public.tenancy_lifecycles.next_action_on",
+        "n|col|public.tenancy_lifecycles.tenancy_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "deposit_review_links"
+      ],
+      "writes": [
+        "s|fk|public.deposit_review_links.deposit_review_links_tenancy_id_tenancies_id_fkey",
+        "n|fk|public.deposit_review_links.deposit_review_links_tenancy_id_tenancies_id_fkey",
+        "e|fk|public.deposit_review_links.deposit_review_links_tenancy_id_tenancies_id_fkey",
+        "n|con|public.deposit_review_links.deposit_review_links_tenancy_id_tenancies_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.deposit_review_links",
+        "n|sch|public",
+        "n|tbl|public.tenancies",
+        "n|sch|public",
+        "n|col|public.deposit_review_links.tenancy_id",
+        "n|col|public.tenancies.id",
+        "e|uniqueness|public.tenancies.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tenancy_lifecycle_events"
+      ],
+      "writes": [
+        "s|fk|public.tenancy_lifecycle_events.tenancy_lifecycle_events_tenancy_id_tenancies_id_fkey",
+        "n|fk|public.tenancy_lifecycle_events.tenancy_lifecycle_events_tenancy_id_tenancies_id_fkey",
+        "e|fk|public.tenancy_lifecycle_events.tenancy_lifecycle_events_tenancy_id_tenancies_id_fkey",
+        "n|con|public.tenancy_lifecycle_events.tenancy_lifecycle_events_tenancy_id_tenancies_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tenancy_lifecycle_events",
+        "n|sch|public",
+        "n|tbl|public.tenancies",
+        "n|sch|public",
+        "n|col|public.tenancy_lifecycle_events.tenancy_id",
+        "n|col|public.tenancies.id",
+        "e|uniqueness|public.tenancies.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tenancy_lifecycles"
+      ],
+      "writes": [
+        "s|fk|public.tenancy_lifecycles.tenancy_lifecycles_tenancy_id_tenancies_id_fkey",
+        "n|fk|public.tenancy_lifecycles.tenancy_lifecycles_tenancy_id_tenancies_id_fkey",
+        "e|fk|public.tenancy_lifecycles.tenancy_lifecycles_tenancy_id_tenancies_id_fkey",
+        "n|con|public.tenancy_lifecycles.tenancy_lifecycles_tenancy_id_tenancies_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tenancy_lifecycles",
+        "n|sch|public",
+        "n|tbl|public.tenancies",
+        "n|sch|public",
+        "n|col|public.tenancy_lifecycles.tenancy_id",
+        "n|col|public.tenancies.id",
+        "e|uniqueness|public.tenancies.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "deposit_review_links",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "tenancy_lifecycle_events",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "tenancy_lifecycles",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deposit_review_links",
+        "name": "tenancy_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deposit_review_links",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deposit_review_links",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deposit_review_links",
+        "name": "token_hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deposit_review_links",
+        "name": "party_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deposit_review_links",
+        "name": "expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deposit_review_links",
+        "name": "consumed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_lifecycle_events",
+        "name": "tenancy_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_lifecycle_events",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_lifecycle_events",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_lifecycle_events",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_lifecycle_events",
+        "name": "actor",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_lifecycle_events",
+        "name": "idempotency_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_lifecycle_events",
+        "name": "fingerprint",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_lifecycle_events",
+        "name": "topic",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_lifecycle_events",
+        "name": "command",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_lifecycle_events",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_lifecycles",
+        "name": "tenancy_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_lifecycles",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_lifecycles",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_lifecycles",
+        "name": "state",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_lifecycles",
+        "name": "next_action_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_lifecycles",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deposit_review_links",
+        "name": "deposit_review_links_organisation_id_tenancy_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "tenancy_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_lifecycle_events",
+        "name": "wf05_once",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "tenancy_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "idempotency_key",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_lifecycles",
+        "name": "tenancy_lifecycles_next_action_on_tenancy_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "next_action_on",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "tenancy_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deposit_review_links",
+        "name": "deposit_review_links_tenancy_id_tenancies_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tenancy_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tenancies",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_lifecycle_events",
+        "name": "tenancy_lifecycle_events_tenancy_id_tenancies_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tenancy_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tenancies",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_lifecycles",
+        "name": "tenancy_lifecycles_tenancy_id_tenancies_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tenancy_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tenancies",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_lifecycle_events",
+        "name": "tenancy_lifecycle_events_pkey",
+        "columns": [
+          "organisation_id",
+          "tenancy_id",
+          "version"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tenancy_lifecycles",
+        "name": "tenancy_lifecycles_pkey",
+        "columns": [
+          "organisation_id",
+          "tenancy_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deposit_review_links",
+        "name": "deposit_review_links_pkey",
+        "columns": [
+          "token_hash"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

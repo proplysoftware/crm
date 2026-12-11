@@ -12,7 +12,8 @@
     "./appraisal/services/*": "./src/appraisal/services/*.ts",
     "./platform": "./src/platform/index.ts",
     "./integrations": "./src/integrations/index.ts",
-    "./units": "./src/units.ts"
+    "./units": "./src/units.ts",
+    "./tenancy": "./src/tenancy/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
