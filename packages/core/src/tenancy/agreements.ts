@@ -1,7 +1,7 @@
 import { Effect } from "effect"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import type { Source } from "@proply/contracts/tenancy"
-import { Database } from "@proply/db"
+import { and, eq, documents, esignEnvelopes, inArray, isNotNull, Database } from "@proply/db"
 import { isEnvelopeCompleted } from "../accounting"
 import { evidence } from "./rules"
 
@@ -59,4 +59,30 @@ export const checkAgreement = Effect.fn("Tenancy.agreement")(function* (
       Effect.orDie,
     )
   if (used.length) return yield* invalid()
+})
+
+export const signedDocuments = Effect.fn("Tenancy.documents")(function* (s: Source) {
+  const db = yield* Database
+  return yield* db
+    .select({ id: esignEnvelopes.id, title: documents.title, category: documents.category })
+    .from(esignEnvelopes)
+    .innerJoin(documents, eq(documents.id, esignEnvelopes.documentId))
+    .where(
+      and(
+        eq(documents.organisationId, s.organisationId),
+        eq(documents.branchId, s.branchId),
+        eq(documents.linkedEntityId, s.tenancyId),
+        eq(esignEnvelopes.organisationId, s.organisationId),
+        eq(esignEnvelopes.branchId, s.branchId),
+        eq(esignEnvelopes.status, "completed"),
+        isNotNull(esignEnvelopes.signedKey),
+        isNotNull(esignEnvelopes.auditKey),
+        inArray(documents.category, [
+          "tenancy_agreement_ast",
+          "tenancy_renewal_addendum",
+          "mutual_surrender",
+        ]),
+      ),
+    )
+    .pipe(Effect.orDie)
 })

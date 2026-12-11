@@ -1,3 +1,5 @@
+import { lifecyclePack } from "./reports"
+import { PDFDocument } from "pdf-lib"
 import { signed, signing } from "./evidence-fixture"
 import { RentReviewSetup, TenancyId } from "@proply/contracts/rent-increases"
 import { RentReviewBillingLive, configureReview, createReview, getReview } from "../rent-increases"
@@ -126,6 +128,58 @@ describe.skipIf(!hasDatabase)("WF05 lifecycle", () => {
           yield* Effect.flip(run({ ...surrender, agreement }))
         }),
       ),
+    )
+    test.effect(
+      "exports a scoped utility snapshot and attaches verified signed files to the evidence pack",
+      () =>
+        withBooks(({ actor, branchId, tenancyId }) =>
+          Effect.gen(function* () {
+            const { run, view } = yield* open(actor, tenancyId)
+            yield* run(setup)
+            const agreement = yield* signed(actor, branchId, tenancyId, "mutual_surrender")
+            assert.equal((yield* view()).agreements[0]?.id, agreement)
+            yield* run({ ...notice, kind: "mutual_surrender", agreement })
+            yield* sweepTenancy(actor, tenancyId)
+            const receipt = yield* run({
+              ...checkout,
+              meters: [
+                {
+                  _tag: "reading",
+                  utility: "electric",
+                  serial: "Meter-1",
+                  reading: "13.012",
+                  takenOn: today,
+                  photo: "Photo",
+                  supplyId: "MPAN",
+                },
+              ],
+            })
+            const request = { tenancyId, version: receipt.version, kind: "utilities" } as const
+            const report = yield* lifecyclePack(actor, request)
+            assert.include(report.manifest, "13.012")
+            assert.include(report.manifest, "landlord")
+            assert.notInclude(report.manifest, "signed surrender")
+            yield* Effect.flip(lifecyclePack({ ...actor, branchIds: [] }, request))
+            yield* Effect.flip(lifecyclePack({ ...actor, role: "negotiator" }, request))
+            const { version } = yield* run({
+              _tag: "propose",
+              authority: "Landlord letter",
+              lines: [],
+            })
+            yield* Effect.flip(lifecyclePack(actor, request))
+            const packed = yield* lifecyclePack(actor, {
+              tenancyId,
+              version,
+              kind: "deposit_evidence",
+            })
+            assert.include(packed.manifest, agreement + "-signed.pdf")
+            assert.notInclude(packed.manifest, "forwardingAddress")
+            const doc = yield* Effect.promise(() =>
+              PDFDocument.load(Buffer.from(packed.pdf, "base64")),
+            )
+            assert.isAbove(doc.getPageCount(), 0)
+          }),
+        ),
     )
     for (const existing of [true, false]) {
       test.effect(

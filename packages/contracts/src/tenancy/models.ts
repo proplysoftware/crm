@@ -54,6 +54,7 @@ export const Source = S.Struct({
   vacateDate: opt(DateOnly),
   ...RentInterval.fields,
   depositPence: Pence,
+  depositPayerPartyId: opt(Id),
   depositHeldBy: S.Literals(["agent", "landlord"]),
   tdpScheme: opt(S.String),
   tdpReference: opt(S.String),
@@ -223,7 +224,23 @@ export const Stage = S.Literals([
   "terminated",
 ])
 export type Stage = typeof Stage.Type
+export const UtilityHandover = S.Struct({
+  address: Evidence,
+  uprn: opt(S.String),
+  vacatedAt: DateOnly,
+  forwardingAddress: Evidence,
+  tenants: S.Array(Evidence),
+  landlord: Evidence,
+  branch: S.String,
+  email: opt(S.String),
+  phone: opt(S.String),
+  liability: S.Literals(["landlord", "incoming_tenant"]),
+  replacementStarts: opt(DateOnly),
+  meters: list(Meter),
+})
+export type UtilityHandover = typeof UtilityHandover.Type
 export const State = S.Struct({
+  utilityHandover: S.optional(UtilityHandover),
   stage: Stage,
   handover: opt(Handover),
   renewal: opt(S.Struct({ ...Renewal.fields, endDate: DateOnly, signed: opt(Evidence) })),
@@ -272,6 +289,7 @@ export const ResidentReview = S.Struct({
   refundPence: Pence,
 })
 export const LifecycleData = S.Struct({
+  agreements: S.Array(S.Struct({ id: Id, category: S.String, title: S.String })),
   nextTermStart: opt(DateOnly),
   unpaidRent: S.Array(
     S.Struct({ id: Id, invoiceNumber: S.String, dueDate: DateOnly, balancePence: Pence }),

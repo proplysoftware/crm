@@ -100,7 +100,15 @@ export class LifecycleError extends S.TaggedError<LifecycleError>()("LifecycleEr
   message: S.String,
 }) {}
 const error = S.Union([Forbidden, LifecycleError])
+export const PackKind = S.Literals(["utilities", "deposit_evidence", "prescribed_information"])
+export type PackKind = typeof PackKind.Type
+export const Pack = S.Struct({ pdf: S.NonEmptyString, manifest: S.NonEmptyString })
 export const LifecycleRpcs = RpcGroup.make(
+  Rpc.make("TenancyPack", {
+    payload: { tenancyId: Id, version: S.Int, kind: PackKind },
+    success: Pack,
+    error,
+  }),
   Rpc.make("TenancyLifecycle", { payload: { tenancyId: Id }, success: LifecycleView, error }),
   Rpc.make("TenancyAction", { payload: Request.fields, success: Receipt, error }),
 ).middleware(StaffSession)

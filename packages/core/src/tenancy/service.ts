@@ -1,3 +1,4 @@
+import { signedDocuments } from "./agreements"
 import { reconcileRent } from "./billing"
 import { Effect, Result, Schema as S } from "effect"
 import type { StaffActor } from "@proply/contracts/appraisal"
@@ -60,6 +61,7 @@ export const loadLifecycle = Effect.fn("Tenancy.get")(function* (actor: StaffAct
     source,
     state,
     keys: yield* issuedKeys(actor, id),
+    agreements: manager(actor) && !state.checkout ? yield* signedDocuments(source) : [],
     history: history.map((e) => ({
       version: e.version,
       actor: e.actor,

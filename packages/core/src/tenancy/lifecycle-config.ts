@@ -23,5 +23,6 @@ export const TENANCY_LIFECYCLE_CONFIG = {
   sweepIntervalMs: HOUR_MS,
   batchSize: 100,
   historyLimit: 100,
+  maxAttachmentBytes: 24 * 1024 * 1024,
   workerId: "wf05_scheduler",
 } as const

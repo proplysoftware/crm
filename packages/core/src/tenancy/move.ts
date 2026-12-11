@@ -1,6 +1,7 @@
 import { Effect } from "effect"
 import type { StaffActor } from "@proply/contracts/appraisal"
-import type { Action, Source, State } from "@proply/contracts/tenancy"
+import type { Action, Source, State, UtilityHandover } from "@proply/contracts/tenancy"
+import { addLondonDays } from "../appraisal/domain/dates"
 import { and, Database, eq, listings } from "@proply/db"
 import { evaluateGatesFor, writeListingState } from "../appraisal/services/instruction-state"
 import { listTenancyKeys, returnTenancyKeys } from "../viewing"
@@ -203,4 +204,34 @@ export const reconcileKeys = Effect.fn("Tenancy.reconcileKeys")(function* (
       reason: c.proof,
     }).pipe(Effect.mapError(() => invalid("Check the key holder and custody record.")))
   }
+})
+
+export const utilityHandover = Effect.fn("Tenancy.utilityHandover")(function* (
+  s: Source,
+  c: Action<"checkout">,
+) {
+  const db = yield* Database
+  const branch = yield* db.query.branches
+    .findFirst({ where: { organisationId: s.organisationId, id: s.branchId } })
+    .pipe(Effect.orDie)
+  if (!branch) return yield* invalid("Verify the billing branch.")
+  const incoming = (yield* replacement(s, true))
+    .filter((t) => t.start >= c.vacatedAt && t.start <= addLondonDays(c.vacatedAt, 1))
+    .sort((a, b) => a.start.localeCompare(b.start))[0]
+  return {
+    address: s.address,
+    uprn: s.uprn,
+    vacatedAt: c.vacatedAt,
+    forwardingAddress: c.forwardingAddress,
+    tenants: s.parties
+      .filter((p) => !p.movedOutDate && (p.role === "tenant" || p.role === "lead_tenant"))
+      .map((p) => p.name),
+    landlord: s.landlordName,
+    branch: branch.name,
+    email: branch.email,
+    phone: branch.phone,
+    liability: incoming ? "incoming_tenant" : "landlord",
+    replacementStarts: incoming?.start ?? null,
+    meters: c.meters,
+  } satisfies UtilityHandover
 })

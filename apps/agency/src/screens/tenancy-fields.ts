@@ -80,6 +80,10 @@ export function sections(
 ): Section[] {
   const { source: s, state, today } = v
   const { handover: h, notice: n, settlement: d, checkout: out, possession: p, renewal } = state
+  const agreements = (category: string) =>
+    v.agreements
+      .filter((a) => a.category === category)
+      .map((a) => ({ value: a.id, label: a.title + " (" + a.id + ")" }))
   switch (tag) {
     case "setup":
       return [
@@ -129,7 +133,7 @@ export function sections(
       return [
         section(
           "Signed addendum",
-          [text("signedAgreement", "Completed envelope ID")],
+          [choose("signedAgreement", "Signed addendum", agreements("tenancy_renewal_addendum"))],
           renewal
             ? displayDate(renewal.startDate) +
                 " to " +
@@ -216,7 +220,7 @@ export function sections(
             date("expiresOn", "Expiry or surrender date"),
             text("evidence", "Service evidence"),
             kind === "mutual_surrender"
-              ? text("agreement", "Completed surrender envelope ID")
+              ? choose("agreement", "Signed surrender", agreements("mutual_surrender"))
               : opt("agreement", "Written agreement to earlier date"),
           ],
           "Record service only after reviewing the signed paperwork.",

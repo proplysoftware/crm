@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { ArrowLeftIcon, RefreshCwIcon, PlusIcon } from "lucide-react"
 import { displayDate, sterling, words } from "@proply/client/tenancy"
-import type { Command, LifecycleView } from "@proply/contracts/tenancy"
+import type { PackKind, Command, LifecycleView } from "@proply/contracts/tenancy"
 import { PageHeader } from "@proply/ui/components/page-header"
 import { Badge } from "@proply/ui/components/badge"
 import { Button } from "@proply/ui/components/button"
@@ -182,6 +182,32 @@ export function TenancyLifecycleScreen({ tenancyId }: { tenancyId: string }) {
     queryKey: ["tenancy", tenancyId, "lifecycle"],
     queryFn: () => rpc.tenancy((c) => c.TenancyLifecycle({ tenancyId })),
     retry: false,
+  })
+  const download = useMutation({
+    gcTime: 0,
+    retry: false,
+    mutationFn: async ({
+      kind,
+      version,
+      json,
+    }: {
+      kind: PackKind
+      version: number
+      json: boolean
+    }) => {
+      const report = await rpc.tenancy((c) => c.TenancyPack({ tenancyId, kind, version }))
+      const content = json
+        ? new Blob([report.manifest], { type: "application/json" })
+        : new Blob([Uint8Array.from(atob(report.pdf), (char) => char.charCodeAt(0))], {
+            type: "application/pdf",
+          })
+      const url = URL.createObjectURL(content)
+      const anchor = document.createElement("a")
+      anchor.href = url
+      anchor.download = tenancyId + "-" + kind + (json ? ".json" : ".pdf")
+      anchor.click()
+      requestAnimationFrame(() => URL.revokeObjectURL(url))
+    },
   })
   const save = useMutation({
     mutationFn: ({ command, version, key }: { command: Command; version: number; key: string }) =>
@@ -382,6 +408,65 @@ export function TenancyLifecycleScreen({ tenancyId }: { tenancyId: string }) {
               </p>
             )}
           </section>
+          {v.canManage && (state.checkout || state.piDue) && (
+            <section className="flex flex-col gap-3 rounded-xl border bg-card p-4">
+              <h2 className="font-semibold">Documents</h2>
+              {state.utilityHandover && (
+                <>
+                  <Button
+                    variant="outline"
+                    disabled={download.isPending}
+                    onClick={() =>
+                      download.mutate({ kind: "utilities", version: s.version, json: false })
+                    }
+                  >
+                    Utility handover PDF
+                  </Button>
+                  <Button
+                    variant="outline"
+                    disabled={download.isPending}
+                    onClick={() =>
+                      download.mutate({ kind: "utilities", version: s.version, json: true })
+                    }
+                  >
+                    Utility readings JSON
+                  </Button>
+                </>
+              )}
+              {state.piDue && (
+                <Button
+                  variant="outline"
+                  disabled={download.isPending}
+                  onClick={() =>
+                    download.mutate({
+                      kind: "prescribed_information",
+                      version: s.version,
+                      json: false,
+                    })
+                  }
+                >
+                  Prescribed information roster
+                </Button>
+              )}
+              {state.settlement && (
+                <Button
+                  variant="outline"
+                  disabled={download.isPending}
+                  onClick={() =>
+                    download.mutate({ kind: "deposit_evidence", version: s.version, json: false })
+                  }
+                >
+                  Deposit evidence PDF
+                </Button>
+              )}
+              {download.isError && (
+                <Alert variant="error">
+                  <AlertTitle>Download failed</AlertTitle>
+                  <AlertDescription>{errorText(download.error)}</AlertDescription>
+                </Alert>
+              )}
+            </section>
+          )}
           <section className="flex flex-col gap-3">
             <h2 className="font-semibold">Activity</h2>
             {v.history.length ? (

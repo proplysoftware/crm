@@ -1,3 +1,4 @@
+import { utilityHandover } from "./move"
 import { checkAgreement } from "./agreements"
 import { Effect } from "effect"
 import type { StaffActor } from "@proply/contracts/appraisal"
@@ -318,6 +319,7 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
         {
           stage: "check_out_completed",
           checkout: c,
+          utilityHandover: yield* utilityHandover(s, c),
           moveOut,
           maintenanceDue,
           rentSyncDue: true,
