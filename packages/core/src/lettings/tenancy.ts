@@ -52,13 +52,6 @@ export interface OccupancyScope {
   readonly propertyId: string
   readonly visitDate?: string
 }
-const occupancyReaders: readonly string[] = [
-  "admin",
-  "manager",
-  "negotiator",
-  "valuer",
-  "property_manager",
-]
 export const listActiveOccupiers = Effect.fn("Lettings.listActiveOccupiers")(function* (
   actor: StaffActor,
   scope: OccupancyScope,
@@ -67,8 +60,7 @@ export const listActiveOccupiers = Effect.fn("Lettings.listActiveOccupiers")(fun
   if (scope.organisationId !== actor.organisationId)
     return yield* new NotFound({ entity: "property", id: scope.propertyId })
   const db = yield* Database
-  if (!occupancyReaders.includes(actor.role))
-    return yield* new Forbidden({ reason: "Occupancy access required." })
+  yield* requireRole(actor, ["admin", "manager", "negotiator", "valuer", "property_manager"])
   const property = yield* db.query.properties
     .findFirst({ where: { id: scope.propertyId, organisationId: actor.organisationId } })
     .pipe(Effect.orDie)

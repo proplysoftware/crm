@@ -129,6 +129,11 @@ describe.skipIf(!hasDatabase)("tenancy master", () => {
               yield* listActiveOccupiers(org.actor, { ...visit, visitDate: "2030-04-12" }),
               [],
             )
+            const manager = { ...org.actor, role: "property_manager" as const }
+            assert.deepEqual(yield* listActiveOccupiers(manager, visit), [
+              { tenancyId: id, partyIds: [lead] },
+            ])
+            assert.instanceOf(yield* Effect.flip(getTenancy(manager, id)), Forbidden)
             const sale = BranchId.make("br_booking")
             assert.instanceOf(
               yield* Effect.flip(
