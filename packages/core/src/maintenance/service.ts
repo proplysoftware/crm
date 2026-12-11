@@ -65,6 +65,7 @@ import { orderFor, work } from "./work"
 import { billing } from "./billing"
 import { landlordNotice } from "./notices"
 import { inviteParticipants } from "./links"
+import { linkedRequests, reviewRequest } from "./requests"
 import { activeRenewals, reviewRenewal } from "./renewals"
 import { notifyChanges } from "./notifications"
 
@@ -206,6 +207,7 @@ export const getDesk = Effect.fn("Repair.desk")(function* (
     targets,
     suppliers,
     renewals: yield* activeRenewals(p, at),
+    requests: yield* linkedRequests(actor, p),
     issue,
     issues,
     status: issue ? issueStatus(issue) : null,
@@ -247,6 +249,8 @@ const merge = Effect.fn("Repair.merge")(function* (
         x.orders.some((o) => o.invoice || o.reversed?.length) ||
         !!x.landlordNotices?.length ||
         x.source === "viewing" ||
+        x.source === "agency_remedial_work" ||
+        !!x.signedAuthorities?.length ||
         x.source === "compliance" ||
         x.source === "decant" ||
         hasKeys(x) ||
@@ -576,6 +580,8 @@ const execute = Effect.fn("Repair.execute")(function* (
     yield* audit(p, c.grantId, "maintenance.link_revoked")
     return receipt(c.grantId)
   }
+  if (c["_tag"] === "agencyRemedy" || c["_tag"] === "signedAuthority")
+    return yield* reviewRequest(actor, p, c, at)
   if (c["_tag"] === "reviewRenewal") return yield* reviewRenewal(p, c, at)
   return yield* setup(actor, p, c)
 })

@@ -91,6 +91,9 @@ export const instruct = Effect.fn("Repair.instruct")(function* (
   const spend = quote?.amounts
     ? budget(quote.amounts)
     : directCommitment(limit, c.allocation, t.markupBps)
+  const signedQuote =
+    quote &&
+    i.signedAuthorities?.some((record) => record.quoteId === quote.id && record.wal >= spend)
   if (c.emergencyReason) {
     if (!manager(p) || i.priority !== "emergency" || !t.emergencyAuthority)
       return yield* forbidden()
@@ -98,7 +101,7 @@ export const instruct = Effect.fn("Repair.instruct")(function* (
   } else if (
     !warranty &&
     p.role !== "landlord" &&
-    (committed(i) + spend > wal(i) || committed(i) + spend > p.limit)
+    ((!signedQuote && committed(i) + spend > wal(i)) || committed(i) + spend > p.limit)
   )
     return yield* fail(
       "Cumulative spend exceeds the authorised limit. Obtain approval for a quote.",

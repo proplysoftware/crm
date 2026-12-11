@@ -1,5 +1,7 @@
 import { makeMaintenanceClient } from "@proply/client/maintenance"
 import type { LinkRequest, RenewalRequest } from "@proply/contracts/maintenance"
+import { savePdf } from "@proply/ui/lib/pdf"
+import { accounts } from "../screens/accounting-desk"
 import { apiOrigin } from "./rpc"
 
 export const repairs = makeMaintenanceClient(apiOrigin)
@@ -25,8 +27,21 @@ export function useMaintenance(
   }
   const requestRenewal = async (input: RenewalRequest) =>
     new URL((await renewal(input)).path, contractor).href
+  const signedFile = async (envelopeId: string) => {
+    const file = await accounts((c) =>
+      c.EnvelopeFile({ branchId: query.data?.branchId ?? "", envelopeId, kind: "signed" }),
+    )
+    savePdf(file)
+  }
   const office = query.data
-    ? { desk: query.data, command, link: share, renewal: requestRenewal, renewalDocument }
+    ? {
+        desk: query.data,
+        command,
+        link: share,
+        renewal: requestRenewal,
+        renewalDocument,
+        signedFile,
+      }
     : null
   return { query, office, document }
 }
