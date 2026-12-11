@@ -180,6 +180,7 @@ describe("Didit webhooks", () => {
         provider: "didit",
         providerReference: diditWebhookBody.session_id,
         verificationId: "ver_123",
+        attempt: null,
         final: true,
       })
     }),
@@ -243,6 +244,7 @@ describe("Didit webhooks", () => {
       })
       const session = yield* didit.createSession({
         verificationId: "ver_123",
+        attempt: 1,
         use: "owner_aml",
         fullName: "Alex Sample",
         email: null,
@@ -324,6 +326,27 @@ describe("TrustID", () => {
     }),
   )
 
+  it.effect("reads the attempt from an attempt-scoped client reference", () =>
+    Effect.gen(function* () {
+      const body = JSON.stringify(trustIdResultCallback("ver_456~2"))
+      const signal = yield* verifyTrustIdCallback("tid-key", {
+        headers: Headers.fromInput({ Authorization: callbackToken("tid-key", "ver_456~2") }),
+        body,
+        receivedAt: new Date(),
+      })
+      assert.strictEqual(signal.verificationId, "ver_456")
+      assert.strictEqual(signal.attempt, 2)
+      const replayed = yield* Effect.flip(
+        verifyTrustIdCallback("tid-key", {
+          headers: Headers.fromInput({ Authorization: callbackToken("tid-key", "ver_456~1") }),
+          body,
+          receivedAt: new Date(),
+        }),
+      )
+      assert.strictEqual(replayed.reason, "invalid_signature")
+    }),
+  )
+
   it.effect("verifies callbacks with the per-link authorization token", () =>
     Effect.gen(function* () {
       const body = JSON.stringify(trustIdResultCallback("ver_456"))
@@ -336,6 +359,7 @@ describe("TrustID", () => {
         provider: "trustid",
         providerReference: "54eaaf9a-40a0-4e46-a156-d28299f3b6f3",
         verificationId: "ver_456",
+        attempt: null,
         final: true,
       })
       const forged = yield* Effect.flip(
@@ -381,6 +405,7 @@ describe("TrustID", () => {
       })
       const session = yield* trustId.createSession({
         verificationId: "ver_456",
+        attempt: 1,
         use: "right_to_rent",
         fullName: "Alex Sample",
         email: "alex.sample@example.com",
@@ -390,6 +415,7 @@ describe("TrustID", () => {
       const noEmail = yield* Effect.flip(
         trustId.createSession({
           verificationId: "ver_789",
+          attempt: 1,
           use: "owner_aml",
           fullName: "No Email",
           email: null,
@@ -414,11 +440,11 @@ describe("TrustID", () => {
       const guestBody = JSON.parse(calls[1]?.body ?? "{}")
       assert.strictEqual(calls[1]?.headers["tid-api-key"], "tid-key")
       assert.strictEqual(guestBody.SendEmail, false)
-      assert.strictEqual(guestBody.ClientApplicationReference, "ver_456")
+      assert.strictEqual(guestBody.ClientApplicationReference, "ver_456~1")
       assert.strictEqual(guestBody.SessionId, "session-abc")
       assert.strictEqual(guestBody.BranchId, "branch-1")
       assert.deepStrictEqual(guestBody.ContainerEventCallbackHeaders, [
-        { Header: "Authorization", Value: callbackToken("tid-key", "ver_456") },
+        { Header: "Authorization", Value: callbackToken("tid-key", "ver_456~1") },
       ])
       assert.isTrue(Predicate.isTagged(noEmail, "IntegrationFailure"))
       assert.strictEqual(decision.identity, "passed")
@@ -485,6 +511,7 @@ describe("verification providers", () => {
       const manual = yield* providers.forUse("owner_aml", null)
       const session = yield* manual.createSession({
         verificationId: "ver_1",
+        attempt: 1,
         use: "owner_aml",
         fullName: "Alex Sample",
         email: null,
