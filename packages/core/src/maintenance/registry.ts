@@ -17,7 +17,6 @@ import {
   maintenanceSuppliers,
   maintenanceTargets,
   parties,
-  staffMemberships,
 } from "@proply/db"
 import { Ids, now } from "../platform"
 import { getTenancy, listActiveOccupiers } from "../lettings"
@@ -139,7 +138,7 @@ export const resolveTerms = Effect.fn("Repair.terms")(function* (
   return {
     ...t,
     tenancyId: lease.id,
-    occupiers: [...occupancy.partyIds].sort(),
+    occupiers: [...occupancy.partyIds].toSorted(),
     landlordId: lease.landlordPartyId,
     service: self ? ("let_only" as const) : lease.serviceLevel,
     addendum: !self && lease.serviceLevel === "rent_collection",
@@ -161,7 +160,7 @@ export const verifyCurrent = Effect.fn("Repair.verifyCurrent")(function* (
   const sql = db.$client
   const today = londonDate(yield* now)
   const rows =
-    yield* sql`SELECT id FROM tenancies WHERE organisation_id=${s.organisationId} AND branch_id=${s.branchId} AND property_id=${target.propertyId} AND status IN ('active','ending') AND archived_at IS NULL AND (vacate_date IS NULL OR vacate_date>=${today}) FOR SHARE`.pipe(
+    yield* sql`SELECT id FROM tenancies WHERE organisation_id=${s.organisationId} AND start_date<=${today} AND property_id=${target.propertyId} AND status IN ('active','ending') AND archived_at IS NULL AND (vacate_date IS NULL OR vacate_date>=${today}) FOR SHARE`.pipe(
       Effect.orDie,
     )
   const t = target.terms
@@ -241,14 +240,19 @@ export const sourceTarget = Effect.fn("Repair.sourceTarget")(function* (
     yield* verifyCurrent(s, target)
     return target
   }
-  if (!propertyId) return yield* missing()
-  const property = yield* propertyFor(s, propertyId)
-  const terms = yield* resolveTerms(actor, s, propertyId, defaultTerms)
+  const property = propertyId ? yield* propertyFor(s, propertyId) : null
+  const block = blockId
+    ? yield* db.query.complianceBlocks
+        .findFirst({ where: { ...scopeOf(s), id: blockId } })
+        .pipe(Effect.orDie)
+    : null
+  if (!property && !block) return yield* missing()
+  const terms = property ? yield* resolveTerms(actor, s, propertyId, defaultTerms) : defaultTerms
   const id = yield* (yield* Ids).make("repair")
-  const label = property.line1 + ", " + property.postcode
+  const label = property ? property.line1 + ", " + property.postcode : (block?.label ?? "")
   const [created] = yield* db
     .insert(maintenanceTargets)
-    .values({ ...scopeOf(s), id, propertyId, label, state: terms })
+    .values({ ...scopeOf(s), id, propertyId, blockId, label, state: terms })
     .returning()
     .pipe(Effect.orDie)
   if (!created) return yield* conflict()
@@ -348,21 +352,30 @@ export const setup = Effect.fn("Repair.setup")(function* (
       break
     }
     case "target": {
-      if ((c.propertyId === null) === (c.blockName === null))
+      if ((c.propertyId === null) === (c.blockId === null))
         return yield* fail("Select one property or block.")
       id = c.existingId ?? (yield* ids.make("repair"))
-      yield* lock("target:" + (c.propertyId ?? id))
+      yield* lock("target:" + (c.propertyId ?? c.blockId ?? id))
       const existing = c.existingId
         ? yield* db.query.maintenanceTargets
             .findFirst({ where: { ...scope, id } })
             .pipe(Effect.orDie)
         : null
-      if (c.existingId && (!existing || existing.propertyId !== c.propertyId))
+      if (
+        c.existingId &&
+        (!existing || existing.propertyId !== c.propertyId || existing.blockId !== c.blockId)
+      )
         return yield* missing()
       if ((existing?.version ?? 0) !== c.version) return yield* conflict()
       const property = c.propertyId ? yield* propertyFor(scope, c.propertyId) : null
-      const blockId = property ? null : (existing?.blockId ?? (yield* ids.make("block")))
-      const label = property ? property.line1 + ", " + property.postcode : (c.blockName ?? "")
+      const blockId = c.blockId
+      const block = blockId
+        ? yield* db.query.complianceBlocks
+            .findFirst({ where: { ...scope, id: blockId } })
+            .pipe(Effect.orDie)
+        : null
+      if (!property && !block) return yield* missing()
+      const label = property ? property.line1 + ", " + property.postcode : (block?.label ?? "")
       const terms = yield* resolveTerms(actor, scope, c.propertyId, c.terms)
       for (const partyId of [...terms.occupiers, terms.landlordId]) {
         if (

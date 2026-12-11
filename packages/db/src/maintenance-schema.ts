@@ -13,6 +13,10 @@ import {
 } from "drizzle-orm/pg-core"
 import { branches, organisations, properties } from "./appraisal-schema"
 
+import { complianceBlocks } from "./compliance-schema"
+import { keySets } from "./viewing-schema"
+import { tenancies } from "./tenancy-schema"
+
 const id = () => text("id").primaryKey()
 const org = () =>
   text("organisation_id")
@@ -28,7 +32,7 @@ const time = (name: string) => timestamp(name, { withTimezone: true })
 const created = () => time("created_at").notNull().defaultNow()
 const target = () => ({
   propertyId: text("property_id").references(() => properties.id),
-  blockId: text("block_id"),
+  blockId: text("block_id").references(() => complianceBlocks.id),
 })
 const state = () => jsonb("state").notNull()
 
@@ -80,7 +84,7 @@ export const maintenanceIssues = pgTable(
     id: id(),
     ...scope(),
     ...target(),
-    tenancyId: text("tenancy_id"),
+    tenancyId: text("tenancy_id").references(() => tenancies.id),
     reference: text("reference").notNull(),
     source: text("source").notNull(),
     sourceId: text("source_id").notNull(),
@@ -183,15 +187,12 @@ export const maintenanceAppointments = pgTable(
     endsAt: time("ends_at").notNull(),
     status: text("status").notNull(),
     access: text("access").notNull(),
-    keySetId: text("key_set_id"),
+    keySetId: text("key_set_id").references(() => keySets.id),
     custody: text("custody"),
     createdAt: created(),
   },
   (t) => [
     check("maintenance_appointment_window", sql`${t.endsAt} > ${t.startsAt}`),
-    uniqueIndex("maintenance_key_out")
-      .on(t.organisationId, t.keySetId)
-      .where(sql`${t.custody} IN ('out','lost')`),
     index().on(t.organisationId, t.branchId, t.startsAt),
     index().on(t.workOrderId),
   ],
@@ -219,7 +220,7 @@ export const maintenancePostings = pgTable(
       .notNull()
       .references(() => maintenanceIssues.id),
     workOrderId: text("work_order_id").notNull(),
-    tenancyId: text("tenancy_id"),
+    tenancyId: text("tenancy_id").references(() => tenancies.id),
     contractorId: text("contractor_id")
       .notNull()
       .references(() => maintenanceSuppliers.id),

@@ -1,5 +1,6 @@
 import { Schema as S } from "effect"
 import { Rpc, RpcGroup } from "effect/rpc"
+import { MaintenanceInvoice, MaintenanceAdjustment } from "../accounting"
 import { StaffSession, SignedInSession } from "../appraisal"
 import {
   Access,
@@ -27,7 +28,6 @@ import {
   Trade,
   Upload,
   WorkOrder,
-  date,
   id,
   instant,
   label,
@@ -111,7 +111,7 @@ export type RepairAction = typeof RepairAction.Type
 export const StaffCommand = S.Union([
   cmd("target", {
     propertyId: n(id),
-    blockName: n(label),
+    blockId: n(id),
     existingId: n(id),
     version: S.Int,
     terms: TargetTerms,
@@ -172,6 +172,8 @@ export const Desk = S.Struct({
   role: id,
   limit: money,
   properties: S.Array(Contact),
+  blocks: S.Array(Contact),
+  keys: S.Array(S.Struct({ id, propertyId: n(id), blockId: n(id), name: label, status: id })),
   parties: S.Array(Contact),
   staff: S.Array(Contact),
   targets: S.Array(Target),
@@ -240,39 +242,7 @@ export const StaffRequest = S.Struct({
 export type StaffRequest = typeof StaffRequest.Type
 export const PortalRequest = S.Struct({ key: S.String.check(S.isUUID()), command: PortalCommand })
 export type PortalRequest = typeof PortalRequest.Type
-export const PostInvoice = S.Struct({
-  branchId: id,
-  propertyId: n(id),
-  blockId: n(id),
-  tenancyId: n(id),
-  landlordId: n(id),
-  workOrderId: id,
-  contractorId: id,
-  supplierInvoiceNumber: label,
-  documentId: id,
-  idempotencyKey: id,
-  entryDate: date,
-  costCodeId: n(id),
-  ...S.Struct({
-    netPence: S.BigIntFromString,
-    vatPence: S.BigIntFromString,
-    landlordPence: S.BigIntFromString,
-    tenantPence: S.BigIntFromString,
-    agencyPence: S.BigIntFromString,
-    blockPence: S.BigIntFromString,
-    markupNetPence: S.BigIntFromString,
-    markupVatPence: S.BigIntFromString,
-  }).fields,
-})
-export const AdjustRecharge = S.Struct({
-  branchId: id,
-  tenantInvoiceId: id,
-  action: S.Literals(["disputed", "upheld", "reduced", "waived"]),
-  creditPence: S.BigIntFromString,
-  reason: text,
-  idempotencyKey: id,
-})
-export const Posting = S.Union([PostInvoice, AdjustRecharge])
+export const Posting = S.Union([MaintenanceInvoice, MaintenanceAdjustment])
 export type Posting = typeof Posting.Type
 const call = <const T extends string, F extends S.Struct.Fields, A extends S.Top>(
   tag: T,

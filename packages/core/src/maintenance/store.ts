@@ -7,6 +7,8 @@ import {
   REPAIR_LIMITS,
   Upload,
   type DocumentRef,
+  type StaffCommand,
+  type PortalCommand,
   type WorkOrder,
 } from "@proply/contracts/maintenance"
 import {
@@ -16,7 +18,6 @@ import {
   maintenanceDocuments,
   maintenanceIssues,
   maintenanceRequests,
-  maintenanceLimits,
   fileNotes,
 } from "@proply/db"
 import { Audit, Ids, Outbox, Tasks, Transaction, hasBranchAccess, now } from "../platform"
@@ -36,7 +37,8 @@ export interface Principal extends Scope {
   limit: number
 }
 export const manager = (p: Principal) => p.role === "manager" || p.role === "admin"
-export const deskUser = (p: Principal) => manager(p) || p.role === "negotiator"
+export const deskUser = (p: Principal) =>
+  manager(p) || p.role === "negotiator" || p.role === "property_manager"
 export const finance = (p: Principal) => manager(p) || p.role === "accounts"
 export const scopeOf = (s: Scope): Scope => ({
   organisationId: s.organisationId,
@@ -66,11 +68,11 @@ export const staffPrincipal = Effect.fn("Repair.staff")(function* (
   } satisfies Principal
 })
 export const hash = (data: string | Uint8Array) => createHash("sha256").update(data).digest("hex")
-export const digest = (input: object) =>
+export const digest = <T>(input: T) =>
   hash(
     JSON.stringify(input, (_, v: unknown) =>
       v && typeof v === "object" && !Array.isArray(v)
-        ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)))
+        ? Object.fromEntries(Object.entries(v).toSorted(([a], [b]) => a.localeCompare(b)))
         : v,
     ),
   )
@@ -94,7 +96,7 @@ export const receipt = (
 export function once<E, R>(
   p: Principal,
   key: string,
-  input: object,
+  input: StaffCommand | PortalCommand,
   effect: Effect.Effect<Receipt, E, R>,
 ) {
   return Effect.gen(function* () {
@@ -287,7 +289,7 @@ export const attach = Effect.fn("Repair.attach")(function* (
     bytes.length > REPAIR_LIMITS.attachmentBytes ||
     bytes.toString("base64") !== file.content ||
     !bytes.subarray(0, sig.length / 2).equals(Buffer.from(sig, "hex")) ||
-    /[\\/\u0000-\u001f]/.test(file.name)
+    /[\\/\p{Cc}]/u.test(file.name)
   )
     return yield* fail("Choose a valid PDF, JPEG or PNG file.", "INVALID")
   const id = yield* (yield* Ids).make("media")
