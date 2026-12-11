@@ -5,3 +5,5 @@ export class AccountingError extends Schema.TaggedError<AccountingError>()("Acco
   code: Schema.String,
   message: Schema.String,
 }) {}
+export * from "./documents"
+export * from "./complaints"
