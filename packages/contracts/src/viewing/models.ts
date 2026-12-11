@@ -193,6 +193,7 @@ export const Reschedule = S.Struct({
   ...target,
   ...guards,
   ...follow,
+  access: opt(Access),
   newStartAt: instant,
   newEndAt: instant,
   rescheduleReason: reason,

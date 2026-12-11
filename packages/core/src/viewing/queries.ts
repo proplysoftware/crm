@@ -38,6 +38,7 @@ import {
   propertyMatches,
   propertyOwners,
   requirements,
+  sql,
   tenancies,
   viewingDefaults,
   viewingEnquiries,
@@ -116,7 +117,7 @@ export const desk = Effect.fn("Viewing.desk")(function* (
     .leftJoin(
       viewings,
       and(
-        eq(viewings.id, keyCheckouts.viewingId),
+        eq(viewings.id, sql`coalesce(${keyCheckouts.viewingId},${keySets.incidentViewingId})`),
         eq(viewings.organisationId, actor.organisationId),
         eq(viewings.branchId, keySets.branchId),
       ),

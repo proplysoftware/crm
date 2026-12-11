@@ -25,7 +25,7 @@ import {
   viewingSiteVisits,
   viewings,
 } from "@proply/db"
-import { effectivelyOnMarket, londonDate } from "../appraisal/domain"
+import { addLondonDays, effectivelyOnMarket, londonDate } from "../appraisal/domain"
 import { activeHoldCount, decodeListingKind } from "../appraisal/services/instruction-state"
 import { listActiveOccupiers } from "../lettings"
 import {
@@ -47,6 +47,7 @@ import {
   listingGuard,
   unknownAccess,
 } from "./domain"
+import { VIEWING_CONFIG as C } from "./viewing.config"
 import { lockedKey } from "./keys"
 
 export type Row = typeof viewings.$inferSelect
@@ -214,7 +215,7 @@ export const resolveOccupancy = Effect.fn("Viewing.occupancy")(function* (
   actor: StaffActor,
   m: Market,
   access: Access,
-  start: Date,
+  window: Pick<Diary, "startAt" | "endAt">,
   provisional: boolean,
 ) {
   if (!accessAllowed(access, m.branch.allowUnaccompaniedViewings, provisional))
@@ -227,12 +228,39 @@ export const resolveOccupancy = Effect.fn("Viewing.occupancy")(function* (
         "This key set is lost. Choose a spare or another access method.",
       )
   }
-  const occupied = yield* listActiveOccupiers(actor, {
-    organisationId: m.organisationId,
-    branchId: m.branchId,
-    propertyId: m.propertyId,
-    visitDate: londonDate(start),
-  })
+  const start = londonDate(window.startAt),
+    last = londonDate(new Date(+window.endAt - 1))
+  const occupancyOn = (visitDate: string) =>
+    listActiveOccupiers(actor, {
+      organisationId: m.organisationId,
+      branchId: m.branchId,
+      propertyId: m.propertyId,
+      visitDate,
+    })
+  const occupied = yield* occupancyOn(start)
+  if (start !== last) {
+    if (last >= addLondonDays(start, C.maxDiaryDays))
+      return yield* invalid("Choose a shorter visit window.")
+    for (let day = addLondonDays(start, 1); day <= last; day = addLondonDays(day, 1)) {
+      const later = yield* occupancyOn(day)
+      if (
+        later.length !== occupied.length ||
+        later.some(
+          (row) =>
+            !occupied.some(
+              (o) =>
+                o.tenancyId === row.tenancyId &&
+                row.partyIds.length === o.partyIds.length &&
+                row.partyIds.every((id) => o.partyIds.includes(id)),
+            ),
+        )
+      )
+        return yield* blocked(
+          "OCCUPANCY_CHANGED",
+          "Occupancy changes during this visit. Choose a different time.",
+        )
+    }
+  }
   if (access.occupantType === "unknown" && provisional)
     return { tenancyId: null, affectedOccupierPartyIds: [] }
   if (occupied.length && access.occupantType !== "tenants")
@@ -326,7 +354,7 @@ export const checkCurrentAccess = Effect.fn("Viewing.checkCurrentAccess")(functi
     if (!member) return yield* blocked("CHECK_OCCUPANCY", "Contact the branch to verify access.")
     actor = yield* toStaffActor(member)
   }
-  const current = yield* resolveOccupancy(actor, m, a, d.startAt, false)
+  const current = yield* resolveOccupancy(actor, m, a, d, false)
   if (
     current.tenancyId !== s.tenancyId ||
     JSON.stringify(current.affectedOccupierPartyIds) !== JSON.stringify(s.affectedOccupierPartyIds)

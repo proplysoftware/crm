@@ -525,7 +525,7 @@ const createBooking = Effect.fn("Viewing.create")(function* (
     )
       return yield* invalid("Use the existing site visit's confirmed arrangements.")
     access = yield* stored(Access, s.access)
-    const occupancy = yield* resolveOccupancy(actor, m, access, d.startAt, false)
+    const occupancy = yield* resolveOccupancy(actor, m, access, d, false)
     if (
       occupancy.tenancyId !== s.tenancyId ||
       JSON.stringify(occupancy.affectedOccupierPartyIds) !==
@@ -561,7 +561,7 @@ const createBooking = Effect.fn("Viewing.create")(function* (
         : times
     if (times.startAt < window.startAt || times.endAt > window.endAt)
       return yield* invalid("The block must contain the applicant's slot.")
-    const occupancy = yield* resolveOccupancy(actor, m, access, window.startAt, provisional)
+    const occupancy = yield* resolveOccupancy(actor, m, access, window, provisional)
     const assignedUserId = input.assignedUserId ?? actor.userId
     warnings = yield* checkClashes(
       actor,
@@ -708,7 +708,7 @@ const move = Effect.fn("Viewing.move")(function* (
     db = yield* Database
   yield* requirePending(v)
   const rescheduling = "newStartAt" in input
-  const access = !rescheduling && input.access ? input.access : a
+  const access = input.access ?? a
   const provisional = input.provisional ?? v.provisional
   const guard = yield* bookingGuard(actor, m, input)
   const window = rescheduling ? yield* slot(input.newStartAt, input.newEndAt) : d
@@ -721,7 +721,7 @@ const move = Effect.fn("Viewing.move")(function* (
   const rows = yield* siblings(s.id)
   if (rows.some((row) => row.status === "attended" || row.status === "no_show"))
     return yield* blocked("VISIT_STARTED", "The site visit has already started.")
-  const occupancy = yield* resolveOccupancy(actor, m, access, window.startAt, provisional)
+  const occupancy = yield* resolveOccupancy(actor, m, access, window, provisional)
   const warnings = yield* checkClashes(
     actor,
     m,
@@ -774,6 +774,8 @@ const move = Effect.fn("Viewing.move")(function* (
   let first = true
   for (const row of rows) {
     if (isTerminal(row.status)) continue
+    if (row.rescheduleRequest || s.rescheduleRequest)
+      yield* resolveTask(m, "viewing_access:" + row.id, "Visit rescheduled")
     const times =
       s.viewingMode === "block_slot"
         ? { startAt: new Date(+row.startAt + delta), endAt: new Date(+row.endAt + delta) }

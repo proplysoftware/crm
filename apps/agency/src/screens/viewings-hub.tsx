@@ -1,5 +1,5 @@
 import { useDeferredValue, useState } from "react"
-import { useMutation, useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { CalendarPlusIcon, KeyRoundIcon } from "lucide-react"
 import { VIEWING_LIMITS, type Viewing, type KeySummary } from "@proply/contracts/viewing"
 import { Button } from "@proply/ui/components/button"
@@ -67,6 +67,19 @@ const time = (iso: string) =>
 
 export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: Scope) {
   const { workspace } = useStaffAccess()
+  const cache = useQueryClient()
+  const reassign = useMutation({
+    mutationFn: ({ viewing, keySetId }: { viewing: Viewing; keySetId: string }) =>
+      rpc.agency((c) =>
+        c.ViewingUpdate({
+          viewingId: viewing.id,
+          version: viewing.version,
+          access: { ...viewing.access, keySetId },
+        }),
+      ),
+    retry: false,
+    onSuccess: () => cache.invalidateQueries({ queryKey: ["viewing"] }),
+  })
   const repair = useMutation({
     mutationFn: (target: { viewingId: string; keySetId: string }) =>
       rpc.agency((c) => c.ViewingRaiseLocksmith(target)),
@@ -218,7 +231,9 @@ export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: 
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => navigate(k.listingId ?? property.id, k.viewingId ?? "")}
+                    onClick={() =>
+                      navigate(k.listingId ?? property.id, k.viewingId ?? k.incidentViewingId ?? "")
+                    }
                   >
                     Open listing
                   </Button>
@@ -694,6 +709,34 @@ export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: 
                 label={label(key.status)}
                 tone={key.status === "lost" ? "destructive" : "neutral"}
               />
+              {active && key.status === "lost" && (
+                <>
+                  {sets.some((s) => s.status === "checked_in") ? (
+                    <>
+                      <p>Changing keys resets notice and confirmations for the whole visit.</p>
+                      {sets
+                        .filter((s) => s.status === "checked_in")
+                        .map((s) => (
+                          <Button
+                            key={s.id}
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={reassign.isPending}
+                            onClick={() => reassign.mutate({ viewing: v, keySetId: s.id })}
+                          >
+                            Use spare {s.tag}
+                          </Button>
+                        ))}
+                    </>
+                  ) : (
+                    <p>Change the access method or arrange a new visit.</p>
+                  )}
+                  {reassign.isError && reassign.variables.viewing.id === v.id && (
+                    <ErrorAlert {...failure(reassign.error)} />
+                  )}
+                </>
+              )}
               {key.status === "checked_in" && v.status === "confirmed" && action("checkout")}
               {key.viewingId === v.id && v.status === "no_show" && (
                 <ErrorAlert title="Return the checked-out keys" variant="warning" />

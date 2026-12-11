@@ -308,6 +308,7 @@ export async function perform(
         ...target,
         ...guards,
         ...follow,
+        access,
         newStartAt: instant(f.start),
         newEndAt: instant(f.end),
         rescheduleReason: reason,

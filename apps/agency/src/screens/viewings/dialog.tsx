@@ -101,7 +101,12 @@ export function ViewingActionDialog({ command, keys, onClose }: Props) {
   const creating = action === "book" || action === "add" || action === "next"
   const slot = creating || action === "move"
   const changeAccess = action === "access" || action === "promote"
-  const hasAccess = action === "defaults" || changeAccess || action === "book" || action === "next"
+  const hasAccess =
+    action === "move" ||
+    action === "defaults" ||
+    changeAccess ||
+    action === "book" ||
+    action === "next"
   const required =
     v?.access.accessMethod === "office_keys" ? "Permission to use keys" : "Tenant will be present"
   const person = (id: string) =>
