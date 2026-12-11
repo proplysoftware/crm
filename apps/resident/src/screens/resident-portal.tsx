@@ -114,7 +114,13 @@ export function ResidentPortalScreen() {
     staleTime: 0,
     gcTime: 0,
     refetchOnWindowFocus: true,
-    queryFn: () => rpc.ownerPayouts((client) => client.MyStatements({})),
+    queryFn: async () => {
+      const [records, topUps] = await Promise.all([
+        rpc.ownerPayouts((c) => c.MyStatements({})),
+        rpc.ownerPayouts((c) => c.MyTopUps({})),
+      ])
+      return { records, topUps }
+    },
   })
   const download = useMutation({
     mutationFn: async ({
@@ -122,7 +128,7 @@ export function ResidentPortalScreen() {
       kind,
     }: {
       statementId: string
-      kind: "statement" | "nrl6"
+      kind: "statement" | "nrl6" | "top_up"
     }) =>
       downloadPayoutFile(
         await rpc.ownerPayouts((client) => client.MyStatementPdf({ statementId, kind })),
@@ -1126,7 +1132,7 @@ export function ResidentPortalScreen() {
                   </CardAction>
                 </CardHeader>
               </Card>
-            ) : !statements.data.length ? (
+            ) : !statements.data.records.length && !statements.data.topUps.length ? (
               <Card>
                 <CardHeader>
                   <CardTitle>No statements available</CardTitle>
@@ -1142,7 +1148,30 @@ export function ResidentPortalScreen() {
                     Unable to verify the document. Refresh your statements and try again.
                   </p>
                 )}
-                {statements.data.map((s) => (
+                {statements.data.topUps.map((request) => (
+                  <Card key={request.statementId}>
+                    <CardHeader>
+                      <CardTitle>Funds requested for {request.address}</CardTitle>
+                      <CardDescription>
+                        Confirm payment details with your branch by phone. Quote {request.reference}
+                        .
+                      </CardDescription>
+                      <CardAction>{pounds(request.amount)}</CardAction>
+                    </CardHeader>
+                    <CardFooter>
+                      <Button
+                        variant="outline"
+                        disabled={download.isPending}
+                        onClick={() =>
+                          download.mutate({ statementId: request.statementId, kind: "top_up" })
+                        }
+                      >
+                        Download original request
+                      </Button>
+                    </CardFooter>
+                  </Card>
+                ))}
+                {statements.data.records.map((s) => (
                   <Card key={s.id}>
                     <CardHeader>
                       <CardTitle>{s.snapshot.address}</CardTitle>

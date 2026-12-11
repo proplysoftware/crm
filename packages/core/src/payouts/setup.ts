@@ -25,7 +25,7 @@ import { requireRole } from "../platform"
 import { queueMessages } from "../appraisal/services/messages"
 import { PAYOUTS as C } from "./config"
 import { conflict, failure, invalid, missing, sharesValid } from "./domain"
-import { readBank, seal } from "./files"
+import { readBank, seal, readProof, saveProof } from "./files"
 import { validDue } from "./schedule"
 import {
   type Desk,
@@ -490,7 +490,7 @@ export const verifyBank = Effect.fn("Payout.verifyBank")(function* (
       "APPROVAL_REQUIRED",
       "Use a different approver and the trusted callback number. Name mismatches require an administrator and bank proof.",
     )
-  const proof = yield* seal(bank.id + ":proof", Buffer.from(JSON.stringify(input)))
+  const proof = yield* saveProof(bank.id, input)
   yield* ctx.db
     .update(payoutBanks)
     .set({ status: "verified", checker: ctx.actor.userId, verifiedAt: ctx.at, proof })
@@ -502,6 +502,101 @@ export const verifyBank = Effect.fn("Payout.verifyBank")(function* (
     reason: input.match,
   })
   return result(bank.id)
+})
+
+export const earlyRelease = Effect.fn("Payout.earlyRelease")(function* (
+  ctx: Desk,
+  input: Command<"requestEarlyRelease" | "approveEarlyRelease">,
+) {
+  yield* requireRole(ctx.actor, ["admin"])
+  const bank = yield* ctx.db.query.payoutBanks
+    .findFirst({ where: { ...ctx.scope, id: input.bankId } })
+    .pipe(Effect.orDie)
+  if (
+    !bank ||
+    !bank.proof ||
+    bank.status !== "verified" ||
+    !bank.checker ||
+    bank.cooldownUntil <= ctx.at ||
+    bank.maker === ctx.actor.userId
+  )
+    return yield* conflict("Only an independent administrator can review an active verified hold.")
+  const current = yield* payeeFor(ctx, bank.partyId)
+  if (current.bankId !== bank.id) return yield* missing()
+  const proof = yield* readProof(bank.id, bank.proof)
+  if (proof.bankId !== bank.id || proof.match !== "exact_match" || proof.approval)
+    return yield* conflict("An exact Confirmation of Payee match is required.")
+  const { id, partyId } = bank
+  if (input["_tag"] === "requestEarlyRelease") {
+    if (proof.release) return yield* conflict("An emergency release is already awaiting approval.")
+    const release = {
+      id: makeId(),
+      requester: ctx.actor.userId,
+      reason: input.reason,
+      until: bank.cooldownUntil.toISOString(),
+    }
+    const sealed = yield* saveProof(id, { ...proof, release })
+    yield* ctx.db
+      .update(payoutBanks)
+      .set({ proof: sealed })
+      .where(eq(payoutBanks.id, id))
+      .pipe(Effect.orDie)
+    yield* signal(ctx, "party.bank_account.early_release_requested", {
+      id,
+      partyId,
+      related: [release.id],
+      reason: input.reason,
+    })
+    yield* task(
+      ctx,
+      "emergency:" + id,
+      "Review emergency bank hold release",
+      "A second independent administrator must review the request for " + current.name + ".",
+    )
+    return result(release.id)
+  }
+  const request = proof.release
+  if (
+    !request ||
+    request.id !== input.requestId ||
+    request.requester === ctx.actor.userId ||
+    request.requester === bank.maker ||
+    request.until !== bank.cooldownUntil.toISOString()
+  )
+    return yield* failure(
+      "APPROVAL_REQUIRED",
+      "A second administrator must authorise this request.",
+    )
+  const staff = yield* ctx.db.query.staffMemberships
+    .findFirst({
+      where: { userId: request.requester, organisationId: ctx.scope.organisationId, role: "admin" },
+    })
+    .pipe(Effect.orDie)
+  if (!staff?.branchIds.includes(ctx.scope.branchId)) return yield* missing()
+  const sealed = yield* saveProof(id, {
+    ...proof,
+    approval: { approver: ctx.actor.userId, reason: input.reason },
+  })
+  yield* ctx.db
+    .update(payoutBanks)
+    .set({ cooldownUntil: ctx.at, proof: sealed })
+    .where(eq(payoutBanks.id, id))
+    .pipe(Effect.orDie)
+  yield* signal(ctx, "party.bank_account.early_release_approved", {
+    id,
+    partyId,
+    related: [request.id, request.requester],
+    reason: input.reason,
+  })
+  yield* notify(
+    ctx,
+    partyId,
+    id,
+    "Bank change hold released early",
+    "Two administrators authorised early release of your account hold. Call your branch immediately if you did not request this.",
+    true,
+  )
+  return result(id)
 })
 
 export const setLimit = Effect.fn("Payout.setLimit")(function* (

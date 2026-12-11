@@ -23,6 +23,8 @@ import { ledger } from "./ledger"
 export type ScheduleRow = typeof payoutSchedules.$inferSelect
 export type Statement = typeof payoutStatements.$inferSelect
 export type Cycle = typeof payoutCycles.$inferSelect
+export const topUpRef = (id: string) =>
+  ("TOP-" + id.replaceAll("-", "")).slice(0, C.maxReferenceLength).toUpperCase()
 export const makeId = () => randomUUID()
 export const digest = (data: string | Uint8Array) => createHash("sha256").update(data).digest("hex")
 export const fingerprint = <T>(data: T) =>

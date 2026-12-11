@@ -1,7 +1,7 @@
 import { Cause, Effect, Exit, Fiber, Layer, Option, Schedule, Schema } from "effect"
 
 import { JOBS, WORKER } from "@proply/core/appraisal"
-import { APPRAISAL_JOBS } from "@proply/core/appraisal/services/jobs"
+import { APPRAISAL_JOBS, type JobDefinition } from "@proply/core/appraisal/services/jobs"
 import { IntegrationsLive } from "@proply/core/integrations"
 import { PAYOUT_JOBS } from "@proply/core/payouts"
 import { now, PlatformLive } from "@proply/core/platform"
@@ -42,8 +42,13 @@ const withAdvisoryLock = <A, E, R>(name: string, effect: Effect.Effect<A, E, R>)
 
 const lastRunAt = new Map<string, number>()
 
+const jobs: ReadonlyArray<JobDefinition<unknown, Layer.Success<typeof WorkerLive>>> = [
+  ...APPRAISAL_JOBS,
+  ...PAYOUT_JOBS,
+]
+
 const tick = Effect.gen(function* () {
-  for (const job of [...APPRAISAL_JOBS, ...PAYOUT_JOBS]) {
+  for (const job of jobs) {
     const at = (yield* now).getTime()
     const last = lastRunAt.get(job.name)
     if (last !== undefined && at - last < job.intervalMs) continue

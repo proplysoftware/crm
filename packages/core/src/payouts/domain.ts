@@ -29,6 +29,7 @@ export interface WaterfallInput {
   readonly date: string
   readonly rent: bigint
   readonly other: bigint
+  readonly ownerReceipts?: ReadonlyMap<string, bigint>
   readonly taxableOther: bigint
   readonly fee: bigint
   readonly vat: bigint
@@ -94,7 +95,8 @@ export function computeLandlordPayoutWaterfall(input: WaterfallInput): Breakdown
     const fee = fees[i] ?? 0n,
       vat = vats[i] ?? 0n,
       opening = owner.carry
-    const preTax = opening + (rent[i] ?? 0n) + (other[i] ?? 0n) - fee - vat - (expenses[i] ?? 0n)
+    const otherFunds = (other[i] ?? 0n) + (input.ownerReceipts?.get(owner.partyId) ?? 0n)
+    const preTax = opening + (rent[i] ?? 0n) + otherFunds - fee - vat - (expenses[i] ?? 0n)
     const withholding = withholds(owner, input.date)
     const taxable =
       (rent[i] ?? 0n) + (taxableOther[i] ?? 0n) - fee - vat - (allowable[i] ?? 0n) - owner.loss
@@ -116,7 +118,7 @@ export function computeLandlordPayoutWaterfall(input: WaterfallInput): Breakdown
             : "PayoutEligible"
     return {
       rent: rent[i] ?? 0n,
-      other: other[i] ?? 0n,
+      other: otherFunds,
       opening,
       fee,
       vat,

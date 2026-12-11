@@ -10,7 +10,7 @@ import { unpaidCosts } from "./funds"
 import { createRun } from "./runs"
 import { cutoffPassed, workingCutoff } from "./schedule"
 import { type Desk, type ScheduleRow, getPlan, lockedContext, task } from "./shared"
-import { generateStatement } from "./statements"
+import { generateStatement, review } from "./statements"
 
 const calendarUnavailable = () =>
   failure("INVALID_INPUT", "Bank holiday calendar unavailable. No scheduled dates were advanced.")
@@ -58,6 +58,16 @@ export const draftDue = (plan: ScheduleRow, feed: Calendar | null) =>
     Effect.gen(function* () {
       const { propertyId, due, cadence, region } = current
       if (!due) return 0
+      const open = yield* ctx.db.query.payoutCycles
+        .findFirst({ where: { ...ctx.scope, propertyId, closedAt: { isNull: true } } })
+        .pipe(Effect.orDie)
+      if (open) {
+        const hold = yield* ctx.db.query.payoutStatements
+          .findFirst({ where: { ...ctx.scope, cycleId: open.id, status: "held" } })
+          .pipe(Effect.orDie)
+        if (hold) yield* review(ctx, { _tag: "releaseStatementHold", statementId: hold.id })
+        return 0
+      }
       let cutoff = due
       if (cadence === "on_receipt" || cadence === "move_in_only") {
         if (due > ctx.today) return 0
@@ -69,10 +79,6 @@ export const draftDue = (plan: ScheduleRow, feed: Calendar | null) =>
         cutoff = workingCutoff(due, new Set(dates))
         if (!cutoffPassed(cutoff, cadence, ctx.at)) return 0
       }
-      const open = yield* ctx.db.query.payoutCycles
-        .findFirst({ where: { ...ctx.scope, propertyId, closedAt: { isNull: true } } })
-        .pipe(Effect.orDie)
-      if (open) return 0
       const result = yield* generateStatement(
         ctx,
         { _tag: "generateStatement", propertyId, cutoff, final: false },
@@ -88,6 +94,19 @@ const dueStatements = Effect.gen(function* () {
   const due = yield* db.query.payoutSchedules
     .findMany({ where: { due: { lte: addLondonDays(londonDate(at), C.scheduleLookaheadDays) } } })
     .pipe(Effect.orDie)
+  const held = yield* db
+    .selectDistinct({ propertyId: payoutStatements.propertyId })
+    .from(payoutStatements)
+    .where(eq(payoutStatements.status, "held"))
+    .pipe(Effect.orDie)
+  const scheduledIds = new Set(due.map((p) => p.propertyId))
+  const additional = held.filter((h) => !scheduledIds.has(h.propertyId)).map((h) => h.propertyId)
+  if (additional.length)
+    due.push(
+      ...(yield* db.query.payoutSchedules
+        .findMany({ where: { propertyId: { in: additional } } })
+        .pipe(Effect.orDie)),
+    )
   if (!due.length) return 0
   const needsCalendar = due.some(
     (plan) => plan.cadence !== "move_in_only" && plan.cadence !== "on_receipt",

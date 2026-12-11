@@ -8,6 +8,7 @@ import {
   payoutAction,
   payoutFile,
   myStatements,
+  myTopUps,
   myStatementPdf,
 } from "@proply/core/payouts"
 import { API } from "../config"
@@ -19,6 +20,7 @@ const staff = PayoutRpcs.toLayer({
   PayoutFile: (input) => withActor((actor) => payoutFile(actor, input)),
 })
 const owners = OwnerPayoutRpcs.toLayer({
+  MyTopUps: () => Effect.flatMap(AuthenticatedUser, (user) => myTopUps(user.userId)),
   MyStatements: () => Effect.flatMap(AuthenticatedUser, (user) => myStatements(user.userId)),
   MyStatementPdf: ({ statementId, kind }) =>
     Effect.flatMap(AuthenticatedUser, (user) => myStatementPdf(user.userId, statementId, kind)),

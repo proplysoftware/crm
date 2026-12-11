@@ -1,7 +1,7 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto"
 import { Effect, Option, Redacted, Schema } from "effect"
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib"
-import { BankDetails, type Snapshot, type PayoutFile } from "@proply/contracts/payouts"
+import { BankDetails, BankProof, type Snapshot, type PayoutFile } from "@proply/contracts/payouts"
 import { and, Database, eq, payoutFiles } from "@proply/db"
 import { Storage } from "@proply/storage"
 import { optionalSecret } from "../integrations/env"
@@ -51,6 +51,16 @@ const open = Effect.fn("Payout.open")(function* (id: string, sealed: string) {
     catch: invalidStored,
   })
 })
+export const readProof = (id: string, sealed: string) =>
+  open(id + ":proof", sealed).pipe(
+    Effect.flatMap((bytes) =>
+      Schema.decodeUnknownEffect(Schema.fromJsonString(BankProof))(bytes.toString("utf8")).pipe(
+        Effect.mapError(invalidStored),
+      ),
+    ),
+  )
+export const saveProof = (id: string, proof: BankProof) =>
+  seal(id + ":proof", Buffer.from(Schema.encodeSync(Schema.fromJsonString(BankProof))(proof)))
 export const readBank = (id: string, sealed: string) =>
   open(id, sealed).pipe(
     Effect.flatMap((bytes) =>

@@ -1046,6 +1046,52 @@ export function LandlordPayoutsScreen() {
               </CardHeader>
               <CardPanel className="grid gap-4 text-sm">
                 {p.cooldownUntil && <p>Hold ends {time(p.cooldownUntil)} London time</p>}
+                {p.earlyRelease && (
+                  <details>
+                    <summary className="cursor-pointer">Emergency release</summary>
+                    {p.earlyRelease.request && (
+                      <p className="mt-2">
+                        Requested by {staff(p.earlyRelease.request.requester)}.{" "}
+                        {p.earlyRelease.request.reason}
+                      </p>
+                    )}
+                    <form
+                      className="mt-3 flex flex-wrap items-end gap-2"
+                      onSubmit={submit(
+                        (form) =>
+                          p.earlyRelease?.request
+                            ? {
+                                _tag: "approveEarlyRelease",
+                                bankId: p.bankId,
+                                requestId: p.earlyRelease.request.id,
+                                reason: field(form, "reason"),
+                              }
+                            : {
+                                _tag: "requestEarlyRelease",
+                                bankId: p.bankId,
+                                reason: field(form, "reason"),
+                              },
+                        p.earlyRelease.request
+                          ? "Release this hold early?"
+                          : "Request early release?",
+                        p.name +
+                          ". This requires an exact name match and two independent administrators.",
+                      )}
+                    >
+                      <Label className="grid">
+                        Emergency justification
+                        <Input name="reason" maxLength={300} required />
+                      </Label>
+                      <Button
+                        type="submit"
+                        variant="outline"
+                        disabled={busy || p.earlyRelease.request?.requester === desk.actorId}
+                      >
+                        {p.earlyRelease.request ? "Co-sign release" : "Request release"}
+                      </Button>
+                    </form>
+                  </details>
+                )}
                 {manager && p.status === "pending_verification" && p.maker !== desk.actorId && (
                   <form
                     className="flex flex-wrap items-end gap-3"

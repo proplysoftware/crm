@@ -6,7 +6,15 @@ import { Transaction } from "../platform"
 import { PAYOUTS as C } from "./config"
 import { failure, invalid } from "./domain"
 import { changeRun, createRun, recordReturn } from "./runs"
-import { configure, grantPortal, reviewDeduction, setBank, setLimit, verifyBank } from "./setup"
+import {
+  earlyRelease,
+  configure,
+  grantPortal,
+  reviewDeduction,
+  setBank,
+  setLimit,
+  verifyBank,
+} from "./setup"
 import { type Desk, lockedContext, fingerprint, invalidStored } from "./shared"
 import { issueTaxCertificate } from "./tax"
 import { generateStatement, review } from "./statements"
@@ -24,6 +32,9 @@ const perform = (ctx: Desk, command: PayoutCommand) => {
       return grantPortal(ctx, command)
     case "upsertBankAccount":
       return setBank(ctx, command)
+    case "approveEarlyRelease":
+    case "requestEarlyRelease":
+      return earlyRelease(ctx, command)
     case "verifyBankAccountChange":
       return verifyBank(ctx, command)
     case "reviewDeduction":
