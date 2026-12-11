@@ -4,14 +4,25 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./accounting": "./src/accounting/index.ts",
     ".": "./src/index.ts",
+    "./compliance": "./src/compliance/index.ts",
     "./policies": "./src/policies.ts",
     "./realtime": "./src/realtime.ts",
+    "./lettings": "./src/lettings/index.ts",
     "./appraisal": "./src/appraisal/index.ts",
     "./appraisal/services/*": "./src/appraisal/services/*.ts",
     "./platform": "./src/platform/index.ts",
     "./integrations": "./src/integrations/index.ts",
-    "./units": "./src/units.ts"
+    "./units": "./src/units.ts",
+    "./viewing": "./src/viewing/index.ts",
+    "./sales": "./src/sales/index.ts",
+    "./tenancy": "./src/tenancy/index.ts",
+    "./maintenance": "./src/maintenance/index.ts",
+    "./rent-increases": "./src/rent-increases/index.ts",
+    "./payouts": "./src/payouts/index.ts",
+    "./arrears": "./src/arrears/index.ts",
+    "./decants": "./src/decants/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -20,12 +31,17 @@
   "dependencies": {
     "@proply/contracts": "workspace:*",
     "@proply/db": "workspace:*",
-    "effect": "^4.1.4"
+    "@proply/storage": "workspace:*",
+    "effect": "^4.1.4",
+    "nodemailer": "^10.6.6",
+    "pdf-lib": "1.17.1",
+    "uk-account-check": "1.6.0"
   },
   "devDependencies": {
     "@effect/vitest": "4.1.4",
     "@proply/typescript-config": "workspace:*",
     "@types/node": "^22",
+    "@types/nodemailer": "^8.0.2",
     "typescript": "^5",
     "vitest": "^4.1.12"
   }

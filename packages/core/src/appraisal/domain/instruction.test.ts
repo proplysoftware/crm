@@ -396,6 +396,11 @@ describe("evaluateLaunchGates", () => {
     expect(codes({ ...saleGates, licenceRequired: true })).toEqual([])
   })
 
+  it("blocks discreet and public launches while a property is held for a decant", () => {
+    expect(codes({ ...letGates, decantHold: true })).toEqual(["DECANT_HOLD"])
+    expect(codes({ ...saleGates, target: "discreet", decantHold: true })).toEqual(["DECANT_HOLD"])
+  })
+
   it("blocks archived properties and active compliance holds for any launch", () => {
     expect(codes({ ...saleGates, archivedAt: daysAgo(1) })).toEqual(["PROPERTY_ARCHIVED"])
     expect(codes({ ...saleGates, target: "discreet", archivedAt: daysAgo(1) })).toEqual([

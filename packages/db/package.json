@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@effect/sql-pg": "^4.1.4",
+    "@proply/contracts": "workspace:*",
     "drizzle-orm": "1.0.0-rc.5",
     "effect": "^4.1.4",
     "pg": "^8"

@@ -1,0 +1,3178 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "ba8977f6-c638-4071-80fe-232a626cb62e",
+  "prevIds": [
+    "f8ed4255-1fc8-43ab-a59a-a5b36bd1684a"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "property_sales"
+      ],
+      "writes": [
+        "s|tbl|public.property_sales",
+        "n|tbl|public.property_sales",
+        "e|tbl|public.property_sales",
+        "n|rel|public.property_sales",
+        "n|type|public.property_sales",
+        "n|rel|public.property_sales_pkey",
+        "n|rel|public.property_sales_offer_id_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "sale_chain_members"
+      ],
+      "writes": [
+        "s|tbl|public.sale_chain_members",
+        "n|tbl|public.sale_chain_members",
+        "e|tbl|public.sale_chain_members",
+        "n|rel|public.sale_chain_members",
+        "n|type|public.sale_chain_members",
+        "n|rel|public.sale_chain_members_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "sale_price_adjustments"
+      ],
+      "writes": [
+        "s|tbl|public.sale_price_adjustments",
+        "n|tbl|public.sale_price_adjustments",
+        "e|tbl|public.sale_price_adjustments",
+        "n|rel|public.sale_price_adjustments",
+        "n|type|public.sale_price_adjustments",
+        "n|rel|public.sale_price_adjustments_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "sales_deliveries"
+      ],
+      "writes": [
+        "s|tbl|public.sales_deliveries",
+        "n|tbl|public.sales_deliveries",
+        "e|tbl|public.sales_deliveries",
+        "n|rel|public.sales_deliveries",
+        "n|type|public.sales_deliveries",
+        "n|rel|public.sales_deliveries_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "sales_documents"
+      ],
+      "writes": [
+        "s|tbl|public.sales_documents",
+        "n|tbl|public.sales_documents",
+        "e|tbl|public.sales_documents",
+        "n|rel|public.sales_documents",
+        "n|type|public.sales_documents",
+        "n|rel|public.sales_documents_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "sales_offers"
+      ],
+      "writes": [
+        "s|tbl|public.sales_offers",
+        "n|tbl|public.sales_offers",
+        "e|tbl|public.sales_offers",
+        "n|rel|public.sales_offers",
+        "n|type|public.sales_offers",
+        "n|rel|public.sales_offers_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "sales_requests"
+      ],
+      "writes": [
+        "s|tbl|public.sales_requests",
+        "n|tbl|public.sales_requests",
+        "e|tbl|public.sales_requests",
+        "n|rel|public.sales_requests",
+        "n|type|public.sales_requests",
+        "n|rel|public.sales_requests_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "solicitor_contacts"
+      ],
+      "writes": [
+        "s|tbl|public.solicitor_contacts",
+        "n|tbl|public.solicitor_contacts",
+        "e|tbl|public.solicitor_contacts",
+        "n|rel|public.solicitor_contacts",
+        "n|type|public.solicitor_contacts",
+        "n|rel|public.solicitor_contacts_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "property_sales",
+        "property_sales_organisation_id_branch_id_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.property_sales_organisation_id_branch_id_created_at_index",
+        "n|idx|public.property_sales_organisation_id_branch_id_created_at_index",
+        "e|idx|public.property_sales_organisation_id_branch_id_created_at_index",
+        "n|rel|public.property_sales_organisation_id_branch_id_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.property_sales",
+        "n|sch|public",
+        "n|col|public.property_sales.organisation_id",
+        "n|col|public.property_sales.branch_id",
+        "n|col|public.property_sales.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "property_sales",
+        "one_live_sale_per_listing"
+      ],
+      "writes": [
+        "s|idx|public.one_live_sale_per_listing",
+        "n|idx|public.one_live_sale_per_listing",
+        "e|idx|public.one_live_sale_per_listing",
+        "n|rel|public.one_live_sale_per_listing"
+      ],
+      "reads": [
+        "n|tbl|public.property_sales",
+        "n|sch|public",
+        "n|col|public.property_sales.listing_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sale_chain_members",
+        "sale_chain_position"
+      ],
+      "writes": [
+        "s|idx|public.sale_chain_position",
+        "n|idx|public.sale_chain_position",
+        "e|idx|public.sale_chain_position",
+        "n|rel|public.sale_chain_position"
+      ],
+      "reads": [
+        "n|tbl|public.sale_chain_members",
+        "n|sch|public",
+        "n|col|public.sale_chain_members.property_sale_id",
+        "n|col|public.sale_chain_members.position"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sale_chain_members",
+        "sale_chain_external"
+      ],
+      "writes": [
+        "s|idx|public.sale_chain_external",
+        "n|idx|public.sale_chain_external",
+        "e|idx|public.sale_chain_external",
+        "n|rel|public.sale_chain_external"
+      ],
+      "reads": [
+        "n|tbl|public.sale_chain_members",
+        "n|sch|public",
+        "n|col|public.sale_chain_members.property_sale_id",
+        "n|col|public.sale_chain_members.external_chain_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sale_chain_members",
+        "sale_chain_anchor"
+      ],
+      "writes": [
+        "s|idx|public.sale_chain_anchor",
+        "n|idx|public.sale_chain_anchor",
+        "e|idx|public.sale_chain_anchor",
+        "n|rel|public.sale_chain_anchor"
+      ],
+      "reads": [
+        "n|tbl|public.sale_chain_members",
+        "n|sch|public",
+        "n|col|public.sale_chain_members.property_sale_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sale_price_adjustments",
+        "sale_price_adjustments_property_sale_id_index"
+      ],
+      "writes": [
+        "s|idx|public.sale_price_adjustments_property_sale_id_index",
+        "n|idx|public.sale_price_adjustments_property_sale_id_index",
+        "e|idx|public.sale_price_adjustments_property_sale_id_index",
+        "n|rel|public.sale_price_adjustments_property_sale_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.sale_price_adjustments",
+        "n|sch|public",
+        "n|col|public.sale_price_adjustments.property_sale_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sales_deliveries",
+        "sales_deliveries_status_next_attempt_at_index"
+      ],
+      "writes": [
+        "s|idx|public.sales_deliveries_status_next_attempt_at_index",
+        "n|idx|public.sales_deliveries_status_next_attempt_at_index",
+        "e|idx|public.sales_deliveries_status_next_attempt_at_index",
+        "n|rel|public.sales_deliveries_status_next_attempt_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.sales_deliveries",
+        "n|sch|public",
+        "n|col|public.sales_deliveries.status",
+        "n|col|public.sales_deliveries.next_attempt_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sales_deliveries",
+        "sales_deliveries_document_id_index"
+      ],
+      "writes": [
+        "s|idx|public.sales_deliveries_document_id_index",
+        "n|idx|public.sales_deliveries_document_id_index",
+        "e|idx|public.sales_deliveries_document_id_index",
+        "n|rel|public.sales_deliveries_document_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.sales_deliveries",
+        "n|sch|public",
+        "n|col|public.sales_deliveries.document_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sales_documents",
+        "sales_documents_offer_id_index"
+      ],
+      "writes": [
+        "s|idx|public.sales_documents_offer_id_index",
+        "n|idx|public.sales_documents_offer_id_index",
+        "e|idx|public.sales_documents_offer_id_index",
+        "n|rel|public.sales_documents_offer_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.sales_documents",
+        "n|sch|public",
+        "n|col|public.sales_documents.offer_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sales_documents",
+        "sale_document_version"
+      ],
+      "writes": [
+        "s|idx|public.sale_document_version",
+        "n|idx|public.sale_document_version",
+        "e|idx|public.sale_document_version",
+        "n|rel|public.sale_document_version"
+      ],
+      "reads": [
+        "n|tbl|public.sales_documents",
+        "n|sch|public",
+        "n|col|public.sales_documents.property_sale_id",
+        "n|col|public.sales_documents.kind",
+        "n|col|public.sales_documents.version",
+        "n|col|public.sales_documents.recipient"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sales_offers",
+        "sales_offers_organisation_id_branch_id_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.sales_offers_organisation_id_branch_id_created_at_index",
+        "n|idx|public.sales_offers_organisation_id_branch_id_created_at_index",
+        "e|idx|public.sales_offers_organisation_id_branch_id_created_at_index",
+        "n|rel|public.sales_offers_organisation_id_branch_id_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.sales_offers",
+        "n|sch|public",
+        "n|col|public.sales_offers.organisation_id",
+        "n|col|public.sales_offers.branch_id",
+        "n|col|public.sales_offers.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sales_offers",
+        "sales_offers_listing_id_status_index"
+      ],
+      "writes": [
+        "s|idx|public.sales_offers_listing_id_status_index",
+        "n|idx|public.sales_offers_listing_id_status_index",
+        "e|idx|public.sales_offers_listing_id_status_index",
+        "n|rel|public.sales_offers_listing_id_status_index"
+      ],
+      "reads": [
+        "n|tbl|public.sales_offers",
+        "n|sch|public",
+        "n|col|public.sales_offers.listing_id",
+        "n|col|public.sales_offers.status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sales_offers",
+        "sales_viewing_once"
+      ],
+      "writes": [
+        "s|idx|public.sales_viewing_once",
+        "n|idx|public.sales_viewing_once",
+        "e|idx|public.sales_viewing_once",
+        "n|rel|public.sales_viewing_once"
+      ],
+      "reads": [
+        "n|tbl|public.sales_offers",
+        "n|sch|public",
+        "n|col|public.sales_offers.organisation_id",
+        "n|col|public.sales_offers.viewing_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sales_offers",
+        "sales_thread_revision"
+      ],
+      "writes": [
+        "s|idx|public.sales_thread_revision",
+        "n|idx|public.sales_thread_revision",
+        "e|idx|public.sales_thread_revision",
+        "n|rel|public.sales_thread_revision"
+      ],
+      "reads": [
+        "n|tbl|public.sales_offers",
+        "n|sch|public",
+        "n|col|public.sales_offers.thread_root_offer_id",
+        "n|col|public.sales_offers.revision_number"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sales_offers",
+        "sales_single_child"
+      ],
+      "writes": [
+        "s|idx|public.sales_single_child",
+        "n|idx|public.sales_single_child",
+        "e|idx|public.sales_single_child",
+        "n|rel|public.sales_single_child"
+      ],
+      "reads": [
+        "n|tbl|public.sales_offers",
+        "n|sch|public",
+        "n|col|public.sales_offers.parent_offer_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "solicitor_contacts",
+        "solicitor_contacts_organisation_id_firm_key_index"
+      ],
+      "writes": [
+        "s|idx|public.solicitor_contacts_organisation_id_firm_key_index",
+        "n|idx|public.solicitor_contacts_organisation_id_firm_key_index",
+        "e|idx|public.solicitor_contacts_organisation_id_firm_key_index",
+        "n|rel|public.solicitor_contacts_organisation_id_firm_key_index"
+      ],
+      "reads": [
+        "n|tbl|public.solicitor_contacts",
+        "n|sch|public",
+        "n|col|public.solicitor_contacts.organisation_id",
+        "n|col|public.solicitor_contacts.firm_key"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "property_sales"
+      ],
+      "writes": [
+        "s|fk|public.property_sales.property_sales_listing_id_listings_id_fkey",
+        "n|fk|public.property_sales.property_sales_listing_id_listings_id_fkey",
+        "e|fk|public.property_sales.property_sales_listing_id_listings_id_fkey",
+        "n|con|public.property_sales.property_sales_listing_id_listings_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.property_sales",
+        "n|sch|public",
+        "n|tbl|public.listings",
+        "n|sch|public",
+        "n|col|public.property_sales.listing_id",
+        "n|col|public.listings.id",
+        "e|uniqueness|public.listings.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "property_sales"
+      ],
+      "writes": [
+        "s|fk|public.property_sales.property_sales_property_id_properties_id_fkey",
+        "n|fk|public.property_sales.property_sales_property_id_properties_id_fkey",
+        "e|fk|public.property_sales.property_sales_property_id_properties_id_fkey",
+        "n|con|public.property_sales.property_sales_property_id_properties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.property_sales",
+        "n|sch|public",
+        "n|tbl|public.properties",
+        "n|sch|public",
+        "n|col|public.property_sales.property_id",
+        "n|col|public.properties.id",
+        "e|uniqueness|public.properties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "property_sales"
+      ],
+      "writes": [
+        "s|fk|public.property_sales.property_sales_buyer_party_id_parties_id_fkey",
+        "n|fk|public.property_sales.property_sales_buyer_party_id_parties_id_fkey",
+        "e|fk|public.property_sales.property_sales_buyer_party_id_parties_id_fkey",
+        "n|con|public.property_sales.property_sales_buyer_party_id_parties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.property_sales",
+        "n|sch|public",
+        "n|tbl|public.parties",
+        "n|sch|public",
+        "n|col|public.property_sales.buyer_party_id",
+        "n|col|public.parties.id",
+        "e|uniqueness|public.parties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "property_sales"
+      ],
+      "writes": [
+        "s|fk|public.property_sales.property_sales_offer_id_sales_offers_id_fkey",
+        "n|fk|public.property_sales.property_sales_offer_id_sales_offers_id_fkey",
+        "e|fk|public.property_sales.property_sales_offer_id_sales_offers_id_fkey",
+        "n|con|public.property_sales.property_sales_offer_id_sales_offers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.property_sales",
+        "n|sch|public",
+        "n|tbl|public.sales_offers",
+        "n|sch|public",
+        "n|col|public.property_sales.offer_id",
+        "n|col|public.sales_offers.id",
+        "e|uniqueness|public.sales_offers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "sale_chain_members"
+      ],
+      "writes": [
+        "s|fk|public.sale_chain_members.sale_chain_members_property_sale_id_property_sales_id_fkey",
+        "n|fk|public.sale_chain_members.sale_chain_members_property_sale_id_property_sales_id_fkey",
+        "e|fk|public.sale_chain_members.sale_chain_members_property_sale_id_property_sales_id_fkey",
+        "n|con|public.sale_chain_members.sale_chain_members_property_sale_id_property_sales_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.sale_chain_members",
+        "n|sch|public",
+        "n|tbl|public.property_sales",
+        "n|sch|public",
+        "n|col|public.sale_chain_members.property_sale_id",
+        "n|col|public.property_sales.id",
+        "e|uniqueness|public.property_sales.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "sale_chain_members"
+      ],
+      "writes": [
+        "s|fk|public.sale_chain_members.sale_chain_members_BkEYEWpTrUXK_fkey",
+        "n|fk|public.sale_chain_members.sale_chain_members_BkEYEWpTrUXK_fkey",
+        "e|fk|public.sale_chain_members.sale_chain_members_BkEYEWpTrUXK_fkey",
+        "n|con|public.sale_chain_members.sale_chain_members_BkEYEWpTrUXK_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.sale_chain_members",
+        "n|sch|public",
+        "n|tbl|public.property_sales",
+        "n|sch|public",
+        "n|col|public.sale_chain_members.linked_property_sale_id",
+        "n|col|public.property_sales.id",
+        "e|uniqueness|public.property_sales.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "sale_price_adjustments"
+      ],
+      "writes": [
+        "s|fk|public.sale_price_adjustments.sale_price_adjustments_property_sale_id_property_sales_id_fkey",
+        "n|fk|public.sale_price_adjustments.sale_price_adjustments_property_sale_id_property_sales_id_fkey",
+        "e|fk|public.sale_price_adjustments.sale_price_adjustments_property_sale_id_property_sales_id_fkey",
+        "n|con|public.sale_price_adjustments.sale_price_adjustments_property_sale_id_property_sales_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.sale_price_adjustments",
+        "n|sch|public",
+        "n|tbl|public.property_sales",
+        "n|sch|public",
+        "n|col|public.sale_price_adjustments.property_sale_id",
+        "n|col|public.property_sales.id",
+        "e|uniqueness|public.property_sales.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "sales_deliveries"
+      ],
+      "writes": [
+        "s|fk|public.sales_deliveries.sales_deliveries_document_id_sales_documents_id_fkey",
+        "n|fk|public.sales_deliveries.sales_deliveries_document_id_sales_documents_id_fkey",
+        "e|fk|public.sales_deliveries.sales_deliveries_document_id_sales_documents_id_fkey",
+        "n|con|public.sales_deliveries.sales_deliveries_document_id_sales_documents_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.sales_deliveries",
+        "n|sch|public",
+        "n|tbl|public.sales_documents",
+        "n|sch|public",
+        "n|col|public.sales_deliveries.document_id",
+        "n|col|public.sales_documents.id",
+        "e|uniqueness|public.sales_documents.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "sales_documents"
+      ],
+      "writes": [
+        "s|fk|public.sales_documents.sales_documents_offer_id_sales_offers_id_fkey",
+        "n|fk|public.sales_documents.sales_documents_offer_id_sales_offers_id_fkey",
+        "e|fk|public.sales_documents.sales_documents_offer_id_sales_offers_id_fkey",
+        "n|con|public.sales_documents.sales_documents_offer_id_sales_offers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.sales_documents",
+        "n|sch|public",
+        "n|tbl|public.sales_offers",
+        "n|sch|public",
+        "n|col|public.sales_documents.offer_id",
+        "n|col|public.sales_offers.id",
+        "e|uniqueness|public.sales_offers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "sales_documents"
+      ],
+      "writes": [
+        "s|fk|public.sales_documents.sales_documents_property_sale_id_property_sales_id_fkey",
+        "n|fk|public.sales_documents.sales_documents_property_sale_id_property_sales_id_fkey",
+        "e|fk|public.sales_documents.sales_documents_property_sale_id_property_sales_id_fkey",
+        "n|con|public.sales_documents.sales_documents_property_sale_id_property_sales_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.sales_documents",
+        "n|sch|public",
+        "n|tbl|public.property_sales",
+        "n|sch|public",
+        "n|col|public.sales_documents.property_sale_id",
+        "n|col|public.property_sales.id",
+        "e|uniqueness|public.property_sales.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "sales_offers"
+      ],
+      "writes": [
+        "s|fk|public.sales_offers.sales_offers_listing_id_listings_id_fkey",
+        "n|fk|public.sales_offers.sales_offers_listing_id_listings_id_fkey",
+        "e|fk|public.sales_offers.sales_offers_listing_id_listings_id_fkey",
+        "n|con|public.sales_offers.sales_offers_listing_id_listings_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.sales_offers",
+        "n|sch|public",
+        "n|tbl|public.listings",
+        "n|sch|public",
+        "n|col|public.sales_offers.listing_id",
+        "n|col|public.listings.id",
+        "e|uniqueness|public.listings.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "sales_offers"
+      ],
+      "writes": [
+        "s|fk|public.sales_offers.sales_offers_property_id_properties_id_fkey",
+        "n|fk|public.sales_offers.sales_offers_property_id_properties_id_fkey",
+        "e|fk|public.sales_offers.sales_offers_property_id_properties_id_fkey",
+        "n|con|public.sales_offers.sales_offers_property_id_properties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.sales_offers",
+        "n|sch|public",
+        "n|tbl|public.properties",
+        "n|sch|public",
+        "n|col|public.sales_offers.property_id",
+        "n|col|public.properties.id",
+        "e|uniqueness|public.properties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "sales_offers"
+      ],
+      "writes": [
+        "s|fk|public.sales_offers.sales_offers_buyer_party_id_parties_id_fkey",
+        "n|fk|public.sales_offers.sales_offers_buyer_party_id_parties_id_fkey",
+        "e|fk|public.sales_offers.sales_offers_buyer_party_id_parties_id_fkey",
+        "n|con|public.sales_offers.sales_offers_buyer_party_id_parties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.sales_offers",
+        "n|sch|public",
+        "n|tbl|public.parties",
+        "n|sch|public",
+        "n|col|public.sales_offers.buyer_party_id",
+        "n|col|public.parties.id",
+        "e|uniqueness|public.parties.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "property_sales",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "sale_chain_members",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "sale_price_adjustments",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "sales_deliveries",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "sales_documents",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "sales_offers",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "sales_requests",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "solicitor_contacts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_sales",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_sales",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_sales",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_sales",
+        "name": "listing_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_sales",
+        "name": "property_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_sales",
+        "name": "buyer_party_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_sales",
+        "name": "currency_code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_sales",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_sales",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_sales",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_sales",
+        "name": "offer_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_sales",
+        "name": "agreed_price_pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_sales",
+        "name": "progression",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_sales",
+        "name": "contracts_exchanged_at",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_sales",
+        "name": "completed_at",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_sales",
+        "name": "fallen_through_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_sales",
+        "name": "fallen_through_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_chain_members",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_chain_members",
+        "name": "property_sale_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_chain_members",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_chain_members",
+        "name": "is_subject_anchor",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_chain_members",
+        "name": "linked_property_sale_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_chain_members",
+        "name": "external_chain_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_chain_members",
+        "name": "details",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_price_adjustments",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_price_adjustments",
+        "name": "property_sale_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_price_adjustments",
+        "name": "previous_price_pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_price_adjustments",
+        "name": "new_price_pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_price_adjustments",
+        "name": "delta_pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_price_adjustments",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_price_adjustments",
+        "name": "effective_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_price_adjustments",
+        "name": "deed_of_variation_ref",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_price_adjustments",
+        "name": "approved_by_user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_price_adjustments",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_deliveries",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_deliveries",
+        "name": "document_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_deliveries",
+        "name": "email",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_deliveries",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_deliveries",
+        "name": "reference",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_deliveries",
+        "name": "attempts",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_deliveries",
+        "name": "next_attempt_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_deliveries",
+        "name": "delivered_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_deliveries",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_documents",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_documents",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_documents",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_documents",
+        "name": "offer_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_documents",
+        "name": "property_sale_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_documents",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_documents",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_documents",
+        "name": "recipient",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_documents",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_documents",
+        "name": "pdf",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_documents",
+        "name": "sha256",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_documents",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_offers",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_offers",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_offers",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_offers",
+        "name": "listing_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_offers",
+        "name": "property_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_offers",
+        "name": "buyer_party_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_offers",
+        "name": "currency_code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_offers",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_offers",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_offers",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_offers",
+        "name": "amount_pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_offers",
+        "name": "viewing_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_offers",
+        "name": "parent_offer_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_offers",
+        "name": "thread_root_offer_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_offers",
+        "name": "revision_number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_offers",
+        "name": "terms",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_requests",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_requests",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_requests",
+        "name": "request_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_requests",
+        "name": "fingerprint",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_requests",
+        "name": "result",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_requests",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "solicitor_contacts",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "solicitor_contacts",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "solicitor_contacts",
+        "name": "firm_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "solicitor_contacts",
+        "name": "firm_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "solicitor_contacts",
+        "name": "contact_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "solicitor_contacts",
+        "name": "address",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "solicitor_contacts",
+        "name": "phone",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "solicitor_contacts",
+        "name": "email",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "solicitor_contacts",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_sales",
+        "name": "property_sales_organisation_id_branch_id_created_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "branch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_sales",
+        "name": "one_live_sale_per_listing",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "listing_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"status\" in ('in_progress','exchanged','completed')",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_chain_members",
+        "name": "sale_chain_position",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "property_sale_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "position",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_chain_members",
+        "name": "sale_chain_external",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "property_sale_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "external_chain_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_chain_members",
+        "name": "sale_chain_anchor",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "property_sale_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"is_subject_anchor\"",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_price_adjustments",
+        "name": "sale_price_adjustments_property_sale_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "property_sale_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_deliveries",
+        "name": "sales_deliveries_status_next_attempt_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "next_attempt_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_deliveries",
+        "name": "sales_deliveries_document_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "document_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_documents",
+        "name": "sales_documents_offer_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "offer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_documents",
+        "name": "sale_document_version",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "property_sale_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "kind",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "version",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "recipient",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_offers",
+        "name": "sales_offers_organisation_id_branch_id_created_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "branch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_offers",
+        "name": "sales_offers_listing_id_status_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "listing_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_offers",
+        "name": "sales_viewing_once",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "viewing_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_offers",
+        "name": "sales_thread_revision",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "thread_root_offer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "revision_number",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_offers",
+        "name": "sales_single_child",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "parent_offer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "solicitor_contacts",
+        "name": "solicitor_contacts_organisation_id_firm_key_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "firm_key",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_sales",
+        "name": "property_sales_listing_id_listings_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "listing_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "listings",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_sales",
+        "name": "property_sales_property_id_properties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "property_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "properties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_sales",
+        "name": "property_sales_buyer_party_id_parties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "buyer_party_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "parties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_sales",
+        "name": "property_sales_offer_id_sales_offers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "offer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "sales_offers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_chain_members",
+        "name": "sale_chain_members_property_sale_id_property_sales_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "property_sale_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "property_sales",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_chain_members",
+        "name": "sale_chain_members_BkEYEWpTrUXK_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "linked_property_sale_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "property_sales",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_price_adjustments",
+        "name": "sale_price_adjustments_property_sale_id_property_sales_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "property_sale_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "property_sales",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_deliveries",
+        "name": "sales_deliveries_document_id_sales_documents_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "document_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "sales_documents",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_documents",
+        "name": "sales_documents_offer_id_sales_offers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "offer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "sales_offers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_documents",
+        "name": "sales_documents_property_sale_id_property_sales_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "property_sale_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "property_sales",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_offers",
+        "name": "sales_offers_listing_id_listings_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "listing_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "listings",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_offers",
+        "name": "sales_offers_property_id_properties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "property_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "properties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_offers",
+        "name": "sales_offers_buyer_party_id_parties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "buyer_party_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "parties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_requests",
+        "name": "sales_requests_pkey",
+        "columns": [
+          "organisation_id",
+          "request_key"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_sales",
+        "name": "property_sales_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_chain_members",
+        "name": "sale_chain_members_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_price_adjustments",
+        "name": "sale_price_adjustments_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_deliveries",
+        "name": "sales_deliveries_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_documents",
+        "name": "sales_documents_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_offers",
+        "name": "sales_offers_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "solicitor_contacts",
+        "name": "solicitor_contacts_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_sales",
+        "name": "property_sales_offer_id_key",
+        "nameExplicit": false,
+        "columns": [
+          "offer_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_sales",
+        "name": "sale_price_positive",
+        "value": "\"agreed_price_pence\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "property_sales",
+        "name": "sale_status_dates",
+        "value": "\n    \"status\" in ('in_progress','exchanged','completed','fallen_through')\n    and (\"status\" = 'completed') = (\"completed_at\" is not null)\n    and (\"status\" = 'fallen_through') = (\"fallen_through_date\" is not null)\n    and (\"status\" = 'fallen_through') = (\"fallen_through_reason\" is not null)\n    and (\"status\" = 'fallen_through' or (\"status\" = 'in_progress') = (\"contracts_exchanged_at\" is null))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_chain_members",
+        "name": "sale_anchor_link",
+        "value": "\n    (\"is_subject_anchor\" and \"position\"=0 and \"linked_property_sale_id\" is not null and \"linked_property_sale_id\"=\"property_sale_id\" and \"details\" is null)\n    or (not \"is_subject_anchor\" and \"position\"<>0 and \"linked_property_sale_id\" is null and \"details\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sale_price_adjustments",
+        "name": "sale_adjustment_delta",
+        "value": "\"delta_pence\"=\"new_price_pence\"-\"previous_price_pence\" and \"delta_pence\" <> 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_offers",
+        "name": "sales_offer_positive",
+        "value": "\"amount_pence\" >= 100",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sales_offers",
+        "name": "sales_offer_status",
+        "value": "\"status\" in ('pending','relayed_to_vendor','countered','revised','financially_verified','accepted','declined','withdrawn','contracts_exchanged')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "solicitor_contacts",
+        "name": "solicitor_reachable",
+        "value": "\"phone\" is not null or \"email\" is not null",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

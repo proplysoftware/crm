@@ -1,0 +1,3896 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "55ac94bf-b6c8-4c79-96ce-d9ee08b4e3df",
+  "prevIds": [
+    "70e414da-deea-48e5-859f-cc927893117a"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_access_attempts"
+      ],
+      "writes": [
+        "s|tbl|public.compliance_access_attempts",
+        "n|tbl|public.compliance_access_attempts",
+        "e|tbl|public.compliance_access_attempts",
+        "n|rel|public.compliance_access_attempts",
+        "n|type|public.compliance_access_attempts",
+        "n|rel|public.compliance_access_attempts_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_blocks"
+      ],
+      "writes": [
+        "s|tbl|public.compliance_blocks",
+        "n|tbl|public.compliance_blocks",
+        "e|tbl|public.compliance_blocks",
+        "n|rel|public.compliance_blocks",
+        "n|type|public.compliance_blocks",
+        "n|rel|public.compliance_blocks_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_programme_defs"
+      ],
+      "writes": [
+        "s|tbl|public.compliance_programme_defs",
+        "n|tbl|public.compliance_programme_defs",
+        "e|tbl|public.compliance_programme_defs",
+        "n|rel|public.compliance_programme_defs",
+        "n|type|public.compliance_programme_defs",
+        "n|rel|public.compliance_programme_defs_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_tenant_service"
+      ],
+      "writes": [
+        "s|tbl|public.compliance_tenant_service",
+        "n|tbl|public.compliance_tenant_service",
+        "e|tbl|public.compliance_tenant_service",
+        "n|rel|public.compliance_tenant_service",
+        "n|type|public.compliance_tenant_service",
+        "n|rel|public.compliance_tenant_service_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_documents"
+      ],
+      "writes": [
+        "s|tbl|public.compliance_documents",
+        "n|tbl|public.compliance_documents",
+        "e|tbl|public.compliance_documents",
+        "n|rel|public.compliance_documents",
+        "n|type|public.compliance_documents",
+        "n|rel|public.compliance_documents_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_events"
+      ],
+      "writes": [
+        "s|tbl|public.compliance_events",
+        "n|tbl|public.compliance_events",
+        "e|tbl|public.compliance_events",
+        "n|rel|public.compliance_events",
+        "n|type|public.compliance_events",
+        "n|rel|public.compliance_events_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_grants"
+      ],
+      "writes": [
+        "s|tbl|public.compliance_grants",
+        "n|tbl|public.compliance_grants",
+        "e|tbl|public.compliance_grants",
+        "n|rel|public.compliance_grants",
+        "n|type|public.compliance_grants",
+        "n|rel|public.compliance_grants_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_programmes"
+      ],
+      "writes": [
+        "s|tbl|public.compliance_programmes",
+        "n|tbl|public.compliance_programmes",
+        "e|tbl|public.compliance_programmes",
+        "n|rel|public.compliance_programmes",
+        "n|type|public.compliance_programmes",
+        "n|rel|public.compliance_programmes_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_receipts"
+      ],
+      "writes": [
+        "s|tbl|public.compliance_receipts",
+        "n|tbl|public.compliance_receipts",
+        "e|tbl|public.compliance_receipts",
+        "n|rel|public.compliance_receipts",
+        "n|type|public.compliance_receipts",
+        "n|rel|public.compliance_receipts_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_block_units"
+      ],
+      "writes": [
+        "s|tbl|public.compliance_block_units",
+        "n|tbl|public.compliance_block_units",
+        "e|tbl|public.compliance_block_units",
+        "n|rel|public.compliance_block_units",
+        "n|type|public.compliance_block_units",
+        "n|rel|public.compliance_block_units_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_work_requests"
+      ],
+      "writes": [
+        "s|tbl|public.compliance_work_requests",
+        "n|tbl|public.compliance_work_requests",
+        "e|tbl|public.compliance_work_requests",
+        "n|rel|public.compliance_work_requests",
+        "n|type|public.compliance_work_requests",
+        "n|rel|public.compliance_work_requests_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "compliance_access_attempts",
+        "compliance_access_attempts_event_id_evidence_id_index"
+      ],
+      "writes": [
+        "s|idx|public.compliance_access_attempts_event_id_evidence_id_index",
+        "n|idx|public.compliance_access_attempts_event_id_evidence_id_index",
+        "e|idx|public.compliance_access_attempts_event_id_evidence_id_index",
+        "n|rel|public.compliance_access_attempts_event_id_evidence_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_access_attempts",
+        "n|sch|public",
+        "n|col|public.compliance_access_attempts.event_id",
+        "n|col|public.compliance_access_attempts.evidence_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "compliance_access_attempts",
+        "compliance_access_attempts_event_id_attempted_at_index"
+      ],
+      "writes": [
+        "s|idx|public.compliance_access_attempts_event_id_attempted_at_index",
+        "n|idx|public.compliance_access_attempts_event_id_attempted_at_index",
+        "e|idx|public.compliance_access_attempts_event_id_attempted_at_index",
+        "n|rel|public.compliance_access_attempts_event_id_attempted_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_access_attempts",
+        "n|sch|public",
+        "n|col|public.compliance_access_attempts.event_id",
+        "n|col|public.compliance_access_attempts.attempted_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "compliance_blocks",
+        "compliance_blocks_branch_id_label_index"
+      ],
+      "writes": [
+        "s|idx|public.compliance_blocks_branch_id_label_index",
+        "n|idx|public.compliance_blocks_branch_id_label_index",
+        "e|idx|public.compliance_blocks_branch_id_label_index",
+        "n|rel|public.compliance_blocks_branch_id_label_index"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_blocks",
+        "n|sch|public",
+        "n|col|public.compliance_blocks.branch_id",
+        "n|col|public.compliance_blocks.label"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "compliance_programme_defs",
+        "compliance_programme_defs_organisation_id_code_index"
+      ],
+      "writes": [
+        "s|idx|public.compliance_programme_defs_organisation_id_code_index",
+        "n|idx|public.compliance_programme_defs_organisation_id_code_index",
+        "e|idx|public.compliance_programme_defs_organisation_id_code_index",
+        "n|rel|public.compliance_programme_defs_organisation_id_code_index"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_programme_defs",
+        "n|sch|public",
+        "n|col|public.compliance_programme_defs.organisation_id",
+        "n|col|public.compliance_programme_defs.code"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "compliance_documents",
+        "compliance_documents_event_id_digest_index"
+      ],
+      "writes": [
+        "s|idx|public.compliance_documents_event_id_digest_index",
+        "n|idx|public.compliance_documents_event_id_digest_index",
+        "e|idx|public.compliance_documents_event_id_digest_index",
+        "n|rel|public.compliance_documents_event_id_digest_index"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_documents",
+        "n|sch|public",
+        "n|col|public.compliance_documents.event_id",
+        "n|col|public.compliance_documents.digest"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "compliance_events",
+        "compliance_events_programme_id_cycle_number_index"
+      ],
+      "writes": [
+        "s|idx|public.compliance_events_programme_id_cycle_number_index",
+        "n|idx|public.compliance_events_programme_id_cycle_number_index",
+        "e|idx|public.compliance_events_programme_id_cycle_number_index",
+        "n|rel|public.compliance_events_programme_id_cycle_number_index"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_events",
+        "n|sch|public",
+        "n|col|public.compliance_events.programme_id",
+        "n|col|public.compliance_events.cycle_number"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "compliance_events",
+        "compliance_one_open_cycle"
+      ],
+      "writes": [
+        "s|idx|public.compliance_one_open_cycle",
+        "n|idx|public.compliance_one_open_cycle",
+        "e|idx|public.compliance_one_open_cycle",
+        "n|rel|public.compliance_one_open_cycle"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_events",
+        "n|sch|public",
+        "n|col|public.compliance_events.programme_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "compliance_events",
+        "compliance_events_status_instruction_date_index"
+      ],
+      "writes": [
+        "s|idx|public.compliance_events_status_instruction_date_index",
+        "n|idx|public.compliance_events_status_instruction_date_index",
+        "e|idx|public.compliance_events_status_instruction_date_index",
+        "n|rel|public.compliance_events_status_instruction_date_index"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_events",
+        "n|sch|public",
+        "n|col|public.compliance_events.status",
+        "n|col|public.compliance_events.instruction_date"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "compliance_grants",
+        "compliance_grants_event_id_purpose_index"
+      ],
+      "writes": [
+        "s|idx|public.compliance_grants_event_id_purpose_index",
+        "n|idx|public.compliance_grants_event_id_purpose_index",
+        "e|idx|public.compliance_grants_event_id_purpose_index",
+        "n|rel|public.compliance_grants_event_id_purpose_index"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_grants",
+        "n|sch|public",
+        "n|col|public.compliance_grants.event_id",
+        "n|col|public.compliance_grants.purpose"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "compliance_programmes",
+        "compliance_programmes_property_id_programme_def_id_index"
+      ],
+      "writes": [
+        "s|idx|public.compliance_programmes_property_id_programme_def_id_index",
+        "n|idx|public.compliance_programmes_property_id_programme_def_id_index",
+        "e|idx|public.compliance_programmes_property_id_programme_def_id_index",
+        "n|rel|public.compliance_programmes_property_id_programme_def_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_programmes",
+        "n|sch|public",
+        "n|col|public.compliance_programmes.property_id",
+        "n|col|public.compliance_programmes.programme_def_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "compliance_programmes",
+        "compliance_programmes_block_id_programme_def_id_index"
+      ],
+      "writes": [
+        "s|idx|public.compliance_programmes_block_id_programme_def_id_index",
+        "n|idx|public.compliance_programmes_block_id_programme_def_id_index",
+        "e|idx|public.compliance_programmes_block_id_programme_def_id_index",
+        "n|rel|public.compliance_programmes_block_id_programme_def_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_programmes",
+        "n|sch|public",
+        "n|col|public.compliance_programmes.block_id",
+        "n|col|public.compliance_programmes.programme_def_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "compliance_programmes",
+        "compliance_programmes_organisation_id_branch_id_current_expiry_date_index"
+      ],
+      "writes": [
+        "s|idx|public.compliance_programmes_organisation_id_branch_id_current_expiry_date_index",
+        "n|idx|public.compliance_programmes_organisation_id_branch_id_current_expiry_date_index",
+        "e|idx|public.compliance_programmes_organisation_id_branch_id_current_expiry_date_index",
+        "n|rel|public.compliance_programmes_organisation_id_branch_id_current_expiry_date_index"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_programmes",
+        "n|sch|public",
+        "n|col|public.compliance_programmes.organisation_id",
+        "n|col|public.compliance_programmes.branch_id",
+        "n|col|public.compliance_programmes.current_expiry_date"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "compliance_programmes",
+        "compliance_programmes_last_sweep_at_id_index"
+      ],
+      "writes": [
+        "s|idx|public.compliance_programmes_last_sweep_at_id_index",
+        "n|idx|public.compliance_programmes_last_sweep_at_id_index",
+        "e|idx|public.compliance_programmes_last_sweep_at_id_index",
+        "n|rel|public.compliance_programmes_last_sweep_at_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_programmes",
+        "n|sch|public",
+        "n|col|public.compliance_programmes.last_sweep_at",
+        "n|col|public.compliance_programmes.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "compliance_block_units",
+        "compliance_block_units_block_id_index"
+      ],
+      "writes": [
+        "s|idx|public.compliance_block_units_block_id_index",
+        "n|idx|public.compliance_block_units_block_id_index",
+        "e|idx|public.compliance_block_units_block_id_index",
+        "n|rel|public.compliance_block_units_block_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_block_units",
+        "n|sch|public",
+        "n|col|public.compliance_block_units.block_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "compliance_work_requests",
+        "compliance_work_requests_event_id_kind_index"
+      ],
+      "writes": [
+        "s|idx|public.compliance_work_requests_event_id_kind_index",
+        "n|idx|public.compliance_work_requests_event_id_kind_index",
+        "e|idx|public.compliance_work_requests_event_id_kind_index",
+        "n|rel|public.compliance_work_requests_event_id_kind_index"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_work_requests",
+        "n|sch|public",
+        "n|col|public.compliance_work_requests.event_id",
+        "n|col|public.compliance_work_requests.kind"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "compliance_work_requests",
+        "compliance_work_requests_status_next_attempt_at_index"
+      ],
+      "writes": [
+        "s|idx|public.compliance_work_requests_status_next_attempt_at_index",
+        "n|idx|public.compliance_work_requests_status_next_attempt_at_index",
+        "e|idx|public.compliance_work_requests_status_next_attempt_at_index",
+        "n|rel|public.compliance_work_requests_status_next_attempt_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_work_requests",
+        "n|sch|public",
+        "n|col|public.compliance_work_requests.status",
+        "n|col|public.compliance_work_requests.next_attempt_at"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_access_attempts"
+      ],
+      "writes": [
+        "s|fk|public.compliance_access_attempts.compliance_access_attempts_event_id_compliance_events_id_fkey",
+        "n|fk|public.compliance_access_attempts.compliance_access_attempts_event_id_compliance_events_id_fkey",
+        "e|fk|public.compliance_access_attempts.compliance_access_attempts_event_id_compliance_events_id_fkey",
+        "n|con|public.compliance_access_attempts.compliance_access_attempts_event_id_compliance_events_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_access_attempts",
+        "n|sch|public",
+        "n|tbl|public.compliance_events",
+        "n|sch|public",
+        "n|col|public.compliance_access_attempts.event_id",
+        "n|col|public.compliance_events.id",
+        "e|uniqueness|public.compliance_events.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_access_attempts"
+      ],
+      "writes": [
+        "s|fk|public.compliance_access_attempts.compliance_access_attempts_ZmlaL88gWx9m_fkey",
+        "n|fk|public.compliance_access_attempts.compliance_access_attempts_ZmlaL88gWx9m_fkey",
+        "e|fk|public.compliance_access_attempts.compliance_access_attempts_ZmlaL88gWx9m_fkey",
+        "n|con|public.compliance_access_attempts.compliance_access_attempts_ZmlaL88gWx9m_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_access_attempts",
+        "n|sch|public",
+        "n|tbl|public.compliance_documents",
+        "n|sch|public",
+        "n|col|public.compliance_access_attempts.evidence_id",
+        "n|col|public.compliance_documents.id",
+        "e|uniqueness|public.compliance_documents.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_blocks"
+      ],
+      "writes": [
+        "s|fk|public.compliance_blocks.compliance_blocks_organisation_id_organisations_id_fkey",
+        "n|fk|public.compliance_blocks.compliance_blocks_organisation_id_organisations_id_fkey",
+        "e|fk|public.compliance_blocks.compliance_blocks_organisation_id_organisations_id_fkey",
+        "n|con|public.compliance_blocks.compliance_blocks_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_blocks",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.compliance_blocks.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_blocks"
+      ],
+      "writes": [
+        "s|fk|public.compliance_blocks.compliance_blocks_branch_id_branches_id_fkey",
+        "n|fk|public.compliance_blocks.compliance_blocks_branch_id_branches_id_fkey",
+        "e|fk|public.compliance_blocks.compliance_blocks_branch_id_branches_id_fkey",
+        "n|con|public.compliance_blocks.compliance_blocks_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_blocks",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.compliance_blocks.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_programme_defs"
+      ],
+      "writes": [
+        "s|fk|public.compliance_programme_defs.compliance_programme_defs_organisation_id_organisations_id_fkey",
+        "n|fk|public.compliance_programme_defs.compliance_programme_defs_organisation_id_organisations_id_fkey",
+        "e|fk|public.compliance_programme_defs.compliance_programme_defs_organisation_id_organisations_id_fkey",
+        "n|con|public.compliance_programme_defs.compliance_programme_defs_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_programme_defs",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.compliance_programme_defs.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_tenant_service"
+      ],
+      "writes": [
+        "s|fk|public.compliance_tenant_service.compliance_tenant_service_event_id_compliance_events_id_fkey",
+        "n|fk|public.compliance_tenant_service.compliance_tenant_service_event_id_compliance_events_id_fkey",
+        "e|fk|public.compliance_tenant_service.compliance_tenant_service_event_id_compliance_events_id_fkey",
+        "n|con|public.compliance_tenant_service.compliance_tenant_service_event_id_compliance_events_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_tenant_service",
+        "n|sch|public",
+        "n|tbl|public.compliance_events",
+        "n|sch|public",
+        "n|col|public.compliance_tenant_service.event_id",
+        "n|col|public.compliance_events.id",
+        "e|uniqueness|public.compliance_events.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_tenant_service"
+      ],
+      "writes": [
+        "s|fk|public.compliance_tenant_service.compliance_tenant_service_R7IK1nEeYdMv_fkey",
+        "n|fk|public.compliance_tenant_service.compliance_tenant_service_R7IK1nEeYdMv_fkey",
+        "e|fk|public.compliance_tenant_service.compliance_tenant_service_R7IK1nEeYdMv_fkey",
+        "n|con|public.compliance_tenant_service.compliance_tenant_service_R7IK1nEeYdMv_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_tenant_service",
+        "n|sch|public",
+        "n|tbl|public.compliance_documents",
+        "n|sch|public",
+        "n|col|public.compliance_tenant_service.document_id",
+        "n|col|public.compliance_documents.id",
+        "e|uniqueness|public.compliance_documents.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_tenant_service"
+      ],
+      "writes": [
+        "s|fk|public.compliance_tenant_service.compliance_tenant_service_tenancy_id_tenancies_id_fkey",
+        "n|fk|public.compliance_tenant_service.compliance_tenant_service_tenancy_id_tenancies_id_fkey",
+        "e|fk|public.compliance_tenant_service.compliance_tenant_service_tenancy_id_tenancies_id_fkey",
+        "n|con|public.compliance_tenant_service.compliance_tenant_service_tenancy_id_tenancies_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_tenant_service",
+        "n|sch|public",
+        "n|tbl|public.tenancies",
+        "n|sch|public",
+        "n|col|public.compliance_tenant_service.tenancy_id",
+        "n|col|public.tenancies.id",
+        "e|uniqueness|public.tenancies.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_documents"
+      ],
+      "writes": [
+        "s|fk|public.compliance_documents.compliance_documents_event_id_compliance_events_id_fkey",
+        "n|fk|public.compliance_documents.compliance_documents_event_id_compliance_events_id_fkey",
+        "e|fk|public.compliance_documents.compliance_documents_event_id_compliance_events_id_fkey",
+        "n|con|public.compliance_documents.compliance_documents_event_id_compliance_events_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_documents",
+        "n|sch|public",
+        "n|tbl|public.compliance_events",
+        "n|sch|public",
+        "n|col|public.compliance_documents.event_id",
+        "n|col|public.compliance_events.id",
+        "e|uniqueness|public.compliance_events.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_events"
+      ],
+      "writes": [
+        "s|fk|public.compliance_events.compliance_events_programme_id_compliance_programmes_id_fkey",
+        "n|fk|public.compliance_events.compliance_events_programme_id_compliance_programmes_id_fkey",
+        "e|fk|public.compliance_events.compliance_events_programme_id_compliance_programmes_id_fkey",
+        "n|con|public.compliance_events.compliance_events_programme_id_compliance_programmes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_events",
+        "n|sch|public",
+        "n|tbl|public.compliance_programmes",
+        "n|sch|public",
+        "n|col|public.compliance_events.programme_id",
+        "n|col|public.compliance_programmes.id",
+        "e|uniqueness|public.compliance_programmes.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_grants"
+      ],
+      "writes": [
+        "s|fk|public.compliance_grants.compliance_grants_event_id_compliance_events_id_fkey",
+        "n|fk|public.compliance_grants.compliance_grants_event_id_compliance_events_id_fkey",
+        "e|fk|public.compliance_grants.compliance_grants_event_id_compliance_events_id_fkey",
+        "n|con|public.compliance_grants.compliance_grants_event_id_compliance_events_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_grants",
+        "n|sch|public",
+        "n|tbl|public.compliance_events",
+        "n|sch|public",
+        "n|col|public.compliance_grants.event_id",
+        "n|col|public.compliance_events.id",
+        "e|uniqueness|public.compliance_events.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_grants"
+      ],
+      "writes": [
+        "s|fk|public.compliance_grants.compliance_grants_tenancy_id_tenancies_id_fkey",
+        "n|fk|public.compliance_grants.compliance_grants_tenancy_id_tenancies_id_fkey",
+        "e|fk|public.compliance_grants.compliance_grants_tenancy_id_tenancies_id_fkey",
+        "n|con|public.compliance_grants.compliance_grants_tenancy_id_tenancies_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_grants",
+        "n|sch|public",
+        "n|tbl|public.tenancies",
+        "n|sch|public",
+        "n|col|public.compliance_grants.tenancy_id",
+        "n|col|public.tenancies.id",
+        "e|uniqueness|public.tenancies.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_grants"
+      ],
+      "writes": [
+        "s|fk|public.compliance_grants.compliance_grants_document_id_compliance_documents_id_fkey",
+        "n|fk|public.compliance_grants.compliance_grants_document_id_compliance_documents_id_fkey",
+        "e|fk|public.compliance_grants.compliance_grants_document_id_compliance_documents_id_fkey",
+        "n|con|public.compliance_grants.compliance_grants_document_id_compliance_documents_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_grants",
+        "n|sch|public",
+        "n|tbl|public.compliance_documents",
+        "n|sch|public",
+        "n|col|public.compliance_grants.document_id",
+        "n|col|public.compliance_documents.id",
+        "e|uniqueness|public.compliance_documents.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_programmes"
+      ],
+      "writes": [
+        "s|fk|public.compliance_programmes.compliance_programmes_organisation_id_organisations_id_fkey",
+        "n|fk|public.compliance_programmes.compliance_programmes_organisation_id_organisations_id_fkey",
+        "e|fk|public.compliance_programmes.compliance_programmes_organisation_id_organisations_id_fkey",
+        "n|con|public.compliance_programmes.compliance_programmes_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_programmes",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.compliance_programmes.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_programmes"
+      ],
+      "writes": [
+        "s|fk|public.compliance_programmes.compliance_programmes_branch_id_branches_id_fkey",
+        "n|fk|public.compliance_programmes.compliance_programmes_branch_id_branches_id_fkey",
+        "e|fk|public.compliance_programmes.compliance_programmes_branch_id_branches_id_fkey",
+        "n|con|public.compliance_programmes.compliance_programmes_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_programmes",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.compliance_programmes.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_programmes"
+      ],
+      "writes": [
+        "s|fk|public.compliance_programmes.compliance_programmes_TuLepYOB3oQE_fkey",
+        "n|fk|public.compliance_programmes.compliance_programmes_TuLepYOB3oQE_fkey",
+        "e|fk|public.compliance_programmes.compliance_programmes_TuLepYOB3oQE_fkey",
+        "n|con|public.compliance_programmes.compliance_programmes_TuLepYOB3oQE_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_programmes",
+        "n|sch|public",
+        "n|tbl|public.compliance_programme_defs",
+        "n|sch|public",
+        "n|col|public.compliance_programmes.programme_def_id",
+        "n|col|public.compliance_programme_defs.id",
+        "e|uniqueness|public.compliance_programme_defs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_programmes"
+      ],
+      "writes": [
+        "s|fk|public.compliance_programmes.compliance_programmes_property_id_properties_id_fkey",
+        "n|fk|public.compliance_programmes.compliance_programmes_property_id_properties_id_fkey",
+        "e|fk|public.compliance_programmes.compliance_programmes_property_id_properties_id_fkey",
+        "n|con|public.compliance_programmes.compliance_programmes_property_id_properties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_programmes",
+        "n|sch|public",
+        "n|tbl|public.properties",
+        "n|sch|public",
+        "n|col|public.compliance_programmes.property_id",
+        "n|col|public.properties.id",
+        "e|uniqueness|public.properties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_programmes"
+      ],
+      "writes": [
+        "s|fk|public.compliance_programmes.compliance_programmes_block_id_compliance_blocks_id_fkey",
+        "n|fk|public.compliance_programmes.compliance_programmes_block_id_compliance_blocks_id_fkey",
+        "e|fk|public.compliance_programmes.compliance_programmes_block_id_compliance_blocks_id_fkey",
+        "n|con|public.compliance_programmes.compliance_programmes_block_id_compliance_blocks_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_programmes",
+        "n|sch|public",
+        "n|tbl|public.compliance_blocks",
+        "n|sch|public",
+        "n|col|public.compliance_programmes.block_id",
+        "n|col|public.compliance_blocks.id",
+        "e|uniqueness|public.compliance_blocks.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_receipts"
+      ],
+      "writes": [
+        "s|fk|public.compliance_receipts.compliance_receipts_organisation_id_organisations_id_fkey",
+        "n|fk|public.compliance_receipts.compliance_receipts_organisation_id_organisations_id_fkey",
+        "e|fk|public.compliance_receipts.compliance_receipts_organisation_id_organisations_id_fkey",
+        "n|con|public.compliance_receipts.compliance_receipts_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_receipts",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.compliance_receipts.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_receipts"
+      ],
+      "writes": [
+        "s|fk|public.compliance_receipts.compliance_receipts_programme_id_compliance_programmes_id_fkey",
+        "n|fk|public.compliance_receipts.compliance_receipts_programme_id_compliance_programmes_id_fkey",
+        "e|fk|public.compliance_receipts.compliance_receipts_programme_id_compliance_programmes_id_fkey",
+        "n|con|public.compliance_receipts.compliance_receipts_programme_id_compliance_programmes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_receipts",
+        "n|sch|public",
+        "n|tbl|public.compliance_programmes",
+        "n|sch|public",
+        "n|col|public.compliance_receipts.programme_id",
+        "n|col|public.compliance_programmes.id",
+        "e|uniqueness|public.compliance_programmes.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_block_units"
+      ],
+      "writes": [
+        "s|fk|public.compliance_block_units.compliance_block_units_property_id_properties_id_fkey",
+        "n|fk|public.compliance_block_units.compliance_block_units_property_id_properties_id_fkey",
+        "e|fk|public.compliance_block_units.compliance_block_units_property_id_properties_id_fkey",
+        "n|con|public.compliance_block_units.compliance_block_units_property_id_properties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_block_units",
+        "n|sch|public",
+        "n|tbl|public.properties",
+        "n|sch|public",
+        "n|col|public.compliance_block_units.property_id",
+        "n|col|public.properties.id",
+        "e|uniqueness|public.properties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_block_units"
+      ],
+      "writes": [
+        "s|fk|public.compliance_block_units.compliance_block_units_block_id_compliance_blocks_id_fkey",
+        "n|fk|public.compliance_block_units.compliance_block_units_block_id_compliance_blocks_id_fkey",
+        "e|fk|public.compliance_block_units.compliance_block_units_block_id_compliance_blocks_id_fkey",
+        "n|con|public.compliance_block_units.compliance_block_units_block_id_compliance_blocks_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_block_units",
+        "n|sch|public",
+        "n|tbl|public.compliance_blocks",
+        "n|sch|public",
+        "n|col|public.compliance_block_units.block_id",
+        "n|col|public.compliance_blocks.id",
+        "e|uniqueness|public.compliance_blocks.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_work_requests"
+      ],
+      "writes": [
+        "s|fk|public.compliance_work_requests.compliance_work_requests_event_id_compliance_events_id_fkey",
+        "n|fk|public.compliance_work_requests.compliance_work_requests_event_id_compliance_events_id_fkey",
+        "e|fk|public.compliance_work_requests.compliance_work_requests_event_id_compliance_events_id_fkey",
+        "n|con|public.compliance_work_requests.compliance_work_requests_event_id_compliance_events_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_work_requests",
+        "n|sch|public",
+        "n|tbl|public.compliance_events",
+        "n|sch|public",
+        "n|col|public.compliance_work_requests.event_id",
+        "n|col|public.compliance_events.id",
+        "e|uniqueness|public.compliance_events.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_work_requests"
+      ],
+      "writes": [
+        "s|fk|public.compliance_work_requests.compliance_work_requests_organisation_id_organisations_id_fkey",
+        "n|fk|public.compliance_work_requests.compliance_work_requests_organisation_id_organisations_id_fkey",
+        "e|fk|public.compliance_work_requests.compliance_work_requests_organisation_id_organisations_id_fkey",
+        "n|con|public.compliance_work_requests.compliance_work_requests_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_work_requests",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.compliance_work_requests.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "compliance_work_requests"
+      ],
+      "writes": [
+        "s|fk|public.compliance_work_requests.compliance_work_requests_branch_id_branches_id_fkey",
+        "n|fk|public.compliance_work_requests.compliance_work_requests_branch_id_branches_id_fkey",
+        "e|fk|public.compliance_work_requests.compliance_work_requests_branch_id_branches_id_fkey",
+        "n|con|public.compliance_work_requests.compliance_work_requests_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.compliance_work_requests",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.compliance_work_requests.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "compliance_access_attempts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "compliance_blocks",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "compliance_programme_defs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "compliance_tenant_service",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "compliance_documents",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "compliance_events",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "compliance_grants",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "compliance_programmes",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "compliance_receipts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "compliance_block_units",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "compliance_work_requests",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_access_attempts",
+        "name": "event_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_access_attempts",
+        "name": "attempt_number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_access_attempts",
+        "name": "attempted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_access_attempts",
+        "name": "channel",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_access_attempts",
+        "name": "notice_hours_given",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_access_attempts",
+        "name": "outcome",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_access_attempts",
+        "name": "formal_notice",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_access_attempts",
+        "name": "evidence_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_access_attempts",
+        "name": "actor_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_blocks",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_blocks",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_blocks",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_blocks",
+        "name": "label",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_blocks",
+        "name": "cost_code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programme_defs",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programme_defs",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programme_defs",
+        "name": "code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programme_defs",
+        "name": "settings",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_tenant_service",
+        "name": "event_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_tenant_service",
+        "name": "document_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_tenant_service",
+        "name": "tenancy_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_tenant_service",
+        "name": "party_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_tenant_service",
+        "name": "served_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_tenant_service",
+        "name": "channel",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_tenant_service",
+        "name": "proof",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_tenant_service",
+        "name": "actor_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_documents",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_documents",
+        "name": "event_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_documents",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_documents",
+        "name": "media_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_documents",
+        "name": "digest",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_documents",
+        "name": "contents",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_documents",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_events",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_events",
+        "name": "programme_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_events",
+        "name": "cycle_number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_events",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_events",
+        "name": "due_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_events",
+        "name": "instruction_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_events",
+        "name": "data",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_events",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_grants",
+        "name": "token_hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_grants",
+        "name": "event_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_grants",
+        "name": "purpose",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_grants",
+        "name": "party_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_grants",
+        "name": "tenancy_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_grants",
+        "name": "document_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_grants",
+        "name": "expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_grants",
+        "name": "revoked_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_grants",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "programme_def_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "property_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "block_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "service_level",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "wal_override_pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "preferred_contractor_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "compliance_state",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'missing'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "alert_band",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'none'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "most_recent_event_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "most_recent_compliant_event_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "current_expiry_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "not_applicable",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "hse_defence_status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'none'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "paused",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "last_sweep_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_receipts",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_receipts",
+        "name": "request_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_receipts",
+        "name": "actor_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_receipts",
+        "name": "digest",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_receipts",
+        "name": "programme_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_receipts",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_block_units",
+        "name": "property_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_block_units",
+        "name": "block_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_work_requests",
+        "name": "source_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_work_requests",
+        "name": "event_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_work_requests",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_work_requests",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_work_requests",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_work_requests",
+        "name": "intake",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_work_requests",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_work_requests",
+        "name": "issue_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_work_requests",
+        "name": "work_order_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_work_requests",
+        "name": "attempts",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_work_requests",
+        "name": "next_attempt_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_work_requests",
+        "name": "last_error",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_work_requests",
+        "name": "completed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_work_requests",
+        "name": "completion_document_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_work_requests",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_access_attempts",
+        "name": "compliance_access_attempts_event_id_evidence_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "event_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "evidence_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_access_attempts",
+        "name": "compliance_access_attempts_event_id_attempted_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "event_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "attempted_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_blocks",
+        "name": "compliance_blocks_branch_id_label_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "branch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "label",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programme_defs",
+        "name": "compliance_programme_defs_organisation_id_code_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "code",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_documents",
+        "name": "compliance_documents_event_id_digest_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "event_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "digest",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_events",
+        "name": "compliance_events_programme_id_cycle_number_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "programme_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "cycle_number",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_events",
+        "name": "compliance_one_open_cycle",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "programme_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"status\" NOT IN ('complete', 'cancelled')",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_events",
+        "name": "compliance_events_status_instruction_date_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "instruction_date",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_grants",
+        "name": "compliance_grants_event_id_purpose_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "event_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "purpose",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "compliance_programmes_property_id_programme_def_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "property_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "programme_def_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "compliance_programmes_block_id_programme_def_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "block_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "programme_def_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "compliance_programmes_organisation_id_branch_id_current_expiry_date_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "branch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "current_expiry_date",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "compliance_programmes_last_sweep_at_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "last_sweep_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_block_units",
+        "name": "compliance_block_units_block_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "block_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_work_requests",
+        "name": "compliance_work_requests_event_id_kind_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "event_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "kind",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_work_requests",
+        "name": "compliance_work_requests_status_next_attempt_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "next_attempt_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_access_attempts",
+        "name": "compliance_access_attempts_event_id_compliance_events_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "event_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "compliance_events",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_access_attempts",
+        "name": "compliance_access_attempts_ZmlaL88gWx9m_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "evidence_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "compliance_documents",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_blocks",
+        "name": "compliance_blocks_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_blocks",
+        "name": "compliance_blocks_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programme_defs",
+        "name": "compliance_programme_defs_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_tenant_service",
+        "name": "compliance_tenant_service_event_id_compliance_events_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "event_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "compliance_events",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_tenant_service",
+        "name": "compliance_tenant_service_R7IK1nEeYdMv_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "document_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "compliance_documents",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_tenant_service",
+        "name": "compliance_tenant_service_tenancy_id_tenancies_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tenancy_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tenancies",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_documents",
+        "name": "compliance_documents_event_id_compliance_events_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "event_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "compliance_events",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_events",
+        "name": "compliance_events_programme_id_compliance_programmes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "programme_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "compliance_programmes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_grants",
+        "name": "compliance_grants_event_id_compliance_events_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "event_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "compliance_events",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_grants",
+        "name": "compliance_grants_tenancy_id_tenancies_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tenancy_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tenancies",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_grants",
+        "name": "compliance_grants_document_id_compliance_documents_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "document_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "compliance_documents",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "compliance_programmes_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "compliance_programmes_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "compliance_programmes_TuLepYOB3oQE_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "programme_def_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "compliance_programme_defs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "compliance_programmes_property_id_properties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "property_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "properties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "compliance_programmes_block_id_compliance_blocks_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "block_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "compliance_blocks",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_receipts",
+        "name": "compliance_receipts_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_receipts",
+        "name": "compliance_receipts_programme_id_compliance_programmes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "programme_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "compliance_programmes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_block_units",
+        "name": "compliance_block_units_property_id_properties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "property_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "properties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_block_units",
+        "name": "compliance_block_units_block_id_compliance_blocks_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "block_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "compliance_blocks",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_work_requests",
+        "name": "compliance_work_requests_event_id_compliance_events_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "event_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "compliance_events",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_work_requests",
+        "name": "compliance_work_requests_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_work_requests",
+        "name": "compliance_work_requests_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_access_attempts",
+        "name": "compliance_access_attempts_pkey",
+        "columns": [
+          "event_id",
+          "attempt_number"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_tenant_service",
+        "name": "compliance_tenant_service_pkey",
+        "columns": [
+          "event_id",
+          "document_id",
+          "tenancy_id",
+          "party_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_receipts",
+        "name": "compliance_receipts_pkey",
+        "columns": [
+          "organisation_id",
+          "request_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_blocks",
+        "name": "compliance_blocks_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programme_defs",
+        "name": "compliance_programme_defs_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_documents",
+        "name": "compliance_documents_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_events",
+        "name": "compliance_events_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_grants",
+        "name": "compliance_grants_pkey",
+        "columns": [
+          "token_hash"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "compliance_programmes_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_block_units",
+        "name": "compliance_block_units_pkey",
+        "columns": [
+          "property_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_work_requests",
+        "name": "compliance_work_requests_pkey",
+        "columns": [
+          "source_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_events",
+        "name": "compliance_event_status",
+        "value": "\"status\" IN ('pending','instruction_requested','awaiting_approval','in_progress','awaiting_review','remedials_raised','completed_remedials_raised','complete','cancelled')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_events",
+        "name": "compliance_instruction_window",
+        "value": "\"instruction_date\" <= \"due_date\" AND \"cycle_number\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "compliance_target_xor",
+        "value": "num_nonnulls(\"property_id\",\"block_id\") = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "compliance_programmes",
+        "name": "compliance_nonnegative_wal",
+        "value": "\"wal_override_pence\" >= 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

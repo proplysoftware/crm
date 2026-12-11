@@ -1,9 +1,25 @@
 import { Schema } from "effect"
 
-export const StaffRole = Schema.Literals(["admin", "manager", "negotiator", "valuer", "accounts"])
+export const StaffRole = Schema.Literals([
+  "admin",
+  "manager",
+  "negotiator",
+  "valuer",
+  "accounts",
+  "property_manager",
+])
 export type StaffRole = typeof StaffRole.Type
 
-export const StaffPermission = Schema.Literals(["nominated_officer", "approve_proposals"])
+export const StaffPermission = Schema.Literals([
+  "nominated_officer",
+  "approve_proposals",
+  "read:viewings",
+  "write:viewings",
+  "read:diary",
+  "write:keys",
+  "write:sales_offers",
+  "write:lettings_offers",
+])
 export type StaffPermission = typeof StaffPermission.Type
 
 export const ValuationType = Schema.Literals(["sales", "lettings", "sales_and_lettings"])
@@ -280,11 +296,12 @@ export type MarketCapability = typeof MarketCapability.Type
 export const VerificationProviderName = Schema.Literals(["manual", "didit", "trustid"])
 export type VerificationProviderName = typeof VerificationProviderName.Type
 
-export const VerificationUse = Schema.Literals(["owner_aml", "right_to_rent"])
+export const VerificationUse = Schema.Literals(["buyer_aml", "owner_aml", "right_to_rent"])
 export type VerificationUse = typeof VerificationUse.Type
 
 export const VerificationSubjectRole = Schema.Literals([
   "owner",
+  "buyer",
   "attorney",
   "executor",
   "director",
@@ -359,9 +376,16 @@ export const ListingKind = Schema.Literals(["sale", "letting"])
 export type ListingKind = typeof ListingKind.Type
 
 export const ListingStatus = Schema.Literals([
+  "appraisal",
+  "valuation_completed",
+  "not_instructed",
+  "let_marketing",
   "instructed",
   "available",
   "under_offer",
+  "reserved",
+  "exchanged",
+  "under_offer_marketing",
   "sold_stc",
   "let_agreed",
   "completed",
@@ -384,6 +408,7 @@ export const LaunchGateCode = Schema.Literals([
   "EPC_MISSING_OR_EXPIRED",
   "MEES_BELOW_MINIMUM_BAND_E",
   "LICENCE_REQUIRED_MISSING",
+  "DECANT_HOLD",
   "PROPERTY_ARCHIVED",
   "COMPLIANCE_HOLD_ACTIVE",
   "PRIMARY_PHOTO_MISSING",
@@ -391,6 +416,11 @@ export const LaunchGateCode = Schema.Literals([
 export type LaunchGateCode = typeof LaunchGateCode.Type
 
 export const TaskKind = Schema.Literals([
+  "viewing_follow_up",
+  "viewing_no_show",
+  "viewing_access",
+  "key_security_incident",
+  "marketing_review",
   "proposal_follow_up",
   "proposal_unopened",
   "proposal_hot",
@@ -402,7 +432,16 @@ export const TaskKind = Schema.Literals([
   "review_owner_answers",
   "approval_request",
   "promise",
+  "sales_follow_up",
   "verification_chase",
+  "compliance",
+  "lettings",
+  "accounts_review",
+  "complaint_review",
+  "decant",
+  "maintenance_review",
+  "arrears_review",
+  "rent_review",
 ])
 export type TaskKind = typeof TaskKind.Type
 

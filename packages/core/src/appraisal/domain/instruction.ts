@@ -80,6 +80,7 @@ export interface LaunchGateInput {
   readonly earlyStartWaiverSignedAt: Date | null
   readonly revokedAt: Date | null
   readonly archivedAt: Date | null
+  readonly decantHold?: boolean
   readonly complianceHoldActive: boolean
   readonly owners: ReadonlyArray<{ readonly partyId: string; readonly kind: "person" | "company" }>
   readonly requiredSubjects: ReadonlyArray<{
@@ -223,6 +224,7 @@ export const evaluateLaunchGates = (input: LaunchGateInput): GateResult => {
   }
 
   if (input.archivedAt !== null) fail("PROPERTY_ARCHIVED", "Restore the property before marketing.")
+  if (input.decantHold) fail("DECANT_HOLD", "Resolve the decant hold before marketing.")
   if (input.complianceHoldActive) fail("COMPLIANCE_HOLD_ACTIVE", "A compliance hold is active.")
   if (isPublic && !input.hasPrimaryPhoto) fail("PRIMARY_PHOTO_MISSING", "Add a primary photo.")
 

@@ -18,3 +18,16 @@ export type NewContact = typeof contacts.$inferInsert
 export * from "./auth-schema"
 
 export * from "./appraisal-schema"
+
+export * from "./tenancy-schema"
+export * from "./compliance-schema"
+export * from "./lettings-schema"
+export * from "./accounting-schema"
+export * from "./viewing-schema"
+export * from "./sales-schema"
+export * from "./tenancy-lifecycle-schema"
+export * from "./maintenance-schema"
+export * from "./rent-increase-schema"
+export * from "./payout-schema"
+export * from "./arrears-schema"
+export * from "./decant-schema"

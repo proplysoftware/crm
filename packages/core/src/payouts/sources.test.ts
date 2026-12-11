@@ -1,0 +1,39 @@
+import { it, expect } from "vitest"
+import { Schema } from "effect"
+import { StatementItems, StoredItems, SourceSnapshot } from "@proply/contracts/payouts"
+
+const rent = {
+  id: "alloc1",
+  kind: "rent",
+  propertyId: "prop1",
+  tenancyId: "ten1",
+  date: "2026-12-10",
+  amountPence: 100001n,
+  vatPence: 0n,
+  contractorId: null,
+  paid: true,
+  pairedDemandId: null,
+  pairedDemandTotalPence: null,
+  pairedDemandClearedPence: null,
+}
+const cost = {
+  ...rent,
+  id: "inv1",
+  kind: "contractor",
+  amountPence: 11000n,
+  tenancyId: null,
+  contractorId: "pty2",
+}
+it("preserves a vacant-period cost alongside rent in the frozen rows and owner snapshot", () => {
+  const sources = Schema.decodeUnknownSync(StatementItems)([rent, cost])
+  const frozen = Schema.decodeUnknownSync(StoredItems)(Schema.encodeSync(StoredItems)(sources))
+  expect(frozen).toEqual([rent, cost])
+  const snapshot = Schema.decodeUnknownSync(Schema.Array(SourceSnapshot))(
+    frozen.map((line) => ({ ...line, amount: String(line.amountPence) })),
+  )
+  expect(snapshot.map((s) => s.tenancyId)).toEqual(["ten1", null])
+})
+it("refuses to detach a rent receipt from its tenancy", () => {
+  expect(Schema.is(StatementItems)([{ ...rent, tenancyId: null }])).toBe(false)
+  expect(Schema.is(SourceSnapshot)({ ...rent, amount: 100001n, tenancyId: null })).toBe(false)
+})
