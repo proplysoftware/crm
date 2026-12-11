@@ -6,8 +6,10 @@ import { createCharge, listTenancyInvoices } from "../accounting"
 import { addLondonDays } from "../appraisal/domain/dates"
 import { hasDatabase } from "../appraisal/services/test-fixtures"
 import { listTenancyKeys } from "../viewing"
+import { lettingsAddContact } from "./contacts"
 import { lettingsAct } from "./commands"
 import { certificates, executeAgreement, services, verifyApplicant, withLetting } from "./fixtures"
+import { runLettingReminders } from "./reminders"
 import { getHolding } from "./holding"
 import { getTenancy } from "./tenancy"
 
@@ -77,10 +79,12 @@ describe.skipIf(!hasDatabase)("Letting lifecycle", () =>
             yield* certificates(f, id)
             yield* Effect.flip(act(activate))
             const agreementId = yield* executeAgreement(f, id)
-            const live = { ...activate, agreementId }
+            yield* runLettingReminders()
+            assert.equal((yield* getHolding(app))?.refundDue, addLondonDays(date, 6))
+            const live = { ...activate, agreementId, version: 3 }
             yield* Effect.flip(act({ ...live, consent: null }))
             assert.isEmpty(yield* listTenancyInvoices(actor, target))
-            assert.equal((yield* getTenancy(actor, id)).version, 2)
+            assert.equal((yield* getTenancy(actor, id)).version, 3)
             const activateKey = crypto.randomUUID()
             yield* act(live, activateKey)
             yield* act(live, activateKey)
@@ -139,6 +143,18 @@ describe.skipIf(!hasDatabase)("Letting lifecycle", () =>
             )
             assert.isEmpty(yield* listTenancyKeys(actor, id))
             const version = Effect.map(getTenancy(actor, id), (t) => t.version)
+            const contact = {
+              requestId: crypto.randomUUID(),
+              listingId,
+              activeTenancyId: id,
+              kind: "person",
+              displayName: "Deposit payer",
+              email: "payer@example.test",
+              phone: null,
+            } as const
+            yield* Effect.flip(lettingsAddContact(actor, { ...contact, activeTenancyId: "other" }))
+            yield* Effect.flip(lettingsAddContact({ ...actor, role: "negotiator" }, contact))
+            const payer = yield* lettingsAddContact(actor, contact)
             const funds = {
               _tag: "recordFunds",
               id,
@@ -151,7 +167,7 @@ describe.skipIf(!hasDatabase)("Letting lifecycle", () =>
               kind: "deposit",
               amountPence: 75000n,
               version: yield* version,
-              payerPartyId: f.tenant,
+              payerPartyId: payer.id,
             })
             yield* act({ ...funds, kind: "rent", amountPence: 100001n, version: yield* version })
             yield* act({
@@ -169,7 +185,7 @@ describe.skipIf(!hasDatabase)("Letting lifecycle", () =>
               recipients: [partyId],
             } as const
             yield* Effect.flip(act(serve))
-            yield* act({ ...serve, recipients: [partyId, f.tenant] })
+            yield* act({ ...serve, recipients: [partyId, payer.id] })
             yield* act({ ...checkIn, version: yield* version })
             assert.equal((yield* listTenancyKeys(actor, id))[0]?.keySetId, keySetId)
             assert.lengthOf(yield* db.query.diaryEvents.findMany({ where: { propertyId } }), 2)

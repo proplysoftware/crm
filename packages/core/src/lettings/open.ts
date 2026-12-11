@@ -151,6 +151,10 @@ export const saveOpen = Effect.fn("Lettings.open")(function* (
   }
   if (existingId) {
     const t = yield* getTenancy(actor, existingId)
+    if (terms.startDate < t.originalTermStartDate)
+      return yield* invalid(
+        "Start a new tenancy to move the first due date before the original term.",
+      )
     if (t.status !== "open" || terms.roomId !== t.roomId)
       return yield* conflict("Only an open tenancy on the same property or room can be edited.")
     if (applicationId) {

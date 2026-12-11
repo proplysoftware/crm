@@ -23,6 +23,7 @@ import {
 import { addLondonDays, addLondonMonths, londonDate } from "../appraisal/domain/dates"
 import {
   decodeLettingsTerms,
+  emitEvent,
   decodeMaterialInfo,
   requireNoHold,
   requireOpenInstruction,
@@ -45,8 +46,6 @@ export const scope = (actor: StaffActor, branchId: string) => ({
   organisationId: actor.organisationId,
   branchId,
 })
-export const financialRole = (actor: StaffActor) =>
-  actor.role === "admin" || actor.role === "manager" || actor.role === "accounts"
 export const stringValue = (value: unknown) =>
   JSON.stringify(value, (_, v: unknown) => (typeof v === "bigint" ? String(v) : v))
 export const record = Effect.fn("Lettings.record")(function* (
@@ -302,6 +301,7 @@ export const changeListing = Effect.fn("Lettings.listing")(function* (
     actor.userId,
     branchId,
   )
+  yield* emitEvent(actor.organisationId, branchId, "listing", listing.id, "listing.status_changed")
 })
 export const versionCheck = (current: number, expected: number) =>
   current === expected

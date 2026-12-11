@@ -63,6 +63,8 @@ export const newDraft = (tag: Tag, manager: boolean, d?: LettingDetail): Draft =
     ["checkedOn", d?.today ?? ""],
     ["paidOn", d?.today ?? ""],
     ["date", d?.today ?? ""],
+    ["writtenTermsProof", d?.writtenTermsProof ?? ""],
+    ["representativeId", d?.representativeId ?? ""],
     ["role0", "lead_tenant"],
     ["payerPartyId", t?.leadTenantId ?? ""],
     ["recipientPartyId", t?.tenancyType === "company_let" ? "" : (t?.leadTenantId ?? "")],
@@ -143,7 +145,7 @@ export function fieldsFor(draft: Draft, listings: readonly Listed[], matches: Ch
   const occupiers = household.filter((p) =>
     members.some((m) => m.partyId === p.value && m.kind === "person" && m.role !== "guarantor"),
   )
-  const search = () =>
+  const search = () => {
     add(
       "search",
       "Find a person or company",
@@ -152,6 +154,9 @@ export function fieldsFor(draft: Draft, listings: readonly Listed[], matches: Ch
       true,
       "Search by name, email or phone. Select a result below.",
     )
+    if ((listing || d?.listingId) && (draft.manager || tag !== "recordFunds"))
+      add("addContact", "Add a new contact", "button")
+  }
   const evidence = (label = "Evidence reference") =>
     add(
       "evidence",
@@ -362,6 +367,45 @@ export function fieldsFor(draft: Draft, listings: readonly Listed[], matches: Ch
     case "cancel":
       add("reason", "Reason for cancellation", "textarea", false, true)
       bool("reopenListing", "Put the listing back on the market")
+      break
+    case "inviteSignatures": {
+      const kinds = [{ value: "tenancy_agreement_ast", label: "Tenancy agreement" }]
+      if (members.some((m) => m.role === "guarantor"))
+        kinds.push({ value: "guarantor_deed", label: "Guarantor deed" })
+      select("category", "Document", kinds, false, true)
+      if (v.get("category") === "tenancy_agreement_ast") {
+        if (t?.tenancyType === "company_let")
+          select("representativeId", "Authorised company signatory", occupiers)
+        else
+          add(
+            "writtenTermsProof",
+            "Proof of written terms served before signing",
+            "text",
+            false,
+            true,
+          )
+      }
+      add(
+        "pdf",
+        "Final PDF for signature",
+        "file",
+        false,
+        true,
+        "Use the agreed terms and all required statutory clauses. Invitations go to the linked parties.",
+      )
+      break
+    }
+    case "voidInvitation":
+      select(
+        "envelopeId",
+        "Invitation",
+        (d?.envelopes ?? [])
+          .filter((e) => ["created", "in_progress"].includes(e.status))
+          .map((e) => ({ value: e.id, label: e.title })),
+        false,
+        true,
+      )
+      add("reason", "Reason", "textarea", false, true)
       break
     case "activate": {
       const docs = (category: string) =>

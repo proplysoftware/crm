@@ -13,7 +13,8 @@ import {
 } from "@proply/db"
 import { requireBranchAccess, requireRole, Transaction } from "../platform"
 import { decideHolding, getHolding, manageHolding } from "./holding"
-import { activate, cancel } from "./lifecycle"
+import { invite } from "./signing"
+import { activate, cancel, activationReadiness } from "./lifecycle"
 import { postMoveIn } from "./move-in"
 import { createApplication, decideOffer, offerCreate } from "./offers"
 import { acceptApplication, saveOpen } from "./open"
@@ -56,6 +57,8 @@ type ApplicationAction =
 type TenancyAction =
   | CheckAction
   | Action<
+      | "inviteSignatures"
+      | "voidInvitation"
       | "updateTenancy"
       | "activate"
       | "cancel"
@@ -252,11 +255,36 @@ const editTenancy = Effect.fn("Lettings.editTenancy")(function* (
         stringValue({ partyId: action.partyId, result: result.result }),
       )
     }
+    case "inviteSignatures":
+    case "voidInvitation":
     case "activate":
     case "cancel":
     case "updateTenancy": {
       if (t.status !== "open") return yield* conflict("Only an open tenancy can be changed.")
-      const source = yield* market(actor, t.listingId, true, action["_tag"] === "cancel")
+      if (t.applicationId && action["_tag"] === "activate") {
+        yield* db
+          .select({ id: tenancyApplications.id })
+          .from(tenancyApplications)
+          .where(eq(tenancyApplications.id, t.applicationId))
+          .for("update")
+          .pipe(Effect.orDie)
+      }
+      const source = yield* market(
+        actor,
+        t.listingId,
+        true,
+        action["_tag"] === "cancel" || action["_tag"] === "voidInvitation",
+      )
+      if (action["_tag"] === "inviteSignatures" || action["_tag"] === "voidInvitation") {
+        if (action["_tag"] === "inviteSignatures") {
+          yield* checkTerms(source, snapshot, t.depositPence)
+          yield* ensureAvailable(source, snapshot, t.applicationId, t.id)
+          const { issues } = yield* activationReadiness(actor, snapshot)
+          if (issues.length)
+            return yield* blocked("Complete these checks before sending the agreement.", issues)
+        }
+        return yield* invite(actor, snapshot, source, action, requestId)
+      }
       if (action["_tag"] === "cancel") return yield* cancel(actor, snapshot, source, action)
       if (action["_tag"] === "activate") return yield* activate(actor, snapshot, source, action)
       return yield* saveOpen(actor, source, action, action, t.applicationId, t.id)
@@ -297,6 +325,8 @@ const execute = Effect.fn("Lettings.execute")(function* (
         null,
         null,
       )
+    case "inviteSignatures":
+    case "voidInvitation":
     case "activate":
     case "cancel":
     case "updateTenancy":
@@ -318,6 +348,8 @@ const execute = Effect.fn("Lettings.execute")(function* (
 
 const roles = (action: LettingAction): readonly StaffActor["role"][] => {
   switch (action["_tag"]) {
+    case "inviteSignatures":
+    case "voidInvitation":
     case "activate":
     case "cancel":
     case "serveRetentionNotice":

@@ -4,6 +4,8 @@ import {
   and,
   asc,
   Database,
+  documents,
+  esignEnvelopes,
   eq,
   holdingDeposits,
   inArray,
@@ -137,12 +139,19 @@ export const followUp = Effect.fn("Lettings.followUp")(function* (
 
 const processReminder = Effect.fn("Lettings.reminder")(function* (
   candidate: typeof reminders.$inferSelect,
-  day: string,
 ) {
   const db = yield* Database
   const { organisationId, subjectId, branchId, kind } = candidate
   const q = db.$client
-  const holding = ["expires", "notice", "notice_pending", "holding", "refund"].includes(kind)
+  const holding = [
+    "expires",
+    "notice",
+    "notice_pending",
+    "holding",
+    "refund",
+    "signed",
+    "settlement_due",
+  ].includes(kind)
   if (holding)
     yield* q`SELECT id FROM tenancy_applications WHERE id=${subjectId} FOR UPDATE`.pipe(
       Effect.orDie,
@@ -161,12 +170,17 @@ const processReminder = Effect.fn("Lettings.reminder")(function* (
   const outbox = yield* Outbox
   let title = pending.title
   let topic = "lettings.reminder.due"
-  if (kind === "expires" || kind === "notice") {
+  if (kind === "expires" || kind === "notice" || kind === "settlement_due") {
     const [hd] = yield* db
       .update(holdingDeposits)
       .set({
         status: "refund_due",
-        refundDue: kind === "notice" ? day : dayOf(pending.dueOn, LETTINGS.dispositionDays),
+        refundDue:
+          kind === "settlement_due"
+            ? addLondonDays(pending.dueOn, -1)
+            : kind === "notice"
+              ? pending.dueOn
+              : dayOf(pending.dueOn, LETTINGS.dispositionDays),
       })
       .where(
         and(
@@ -179,9 +193,11 @@ const processReminder = Effect.fn("Lettings.reminder")(function* (
       .pipe(Effect.orDie)
     if (hd) {
       title =
-        kind === "expires"
-          ? "Holding agreement expired. Refund by " + hd.refundDue
-          : "Retention notice missed. Refund the holding deposit immediately."
+        kind === "settlement_due"
+          ? "Refund overdue after signing. Escalate to the branch manager."
+          : kind === "expires"
+            ? "Holding agreement expired. Refund by " + hd.refundDue
+            : "Retention notice missed. Refund the holding deposit immediately."
       topic = "holding_deposit.deadline_expired"
       const [app] = yield* db
         .update(tenancyApplications)
@@ -248,10 +264,85 @@ const processReminder = Effect.fn("Lettings.reminder")(function* (
   })
   return 1
 })
+const trackAgreements = Effect.fn("Lettings.trackAgreements")(function* () {
+  const db = yield* Database
+  const apps = yield* db
+    .select({
+      app: tenancyApplications,
+      signedAt: esignEnvelopes.completedAt,
+      holding: holdingDeposits,
+    })
+    .from(tenancyApplications)
+    .innerJoin(holdingDeposits, eq(holdingDeposits.applicationId, tenancyApplications.id))
+    .innerJoin(
+      documents,
+      and(
+        eq(documents.linkedEntityId, tenancyApplications.convertedTenancyId),
+        eq(documents.organisationId, tenancyApplications.organisationId),
+        eq(documents.branchId, tenancyApplications.branchId),
+      ),
+    )
+    .innerJoin(
+      esignEnvelopes,
+      and(
+        eq(esignEnvelopes.documentId, documents.id),
+        eq(esignEnvelopes.organisationId, tenancyApplications.organisationId),
+        eq(esignEnvelopes.branchId, tenancyApplications.branchId),
+      ),
+    )
+    .where(
+      and(
+        eq(holdingDeposits.status, "received"),
+        isNull(holdingDeposits.refundDue),
+        eq(documents.category, "tenancy_agreement_ast"),
+        eq(esignEnvelopes.status, "completed"),
+        isNotNull(esignEnvelopes.completedAt),
+      ),
+    )
+    .orderBy(asc(esignEnvelopes.completedAt))
+    .limit(LETTINGS.batchSize)
+    .for("update", { of: tenancyApplications, skipLocked: true })
+    .pipe(Effect.orDie)
+  for (const { app, signedAt, holding } of apps) {
+    if (!signedAt) continue
+    const grant = londonDate(signedAt)
+    const due = dayOf(
+      grant < holding.agreementDeadlineAt ? grant : holding.agreementDeadlineAt,
+      LETTINGS.dispositionDays,
+    )
+    const [updated] = yield* db
+      .update(holdingDeposits)
+      .set({
+        refundDue: due,
+        ...(grant >= holding.agreementDeadlineAt ? { status: "refund_due" } : {}),
+      })
+      .where(
+        and(
+          eq(holdingDeposits.id, holding.id),
+          isNull(holdingDeposits.refundDue),
+          isNull(holdingDeposits.disposedAt),
+        ),
+      )
+      .returning()
+      .pipe(Effect.orDie)
+    if (!updated) continue
+    yield* retire(app.id, ["holding", "expires"])
+    yield* schedule(
+      app,
+      "signed",
+      grant,
+      grant < holding.agreementDeadlineAt
+        ? "Refund or allocate the holding deposit by " + due
+        : "Refund the holding deposit by " + due,
+    )
+    yield* schedule(app, "settlement_due", addLondonDays(due, 1), "Holding deposit refund overdue.")
+  }
+})
 export const runLettingReminders = Effect.fn("Lettings.runReminders")(function* () {
   const db = yield* Database
   const tx = yield* Transaction
   const day = yield* today
+  yield* tx.run(trackAgreements())
   yield* tx.run(
     Effect.gen(function* () {
       const untracked = yield* db
@@ -282,7 +373,7 @@ export const runLettingReminders = Effect.fn("Lettings.runReminders")(function* 
     .limit(LETTINGS.batchSize)
     .pipe(Effect.orDie)
   let processed = 0
-  for (const row of due) processed += yield* tx.run(processReminder(row, day))
+  for (const row of due) processed += yield* tx.run(processReminder(row))
   return processed
 })
 export const LETTING_JOB = {

@@ -3,7 +3,7 @@ import { Effect, Schema } from "effect"
 import { OrganisationId } from "@proply/contracts/appraisal"
 import { LettingDetail } from "@proply/contracts/lettings"
 import { hasDatabase } from "../appraisal/services/test-fixtures"
-import { services, withLetting } from "./fixtures"
+import { services, withLetting, verifyApplicant } from "./fixtures"
 import { lettingsGet, lettingsList, lettingsListings } from "./reads"
 
 describe.skipIf(!hasDatabase)("Letting records", () =>
@@ -77,7 +77,14 @@ describe.skipIf(!hasDatabase)("Letting records", () =>
             ...f.proposal,
             ...f.options,
           })
+          yield* verifyApplicant(f, "tenancy", record.id, 1)
           const detail = yield* lettingsGet(f.actor, record)
+          assert.equal(detail.members[0]?.dateOfBirth, "1990-01-01")
+          assert.isTrue(detail.checks.some((c) => c.annualIncomePence === 7000000n))
+          const limited = yield* lettingsGet({ ...f.actor, role: "accounts" }, record)
+          assert.isNull(limited.members[0]?.dateOfBirth)
+          assert.isNull(limited.tenancy?.parties[0]?.dateOfBirth)
+          assert.isTrue(limited.checks.every((c) => c.annualIncomePence === null))
           assert.include(detail.blockers, "EPC missing")
           assert.equal(detail.tenancy?.rentPence, 100001n)
           const summary = yield* lettingsList(f.actor, {

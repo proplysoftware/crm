@@ -9,7 +9,7 @@ import {
   tenancyApplications,
   applicationApplicants,
 } from "@proply/db"
-import { Ids, References, requireBranchAccess, requireRole } from "../platform"
+import { Ids, References, requireBranchAccess, requirePermission, requireRole } from "../platform"
 import { queueMessages } from "../appraisal/services/messages"
 import { validateRoster } from "./people"
 import {
@@ -37,13 +37,18 @@ export const provision = (source: PropertyScope) => ({
   instructionId: source.instruction.id,
   propertyId: source.property.id,
 })
+export const requireOfferAccess = (actor: StaffActor) =>
+  actor.role === "negotiator" && actor.permissions.some((p) => p.includes(":"))
+    ? requirePermission(actor, "write:lettings_offers")
+    : requireRole(actor, ["admin", "manager", "negotiator"])
 export const offerCreate = Effect.fn("Lettings.offerCreate")(function* (
   actor: StaffActor,
   source: PropertyScope,
   input: Action<"createOffer">,
   viewingId: string | null,
 ) {
-  yield* requireRole(actor, ["admin", "manager", "negotiator"])
+  if (viewingId && actor.role === "valuer") yield* requirePermission(actor, "write:lettings_offers")
+  else yield* requireOfferAccess(actor)
   const db = yield* Database
   const ids = yield* Ids
   const references = yield* References
@@ -211,6 +216,7 @@ export const decideOffer = Effect.fn("Lettings.decideOffer")(function* (
   action: Action<"relayOffer" | "counterOffer" | "closeOffer" | "acceptOffer">,
 ) {
   const db = yield* Database
+  yield* requireOfferAccess(actor)
   const [row] = yield* db
     .select()
     .from(lettingsOffers)

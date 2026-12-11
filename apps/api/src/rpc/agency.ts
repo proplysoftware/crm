@@ -3,7 +3,13 @@ import { RpcServer } from "effect/rpc"
 
 import { AgencyAppraisalRpcs } from "@proply/contracts/appraisal"
 import { LettingsRpcs } from "@proply/contracts/lettings"
-import { lettingsAct, lettingsList, lettingsGet, lettingsListings } from "@proply/core/lettings"
+import {
+  lettingsAddContact,
+  lettingsAct,
+  lettingsList,
+  lettingsGet,
+  lettingsListings,
+} from "@proply/core/lettings"
 import { VaultLive } from "@proply/core/accounting"
 import { withActor } from "./shared"
 import { StaffSessionLive } from "@proply/core/platform"
@@ -26,6 +32,7 @@ import { workspaceHandlers } from "./handlers/workspace"
 
 const AgencyRpcs = AgencyAppraisalRpcs.merge(LettingsRpcs)
 const AgencyHandlersLive = AgencyRpcs.toLayer({
+  LettingsAddContact: (input) => withActor((actor) => lettingsAddContact(actor, input)),
   LettingsListings: ({ query }) => withActor((actor) => lettingsListings(actor, query)),
   LettingsList: (input) => withActor((actor) => lettingsList(actor, input)),
   LettingsGet: (target) => withActor((actor) => lettingsGet(actor, target)),

@@ -34,13 +34,20 @@ export const dispose = Effect.fn("Lettings.dispose")(function* (
   target: "rent" | "deposit" | "refund" | "retain",
   reference: string,
   tenancyId: string | null,
+  signedOn?: string,
 ) {
   if (hd.disposedAt) return yield* conflict("The holding deposit is settled.")
   const day = yield* today
   if (target === "retain" && (hd.status !== "notice_due" || !hd.noticeDue || day > hd.noticeDue))
     return yield* blocked("The notice window has closed. Refund the deposit.")
   if (target === "rent" || target === "deposit") {
-    if (!tenancyId || hd.status !== "received" || day >= hd.agreementDeadlineAt)
+    if (
+      !tenancyId ||
+      hd.status !== "received" ||
+      !signedOn ||
+      signedOn >= hd.agreementDeadlineAt ||
+      day > (hd.refundDue ?? dayOf(signedOn, LETTINGS.dispositionDays))
+    )
       return yield* blocked("A live holding deposit and executed tenancy are required.")
   }
   const settled = yield* applyHoldingDeposit(actor, {
