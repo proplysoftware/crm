@@ -20,6 +20,7 @@ export const CERTIFIED_FOR: {
 
 export interface VerificationSubject {
   readonly verificationId: string
+  readonly attempt: number
   readonly use: VerificationUse
   readonly fullName: string
   readonly email: string | null
@@ -58,6 +59,7 @@ export interface WebhookSignal {
   readonly provider: VerificationProviderName
   readonly providerReference: string
   readonly verificationId: string | null
+  readonly attempt: number | null
   readonly final: boolean
 }
 

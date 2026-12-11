@@ -24,6 +24,7 @@ import * as P from "@proply/contracts/appraisal"
 import {
   and,
   Database,
+  desc,
   eq,
   gte,
   inArray,
@@ -68,6 +69,7 @@ import {
   findValuationRow,
   loadValuation,
   loadValuationForOrganisation,
+  lockValuationRow,
   requireValuationRow,
   type ValuationRow,
 } from "./read-models"
@@ -329,12 +331,47 @@ const findReportRow = Effect.fn("Reports.findRow")(function* (
   return row
 })
 
+const lockReportRow = Effect.fn("Reports.lockRow")(function* (
+  organisationId: string,
+  reportVersionId: string,
+) {
+  const db = yield* Database
+  const [row] = yield* db
+    .select()
+    .from(valuationReportVersions)
+    .where(
+      and(
+        eq(valuationReportVersions.id, reportVersionId),
+        eq(valuationReportVersions.organisationId, organisationId),
+      ),
+    )
+    .for("update")
+    .pipe(Effect.orDie)
+  if (row === undefined) return yield* new NotFound({ entity: "report", id: reportVersionId })
+  return row
+})
+
+const lockLatestReportRow = Effect.fn("Reports.lockLatestRow")(function* (valuationId: string) {
+  const db = yield* Database
+  const [row] = yield* db
+    .select()
+    .from(valuationReportVersions)
+    .where(eq(valuationReportVersions.valuationId, valuationId))
+    .orderBy(desc(valuationReportVersions.versionNumber))
+    .limit(1)
+    .for("update")
+    .pipe(Effect.orDie)
+  return row
+})
+
 const requireReport = Effect.fn("Reports.require")(function* (
   actor: StaffActor,
   reportVersionId: string,
 ) {
-  const row = yield* findReportRow(actor.organisationId, reportVersionId)
-  const valuationRow = yield* requireValuationRow(actor, row.valuationId)
+  const found = yield* findReportRow(actor.organisationId, reportVersionId)
+  yield* requireValuationRow(actor, found.valuationId)
+  const valuationRow = yield* lockValuationRow(actor.organisationId, found.valuationId)
+  const row = yield* lockReportRow(actor.organisationId, reportVersionId)
   return { row, valuationRow }
 })
 
@@ -409,6 +446,7 @@ export const reportSaveDraft = Effect.fn("Reports.saveDraft")(function* (
   const transaction = yield* Transaction
   const saved = yield* transaction.run(
     Effect.gen(function* () {
+      yield* lockValuationRow(actor.organisationId, input.valuationId)
       const valuation = yield* loadValuation(actor, input.valuationId)
       if (valuation.appointmentStatus === "cancelled") {
         return yield* preconditionFailed("INVALID_TRANSITION", "This valuation was cancelled.")
@@ -430,9 +468,7 @@ export const reportSaveDraft = Effect.fn("Reports.saveDraft")(function* (
         minimumSalesFeePercent: branch.minimumSalesFeePercent,
         minimumLettingsFeePercent: branch.minimumLettingsFeePercent,
       })
-      const latest = yield* db.query.valuationReportVersions
-        .findFirst({ where: { valuationId: valuation.id }, orderBy: { versionNumber: "desc" } })
-        .pipe(Effect.orDie)
+      const latest = yield* lockLatestReportRow(valuation.id)
       if (latest !== undefined && EDITABLE_STATUSES.has(latest.status)) {
         if (latest.status === "pending_approval") {
           yield* closeApprovalTasks(latest, "Proposal edited after approval was requested.")

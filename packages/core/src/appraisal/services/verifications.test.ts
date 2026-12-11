@@ -1,5 +1,5 @@
 import { assert, describe, layer } from "@effect/vitest"
-import { Effect } from "effect"
+import { Deferred, Effect, Fiber } from "effect"
 
 import {
   Forbidden,
@@ -89,6 +89,134 @@ const tasksFor = (instructionId: InstructionId) =>
   Effect.gen(function* () {
     const db = yield* Database
     return yield* db.query.tasks.findMany({ where: { instructionId } }).pipe(Effect.orDie)
+  })
+
+const sessionAttempts = new Map<string, number>()
+const fetchGates = new Map<
+  string,
+  { readonly fetching: Deferred.Deferred<void>; readonly proceed: Deferred.Deferred<void> }
+>()
+const FIRST_ATTEMPT_SUFFIX = "_1"
+
+const retryingProvider: VerificationProvider = {
+  name: "didit",
+  enabled: true,
+  certifiedFor: ["owner_aml"],
+  createSession: (subject) =>
+    Effect.sync(() => {
+      const attempt = (sessionAttempts.get(subject.verificationId) ?? 0) + 1
+      sessionAttempts.set(subject.verificationId, attempt)
+      return {
+        provider: "didit" as const,
+        providerReference: `sess_${subject.verificationId}_${attempt}`,
+        url: `https://verify.example.test/${subject.verificationId}/${attempt}`,
+      }
+    }),
+  fetchDecision: (providerReference) =>
+    Effect.gen(function* () {
+      const gate = fetchGates.get(providerReference)
+      if (gate !== undefined) {
+        fetchGates.delete(providerReference)
+        yield* Deferred.succeed(gate.fetching, undefined)
+        yield* Deferred.await(gate.proceed)
+      }
+      const firstAttempt = providerReference.endsWith(FIRST_ATTEMPT_SUFFIX)
+      return {
+        provider: "didit" as const,
+        providerReference,
+        state: "decided" as const,
+        identity: firstAttempt ? ("refer" as const) : ("passed" as const),
+        sanctions: "clear" as const,
+        pepFlag: false,
+        summary: firstAttempt ? "Document photo was blurred." : "Approved.",
+      }
+    }),
+  verifyWebhook: (request) => {
+    const [reference, verificationId] = request.body.split(" ")
+    return reference === undefined || reference.length === 0
+      ? Effect.fail(new WebhookRejected({ provider: "didit", reason: "invalid_signature" }))
+      : Effect.succeed({
+          provider: "didit",
+          providerReference: reference,
+          verificationId: verificationId ?? null,
+          attempt: null,
+          final: true,
+        })
+  },
+}
+
+const webhook = (reference: string, verificationId: string) =>
+  processVerificationWebhook({
+    provider: "didit",
+    headers: new Headers(),
+    rawBody: encode(`${reference} ${verificationId}`),
+  })
+
+const guestLinkProvider: VerificationProvider = {
+  name: "trustid",
+  enabled: true,
+  certifiedFor: ["owner_aml", "right_to_rent"],
+  createSession: (subject) =>
+    Effect.succeed({
+      provider: "trustid" as const,
+      providerReference: null,
+      url: `https://guest.example.test/${subject.verificationId}/${subject.attempt}`,
+    }),
+  fetchDecision: (providerReference) =>
+    Effect.succeed({
+      provider: "trustid" as const,
+      providerReference,
+      state: "decided" as const,
+      identity: providerReference.startsWith("old_") ? ("refer" as const) : ("passed" as const),
+      sanctions: "clear" as const,
+      pepFlag: false,
+      summary: providerReference.startsWith("old_") ? "Document photo was blurred." : "Approved.",
+    }),
+  verifyWebhook: (request) => {
+    const [reference, verificationId, attempt] = request.body.split(" ")
+    return reference === undefined || reference.length === 0
+      ? Effect.fail(new WebhookRejected({ provider: "trustid", reason: "invalid_signature" }))
+      : Effect.succeed({
+          provider: "trustid",
+          providerReference: reference,
+          verificationId: verificationId ?? null,
+          attempt: attempt === undefined ? null : Number(attempt),
+          final: true,
+        })
+  },
+}
+
+const guestLinkWebhook = (reference: string, verificationId: string, attempt: number) =>
+  processVerificationWebhook({
+    provider: "trustid",
+    headers: new Headers(),
+    rawBody: encode(`${reference} ${verificationId} ${attempt}`),
+  })
+
+const referredProviderCheck = (organisation: TestOrganisation) =>
+  Effect.gen(function* () {
+    const db = yield* Database
+    const priced = yield* pricedValuation(organisation)
+    const created = yield* instruct(organisation, priced, ["sales"])
+    if (created.sales === null) return yield* Effect.die("No sales instruction")
+    const requested = yield* verificationRequest(organisation.actor, {
+      instructionId: created.sales,
+      partyId: PartyId.make(priced.ownerPartyId),
+      subjectRole: "owner",
+      provider: "didit",
+      channels: [],
+    })
+    const firstSession = `sess_${requested.id}_1`
+    assert.strictEqual(yield* webhook(firstSession, requested.id), "accepted")
+    const row = Effect.gen(function* () {
+      const found = yield* db.query.verifications
+        .findFirst({ where: { id: requested.id } })
+        .pipe(Effect.orDie)
+      if (found === undefined) return yield* Effect.die("Verification row is missing")
+      return found
+    })
+    assert.strictEqual((yield* row).status, "refer")
+    return { verificationId: requested.id, firstSession, row }
   })
 
 describe.skipIf(!hasDatabase)(
@@ -311,6 +439,7 @@ describe.skipIf(!hasDatabase)(
               provider: "didit",
               providerReference: request.body,
               verificationId: null,
+              attempt: null,
               final: true,
             }),
     }
@@ -378,6 +507,119 @@ describe.skipIf(!hasDatabase)(
               const [after] = yield* verificationList(admin, created.sales)
               assert.strictEqual(after?.status, "passed")
               assert.isNotNull(after?.expiresOn)
+            }),
+          ),
+        )
+      },
+    )
+
+    layer(ScenarioServices([retryingProvider]), { excludeTestServices: true })(
+      "provider retries",
+      (it) => {
+        it.effect("ignores a delayed webhook for the session a retry replaced", () =>
+          withScenarioOrganisation((organisation) =>
+            Effect.gen(function* () {
+              const { verificationId, firstSession, row } =
+                yield* referredProviderCheck(organisation)
+              const retried = yield* verificationResolve(organisation.actor, {
+                verificationId,
+                action: "retry",
+                note: "Owner will try again in better light.",
+              })
+              assert.strictEqual(retried.status, "pending")
+              const secondSession = `sess_${verificationId}_2`
+              assert.strictEqual((yield* row).providerSessionId, secondSession)
+
+              assert.strictEqual(yield* webhook(firstSession, verificationId), "accepted")
+              const afterStale = yield* row
+              assert.strictEqual(afterStale.status, "pending")
+              assert.strictEqual(afterStale.providerSessionId, secondSession)
+
+              assert.strictEqual(yield* webhook(secondSession, verificationId), "accepted")
+              assert.strictEqual((yield* row).status, "passed")
+            }),
+          ),
+        )
+
+        it.effect("drops a decision fetched for a session replaced while it was in flight", () =>
+          withScenarioOrganisation((organisation) =>
+            Effect.gen(function* () {
+              const { verificationId, firstSession, row } =
+                yield* referredProviderCheck(organisation)
+              const fetching = yield* Deferred.make<void>()
+              const proceed = yield* Deferred.make<void>()
+              fetchGates.set(firstSession, { fetching, proceed })
+              const late = yield* Effect.forkChild(webhook(firstSession, verificationId))
+              yield* Deferred.await(fetching)
+
+              yield* verificationResolve(organisation.actor, {
+                verificationId,
+                action: "retry",
+                note: "Owner will try again in better light.",
+              })
+              yield* Deferred.succeed(proceed, undefined)
+              assert.strictEqual(yield* Fiber.join(late), "accepted")
+
+              const after = yield* row
+              assert.strictEqual(after.status, "pending")
+              assert.strictEqual(after.providerSessionId, `sess_${verificationId}_2`)
+              assert.strictEqual(after.identity, "pending")
+            }),
+          ),
+        )
+      },
+    )
+
+    layer(ScenarioServices([guestLinkProvider]), { excludeTestServices: true })(
+      "guest link retries",
+      (it) => {
+        it.effect("ignores a late callback for an attempt that a retry replaced", () =>
+          withScenarioOrganisation((organisation) =>
+            Effect.gen(function* () {
+              const db = yield* Database
+              const priced = yield* pricedValuation(organisation)
+              const created = yield* instruct(organisation, priced, ["sales"])
+              if (created.sales === null) return yield* Effect.die("No sales instruction")
+              const requested = yield* verificationRequest(organisation.actor, {
+                instructionId: created.sales,
+                partyId: PartyId.make(priced.ownerPartyId),
+                subjectRole: "owner",
+                provider: "trustid",
+                channels: [],
+              })
+              const row = Effect.gen(function* () {
+                const found = yield* db.query.verifications
+                  .findFirst({ where: { id: requested.id } })
+                  .pipe(Effect.orDie)
+                if (found === undefined) return yield* Effect.die("Verification row is missing")
+                return found
+              })
+              assert.strictEqual(
+                yield* guestLinkWebhook("old_container", requested.id, 1),
+                "accepted",
+              )
+              assert.strictEqual((yield* row).status, "refer")
+
+              const retried = yield* verificationResolve(organisation.actor, {
+                verificationId: requested.id,
+                action: "retry",
+                note: "Owner will try again in better light.",
+              })
+              assert.strictEqual(retried.status, "pending")
+
+              assert.strictEqual(
+                yield* guestLinkWebhook("old_container", requested.id, 1),
+                "accepted",
+              )
+              const afterLate = yield* row
+              assert.strictEqual(afterLate.status, "pending")
+              assert.strictEqual(afterLate.providerSessionId, null)
+
+              assert.strictEqual(
+                yield* guestLinkWebhook("new_container", requested.id, 2),
+                "accepted",
+              )
+              assert.strictEqual((yield* row).status, "passed")
             }),
           ),
         )

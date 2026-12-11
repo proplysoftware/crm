@@ -35,7 +35,7 @@ export const billDueRent = Effect.fn("Accounts.billDueRent")(function* () {
     .where(
       and(
         eq(billingAccounts.autoBill, true),
-        eq(tenancies.status, "active"),
+        inArray(tenancies.status, ["active", "ending"]),
         inArray(tenancies.serviceLevel, ["rent_collection", "fully_managed"]),
         isNotNull(tenancies.nextRentDueDate),
         lte(tenancies.nextRentDueDate, horizon),
@@ -54,7 +54,7 @@ export const billDueRent = Effect.fn("Accounts.billDueRent")(function* () {
           const dueDate = current.nextRentDueDate
           if (
             !dueDate ||
-            current.status !== "active" ||
+            !["active", "ending"].includes(current.status) ||
             current.rentPence <= 0n ||
             dueDate > horizon ||
             dueDate !== t.nextRentDueDate ||

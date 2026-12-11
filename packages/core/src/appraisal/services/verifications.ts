@@ -61,6 +61,7 @@ import { publicLinks, queueMessages, verificationWebhookUrl } from "./messages"
 type VerificationRow = typeof verifications.$inferSelect
 
 const OWNER_AML: VerificationUse = "owner_aml"
+const FIRST_ATTEMPT = 1
 const SYSTEM_ACTOR = "system"
 const MANAGER_ROLES = ["manager", "admin"] as const
 
@@ -155,6 +156,7 @@ interface SessionSubject {
 const openSession = Effect.fn("Verifications.openSession")(function* (
   requested: VerificationProviderName | null,
   verificationId: string,
+  attempt: number,
   subject: SessionSubject,
 ) {
   const providers = yield* VerificationProviders
@@ -167,6 +169,7 @@ const openSession = Effect.fn("Verifications.openSession")(function* (
   return yield* adapter
     .createSession({
       verificationId,
+      attempt,
       use: OWNER_AML,
       fullName: subject.displayName,
       email: subject.email,
@@ -233,7 +236,7 @@ const createVerification = Effect.fn("Verifications.create")(function* (input: {
   const audit = yield* Audit
   const transaction = yield* Transaction
   const id = yield* ids.make("verification")
-  const session = yield* openSession(input.provider, id, input.subject)
+  const session = yield* openSession(input.provider, id, FIRST_ATTEMPT, input.subject)
   const at = yield* now
   return yield* transaction.run(
     Effect.gen(function* () {
@@ -733,7 +736,9 @@ export const verificationResolve = Effect.fn("Verifications.resolve")(function* 
     phone: party.phone,
   }
   const session =
-    input.action === "retry" ? yield* openSession(typed.provider, row.id, subject) : null
+    input.action === "retry"
+      ? yield* openSession(typed.provider, row.id, row.attempts + 1, subject)
+      : null
   const updated = yield* transaction.run(
     Effect.gen(function* () {
       const at = yield* now
@@ -915,6 +920,7 @@ const markExpired = Effect.fn("Verifications.markExpired")(function* (row: Verif
 
 const applyDecision = Effect.fn("Verifications.applyDecision")(function* (
   verificationId: string,
+  providerReference: string,
   decision: ProviderDecision,
 ) {
   const db = yield* Database
@@ -922,7 +928,7 @@ const applyDecision = Effect.fn("Verifications.applyDecision")(function* (
   return yield* transaction.run(
     Effect.gen(function* () {
       const row = yield* lockedRow(verificationId)
-      if (row === undefined) return null
+      if (row === undefined || row.providerSessionId !== providerReference) return null
       const typed = yield* typedOf(row)
       if (!AWAITING_PROVIDER.includes(typed.status)) return null
       const at = yield* now
@@ -971,9 +977,34 @@ const refreshFromProvider = Effect.fn("Verifications.refreshFromProvider")(funct
       .pipe(Effect.orDie)
     return null
   }
-  const applied = yield* applyDecision(row.id, outcome.success)
+  const applied = yield* applyDecision(row.id, reference, outcome.success)
   if (applied !== null && applied.status === "passed") yield* enrolMonitoring([applied.id], true)
   return applied
+})
+
+const adoptSession = Effect.fn("Verifications.adoptSession")(function* (
+  verificationId: string,
+  providerReference: string,
+  attempt: number | null,
+) {
+  const db = yield* Database
+  const transaction = yield* Transaction
+  return yield* transaction.run(
+    Effect.gen(function* () {
+      const row = yield* lockedRow(verificationId)
+      if (row === undefined) return null
+      if (attempt !== null && attempt !== row.attempts) return null
+      if (row.providerSessionId === providerReference) return row
+      if (row.providerSessionId !== null) return null
+      const [adopted] = yield* db
+        .update(verifications)
+        .set({ providerSessionId: providerReference })
+        .where(eq(verifications.id, row.id))
+        .returning()
+        .pipe(Effect.orDie)
+      return adopted ?? null
+    }),
+  )
 })
 
 export type WebhookOutcome = "accepted" | "rejected" | "not_configured"
@@ -1018,20 +1049,22 @@ export const processVerificationWebhook = Effect.fn("Verifications.processWebhoo
       yield* Effect.logWarning("Webhook for an unknown verification", input.provider)
       return "accepted" satisfies WebhookOutcome
     }
-    const row =
-      found.providerSessionId === signal.providerReference
-        ? found
-        : ((yield* db
-            .update(verifications)
-            .set({ providerSessionId: signal.providerReference })
-            .where(eq(verifications.id, found.id))
-            .returning()
-            .pipe(Effect.orDie))[0] ?? found)
+    const row = yield* adoptSession(found.id, signal.providerReference, signal.attempt)
+    if (row === null) {
+      yield* Effect.logWarning("Webhook for a replaced verification session", input.provider)
+      return "accepted" satisfies WebhookOutcome
+    }
     if (!signal.final) {
       yield* db
         .update(verifications)
         .set({ status: "in_progress" })
-        .where(and(eq(verifications.id, row.id), eq(verifications.status, "pending")))
+        .where(
+          and(
+            eq(verifications.id, row.id),
+            eq(verifications.status, "pending"),
+            eq(verifications.providerSessionId, signal.providerReference),
+          ),
+        )
         .pipe(Effect.orDie)
       return "accepted" satisfies WebhookOutcome
     }

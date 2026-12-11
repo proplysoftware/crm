@@ -985,6 +985,17 @@ const resolveActiveToken = Effect.fn("Packs.resolveToken")(function* (token: str
   return row
 })
 
+const lockActivePack = Effect.fn("Packs.lockActive")(function* (token: string, at: Date) {
+  const db = yield* Database
+  const found = yield* db.query.preValuationPacks.findFirst({ where: { token } }).pipe(Effect.orDie)
+  if (found === undefined) return yield* new NotFound({ entity: "pack", id: token })
+  const valuation = yield* lockValuationRow(found.organisationId, found.valuationId).pipe(
+    Effect.orDie,
+  )
+  const pack = yield* resolveActiveToken(token, at)
+  return { pack, valuation }
+})
+
 const publicPackOf = Effect.fn("Packs.publicPackOf")(function* (row: PackRow) {
   const db = yield* Database
   const appointments = yield* db.query.valuationAppointments
@@ -1010,7 +1021,7 @@ export const publicPackGet = Effect.fn("Packs.publicGet")(function* (token: stri
   const at = yield* now
   const row = yield* transaction.run(
     Effect.gen(function* () {
-      const pack = yield* resolveActiveToken(token, at)
+      const { pack, valuation } = yield* lockActivePack(token, at)
       const firstView = pack.firstViewedAt === null
       const [updated] = yield* db
         .update(preValuationPacks)
@@ -1024,9 +1035,6 @@ export const publicPackGet = Effect.fn("Packs.publicGet")(function* (token: stri
         .returning()
         .pipe(Effect.orDie)
       if (firstView) {
-        const valuation = yield* findValuationRow(pack.organisationId, pack.valuationId).pipe(
-          Effect.orDie,
-        )
         yield* outbox.enqueue({
           organisationId: pack.organisationId,
           branchId: valuation.branchId,
@@ -1050,7 +1058,7 @@ export const publicPackTrackSection = Effect.fn("Packs.publicTrackSection")(func
   const at = yield* now
   yield* transaction.run(
     Effect.gen(function* () {
-      const pack = yield* resolveActiveToken(token, at)
+      const { pack } = yield* lockActivePack(token, at)
       if (pack.sectionsViewed.includes(section)) return
       yield* db
         .update(preValuationPacks)
@@ -1080,10 +1088,7 @@ export const publicPackSubmitQuestionnaire = Effect.fn("Packs.publicSubmitQuesti
     const at = yield* now
     const row = yield* transaction.run(
       Effect.gen(function* () {
-        const pack = yield* resolveActiveToken(token, at)
-        const valuation = yield* lockValuationRow(pack.organisationId, pack.valuationId).pipe(
-          Effect.orDie,
-        )
+        const { pack, valuation } = yield* lockActivePack(token, at)
         const context = yield* loadPackContext(pack.organisationId, pack.valuationId)
         const encodedAnswers = yield* encodeStored(OwnerQuestionnaire, {
           table: "pre_valuation_packs",
@@ -1152,7 +1157,7 @@ export const publicPackRequestRebook = Effect.fn("Packs.publicRequestRebook")(fu
   const at = yield* now
   yield* transaction.run(
     Effect.gen(function* () {
-      const pack = yield* resolveActiveToken(token, at)
+      const { pack } = yield* lockActivePack(token, at)
       const context = yield* loadPackContext(pack.organisationId, pack.valuationId)
       yield* db
         .update(preValuationPacks)
