@@ -4,6 +4,8 @@ import { hasDatabase } from "../appraisal/services/test-fixtures"
 import { ScenarioServices } from "../appraisal/services/test-scenarios"
 import { withBooks } from "./fixtures"
 import {
+  reverseMaintenanceInvoice,
+  extendRentGrace,
   postJournal,
   reverseJournal,
   listTenancyInvoices,
@@ -164,6 +166,59 @@ describe.skipIf(!hasDatabase)("cross-workflow accounting", () =>
             })
             assert.equal(yield* left(), 12000n)
             yield* pay(8000n, "retry")
+            const voidBill = yield* postMaintenanceInvoice(actor, {
+              ...work,
+              tenancyId,
+              workOrderId: "recalled",
+              landlordPence: 8000n,
+              tenantPence: 4000n,
+              markupNetPence: 500n,
+              markupVatPence: 100n,
+              supplierInvoiceNumber: "recalled",
+              idempotencyKey: "recalled",
+            })
+            const cancel = {
+              branchId,
+              invoiceId: voidBill.id,
+              workOrderId: "recalled",
+              reason: "Wrong work order",
+              idempotencyKey: "reverse-supplier",
+            }
+            assert.equal(
+              (yield* Effect.flip(
+                reverseMaintenanceInvoice({ ...actor, role: "accounts" }, cancel),
+              )).status,
+              403,
+            )
+            assert.equal(
+              (yield* Effect.flip(
+                reverseMaintenanceInvoice(actor, {
+                  ...cancel,
+                  invoiceId: supplier.id,
+                  workOrderId: "wo",
+                }),
+              )).status,
+              409,
+            )
+            const result = yield* reverseMaintenanceInvoice(actor, cancel)
+            assert.deepEqual(yield* reverseMaintenanceInvoice(actor, cancel), result)
+            assert.equal(
+              (yield* listTenancyInvoices(actor, { branchId, tenancyId })).filter(
+                (b) => b.status === "cancelled",
+              ).length,
+              3,
+            )
+            assert.isFalse(
+              (yield* listStatementItems(actor, common)).some((i) => i.id === voidBill.id),
+            )
+            const grace = { branchId, organisationId, tenancyId, dueDate, days: 366 }
+            assert.equal((yield* extendRentGrace(grace)).count, 2)
+            assert.equal((yield* extendRentGrace({ ...grace, days: 365 })).count, 0)
+            assert.equal((yield* extendRentGrace(grace)).count, 0)
+            assert.equal(
+              (yield* Effect.flip(extendRentGrace({ ...grace, organisationId: "other" }))).status,
+              404,
+            )
             const sales = {
               ...common,
               organisationId,
