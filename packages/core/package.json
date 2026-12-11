@@ -8,6 +8,7 @@
     "./policies": "./src/policies.ts",
     "./realtime": "./src/realtime.ts",
     "./lettings": "./src/lettings/index.ts",
+    "./arrears": "./src/arrears/index.ts",
     "./appraisal": "./src/appraisal/index.ts",
     "./appraisal/services/*": "./src/appraisal/services/*.ts",
     "./platform": "./src/platform/index.ts",
