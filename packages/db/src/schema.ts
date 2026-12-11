@@ -23,3 +23,5 @@ export * from "./tenancy-schema"
 
 export * from "./viewing-schema"
 export * from "./sales-schema"
+export * from "./compliance-schema"
+export * from "./lettings-schema"

@@ -6,6 +6,7 @@
   "exports": {
     "./viewing": "./src/viewing/index.ts",
     ".": "./src/index.ts",
+    "./compliance": "./src/compliance/index.ts",
     "./events": "./src/events.ts",
     "./lettings": "./src/lettings/index.ts",
     "./sales": "./src/sales/index.ts",

@@ -1,6 +1,13 @@
 import { Schema } from "effect"
 
-export const StaffRole = Schema.Literals(["admin", "manager", "negotiator", "valuer", "accounts"])
+export const StaffRole = Schema.Literals([
+  "admin",
+  "manager",
+  "negotiator",
+  "valuer",
+  "accounts",
+  "property_manager",
+])
 export type StaffRole = typeof StaffRole.Type
 
 export const StaffPermission = Schema.Literals([
@@ -426,6 +433,8 @@ export const TaskKind = Schema.Literals([
   "promise",
   "sales_follow_up",
   "verification_chase",
+  "compliance",
+  "lettings",
 ])
 export type TaskKind = typeof TaskKind.Type
 

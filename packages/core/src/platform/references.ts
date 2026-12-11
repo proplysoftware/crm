@@ -4,7 +4,7 @@ import { Database } from "@proply/db"
 
 import { REFERENCES } from "./config"
 
-export const ReferenceSeries = Schema.Literals(["VAL", "INS"])
+export const ReferenceSeries = Schema.Literals(["VAL", "INS", "LOF", "APP", "TEN"])
 export type ReferenceSeries = typeof ReferenceSeries.Type
 
 export const formatReference = (series: ReferenceSeries, value: number): string =>
