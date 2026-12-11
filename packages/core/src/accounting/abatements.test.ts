@@ -12,6 +12,7 @@ import {
   listStatementItems,
   outstandingRent,
   recordReceipt,
+  reverseReceipt,
   activateScheduledAbatement,
   setRentAbatement,
 } from "./index"
@@ -138,7 +139,7 @@ describe.skipIf(!hasDatabase)("rent credits", () =>
           }),
         ),
     )
-    for (const mode of ["abatement", "withdraw"] as const)
+    for (const mode of ["abatement", "reverse", "withdraw"] as const)
       test.effect("repairs cleared fees and protects tenant credit on " + mode, () =>
         withBooks(({ actor, organisationId, propertyId, tenancyId, branchId }) =>
           Effect.gen(function* () {
@@ -161,7 +162,7 @@ describe.skipIf(!hasDatabase)("rent credits", () =>
               vat: "exempt",
               inclusive: true,
             })
-            yield* recordReceipt(actor, {
+            const payment = yield* recordReceipt(actor, {
               ...loc,
               amountPence: 100001n,
               kind: "rent_receipt",
@@ -207,6 +208,21 @@ describe.skipIf(!hasDatabase)("rent credits", () =>
             else yield* applyRentChange(actor, change)
             assert.deepEqual(yield* fees(), { amount: 6000n, vat: 1000n })
             assert.equal((yield* getTenancyBalances(actor, loc)).suspensePence, 50000n)
+            if (mode === "reverse") {
+              const reverse = {
+                branchId,
+                paymentId: payment.id,
+                idempotencyKey: "reverse",
+                reason: "Bank returned the payment",
+              }
+              const result = yield* reverseReceipt(actor, reverse)
+              assert.deepEqual(yield* reverseReceipt(actor, reverse), result)
+              assert.equal((yield* outstandingRent(actor, loc))[0]?.balancePence, 50001n)
+              const balances = yield* getTenancyBalances(actor, loc)
+              assert.equal(balances.suspensePence, 0n)
+              assert.equal(balances.tenantPence, 50001n)
+              assert.deepEqual(yield* fees(), { amount: 0n, vat: 0n })
+            }
             if (mode === "withdraw") {
               const revert = {
                 ...change,
