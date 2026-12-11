@@ -36,6 +36,8 @@ export const QUEUE_KINDS = {
     "review_owner_answers",
     "promise",
     "verification_chase",
+    "accounts_review",
+    "complaint_review",
   ],
   approvals: ["approval_request"],
   reapproach: ["reapproach"],
