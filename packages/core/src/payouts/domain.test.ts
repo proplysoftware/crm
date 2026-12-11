@@ -8,6 +8,7 @@ import {
   type WaterfallInput,
   type Beneficiary,
 } from "./domain"
+import { nrlPeriod } from "./tax"
 import { nextDue, workingCutoff, cutoffPassed } from "./schedule"
 
 const owner: Beneficiary = {
@@ -107,5 +108,18 @@ describe("London calendar", () => {
     expect(workingCutoff("2026-08-31", new Set(["2026-08-31"]))).toBe("2026-08-28")
     expect(cutoffPassed("2026-08-28", "monthly_eom", new Date("2026-08-28T13:59Z"))).toBe(false)
     expect(cutoffPassed("2026-08-28", "monthly_eom", new Date("2026-08-28T14:00Z"))).toBe(true)
+  })
+})
+
+it("closes the scheme year on 31 March and starts the next on 1 April", () => {
+  expect(nrlPeriod("2026-03-31")).toEqual({
+    yearEnd: "2026-03-31",
+    due: "2026-07-05",
+    quarter: "2026-03-31",
+  })
+  expect(nrlPeriod("2026-04-01")).toEqual({
+    yearEnd: "2027-03-31",
+    due: "2027-07-05",
+    quarter: "2026-06-30",
   })
 })

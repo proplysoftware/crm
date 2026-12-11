@@ -164,6 +164,14 @@ export const PayoutCommand = Schema.Union([
     depositResolved: Schema.Boolean,
   }),
   command("changeSchedule", { ...property, ...schedule, retention: amount, reason: evidence }),
+  command("issueTaxCertificate", {
+    ...statement,
+    yearEnd: BusinessDate,
+    tax: positive,
+    ownerAddress: evidence,
+    agencyAddress: evidence,
+    declaration: Schema.Literal(true),
+  }),
   command("setApprovalLimit", { userId: id, limit: amount }),
   command("grantPortalAccess", { partyId: id, userId: nullable(id), evidence }),
   command("reviewDeduction", {
@@ -191,7 +199,11 @@ export const PayoutCommand = Schema.Union([
   command("reissuePayout", { ...statement, paymentId: id, rail }),
   command("submitPaymentRun", run),
   command("rejectPaymentRun", { ...run, reason: evidence }),
-  command("cancelPaymentRun", { ...run, reason: evidence }),
+  command("cancelPaymentRun", {
+    ...run,
+    reason: evidence,
+    unsubmitted: Schema.optionalKey(Schema.Boolean),
+  }),
   command("approveAndExportBacs", run),
   command("confirmPaymentRun", { ...run, sha256: hash, bankReference: reference }),
   command("recordBacsReturn", {
@@ -239,7 +251,10 @@ const statementFields = {
   sha256: nullable(hash),
   settledAt: nullable(Schema.String),
 }
-export const OwnerStatement = Schema.Struct(statementFields)
+export const OwnerStatement = Schema.Struct({
+  ...statementFields,
+  taxCertificate: nullable(Schema.String),
+})
 export type OwnerStatement = typeof OwnerStatement.Type
 export const StaffStatement = Schema.Struct({
   ...statementFields,
@@ -289,7 +304,18 @@ const runView = Schema.Struct({
     }),
   ),
 })
+export const TaxReport = Schema.Struct({
+  statementId: id,
+  ownerId: id,
+  yearEnd: BusinessDate,
+  due: BusinessDate,
+  tax: amount,
+  issued: Schema.Boolean,
+  quarters: Schema.Array(Schema.Struct({ end: BusinessDate, tax: amount })),
+})
+export type TaxReport = typeof TaxReport.Type
 export const PayoutDesk = Schema.Struct({
+  taxReports: Schema.Array(TaxReport),
   actorId: id,
   role: Schema.String,
   limit: amount,
@@ -340,6 +366,7 @@ export const LedgerEvent = Schema.Struct({
   reason: Schema.optionalKey(Schema.String),
   related: Schema.optionalKey(Schema.Array(id)),
   sha256: Schema.optionalKey(hash),
+  bankPaymentId: Schema.optionalKey(id),
 })
 export type LedgerEvent = typeof LedgerEvent.Type
 export class PayoutError extends Schema.TaggedError<PayoutError>()("PayoutError", {
@@ -365,12 +392,16 @@ export const PayoutRpcs = RpcGroup.make(
   Rpc.make("PayoutDesk", { payload: { branchId: nullable(id) }, success: PayoutDesk, error }),
   Rpc.make("PayoutAction", { payload: PayoutRequest.fields, success: PayoutResult, error }),
   Rpc.make("PayoutFile", {
-    payload: { branchId: id, id, kind: Schema.Literals(["statement", "export", "top_up"]) },
+    payload: { branchId: id, id, kind: Schema.Literals(["statement", "export", "top_up", "nrl6"]) },
     success: PayoutFile,
     error,
   }),
 ).middleware(StaffSession)
 export const OwnerPayoutRpcs = RpcGroup.make(
   Rpc.make("MyStatements", { payload: {}, success: Schema.Array(OwnerStatement), error }),
-  Rpc.make("MyStatementPdf", { payload: statement, success: PayoutFile, error }),
+  Rpc.make("MyStatementPdf", {
+    payload: { ...statement, kind: Schema.optionalKey(Schema.Literals(["statement", "nrl6"])) },
+    success: PayoutFile,
+    error,
+  }),
 ).middleware(SignedInSession)

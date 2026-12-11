@@ -8,6 +8,7 @@ import { failure, invalid } from "./domain"
 import { changeRun, createRun, recordReturn } from "./runs"
 import { configure, grantPortal, reviewDeduction, setBank, setLimit, verifyBank } from "./setup"
 import { type Desk, lockedContext, fingerprint, invalidStored } from "./shared"
+import { issueTaxCertificate } from "./tax"
 import { generateStatement, review } from "./statements"
 
 const perform = (ctx: Desk, command: PayoutCommand) => {
@@ -15,6 +16,8 @@ const perform = (ctx: Desk, command: PayoutCommand) => {
     case "configureSchedule":
     case "changeSchedule":
       return configure(ctx, command)
+    case "issueTaxCertificate":
+      return issueTaxCertificate(ctx, command)
     case "setApprovalLimit":
       return setLimit(ctx, command)
     case "grantPortalAccess":

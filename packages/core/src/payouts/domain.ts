@@ -70,6 +70,15 @@ export function apportion(total: bigint, owners: readonly Share[]): bigint[] {
   return parts.map((p) => (total < 0n ? -p.value : p.value))
 }
 
+export const withholds = (owner: OwnerTerms, date: string) =>
+  owner.tax !== "uk_resident" &&
+  !(
+    owner.tax === "overseas_exempt" &&
+    owner.exemption &&
+    owner.exemptFrom &&
+    owner.exemptFrom <= date
+  )
+
 export function computeLandlordPayoutWaterfall(input: WaterfallInput): Breakdown[] {
   const split = (value: bigint) => apportion(value, input.owners)
   const rent = split(input.rent),
@@ -86,14 +95,7 @@ export function computeLandlordPayoutWaterfall(input: WaterfallInput): Breakdown
       vat = vats[i] ?? 0n,
       opening = owner.carry
     const preTax = opening + (rent[i] ?? 0n) + (other[i] ?? 0n) - fee - vat - (expenses[i] ?? 0n)
-    const withholding =
-      owner.tax !== "uk_resident" &&
-      !(
-        owner.tax === "overseas_exempt" &&
-        owner.exemption &&
-        owner.exemptFrom &&
-        owner.exemptFrom <= input.date
-      )
+    const withholding = withholds(owner, input.date)
     const taxable =
       (rent[i] ?? 0n) + (taxableOther[i] ?? 0n) - fee - vat - (allowable[i] ?? 0n) - owner.loss
     const tax = withholding && taxable > 0n ? rate(taxable, C.taxRate) : 0n

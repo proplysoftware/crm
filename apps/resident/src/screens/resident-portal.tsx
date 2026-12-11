@@ -117,9 +117,15 @@ export function ResidentPortalScreen() {
     queryFn: () => rpc.ownerPayouts((client) => client.MyStatements({})),
   })
   const download = useMutation({
-    mutationFn: async (statementId: string) =>
+    mutationFn: async ({
+      statementId,
+      kind,
+    }: {
+      statementId: string
+      kind: "statement" | "nrl6"
+    }) =>
       downloadPayoutFile(
-        await rpc.ownerPayouts((client) => client.MyStatementPdf({ statementId })),
+        await rpc.ownerPayouts((client) => client.MyStatementPdf({ statementId, kind })),
       ),
     gcTime: 0,
   })
@@ -1187,10 +1193,20 @@ export function ResidentPortalScreen() {
                       <Button
                         disabled={download.isPending}
                         variant="outline"
-                        onClick={() => download.mutate(s.id)}
+                        onClick={() => download.mutate({ statementId: s.id, kind: "statement" })}
                       >
                         Download statement PDF
                       </Button>
+                      {s.taxCertificate && (
+                        <Button
+                          className="ml-2"
+                          variant="outline"
+                          disabled={download.isPending}
+                          onClick={() => download.mutate({ statementId: s.id, kind: "nrl6" })}
+                        >
+                          Annual tax certificate
+                        </Button>
+                      )}
                     </CardFooter>
                   </Card>
                 ))}

@@ -7,6 +7,8 @@ import {
   inArray,
   isNull,
   payoutBanks,
+  payoutOwners,
+  sql,
   payoutItems,
   payoutReturns,
   payoutRuns,
@@ -15,7 +17,7 @@ import {
 import { londonDate } from "../appraisal/domain/dates"
 import { requireRole } from "../platform"
 import { PAYOUTS as C } from "./config"
-import { conflict, failure, invalid, missing, pounds, sum } from "./domain"
+import { apportion, withholds, conflict, failure, invalid, missing, pounds, sum } from "./domain"
 import { loadFile, readBank, saveFile } from "./files"
 import { requireCash, unpaidCosts } from "./funds"
 import { transfer, type Journal } from "./ledger"
@@ -24,6 +26,7 @@ import {
   type Desk,
   type Statement,
   decodeSnapshot,
+  digest,
   findStatement,
   freshBank,
   getPlan,
@@ -89,6 +92,20 @@ const guard = Effect.fn("Payout.guard")(function* (
   yield* freshBank(ctx)
   for (const propertyId of new Set(rows.map((row) => row.propertyId))) {
     yield* requireCash(ctx, propertyId)
+    if (items.some((i) => i.propertyId === propertyId && i.kind === "contractor")) {
+      const partial = yield* ctx.db.query.payoutCycles
+        .findFirst({
+          where: {
+            ...ctx.scope,
+            propertyId,
+            lockedAt: { isNotNull: true },
+            closedAt: { isNull: true },
+          },
+        })
+        .pipe(Effect.orDie)
+      if (partial)
+        return yield* conflict("Finish the co-owner statements before paying contractor costs.")
+    }
     const costs = yield* unpaidCosts(ctx, propertyId)
     if (
       items.some(
@@ -335,6 +352,24 @@ const exportBatch = Effect.fn("Payout.exportBatch")(function* (ctx: Desk, run: R
   return Buffer.from(csv.join("\r\n") + "\r\n", "utf8")
 })
 
+const verifiedExport = Effect.fn("Payout.verifiedExport")(function* (
+  ctx: Desk,
+  run: Run,
+  items: Item[],
+) {
+  if (
+    !run.sha256 ||
+    !items.length ||
+    sum(items.map((i) => i.amount)) !== run.total ||
+    digest(yield* exportBatch(ctx, run, items)) !== run.sha256
+  )
+    return yield* failure(
+      "INTEGRITY_ERROR",
+      "The payment instructions differ from the approved export.",
+    )
+  return yield* loadFile(ctx.scope.organisationId, run.id, "export", run.sha256)
+})
+
 const journalFor = Effect.fn("Payout.journalFor")(function* (
   ctx: Desk,
   item: Item,
@@ -384,6 +419,36 @@ const journalFor = Effect.fn("Payout.journalFor")(function* (
   return yield* ctx.ledger.post(ctx.actor, input)
 })
 
+const applyPaidExpense = Effect.fn("Payout.applyPaidExpense")(function* (ctx: Desk, item: Item) {
+  const { propertyId } = item
+  const scope = { ...ctx.scope, propertyId }
+  const review = yield* ctx.db.query.payoutDeductions
+    .findFirst({
+      where: { ...scope, itemId: item.sourceId, decision: "approved", allowable: true },
+    })
+    .pipe(Effect.orDie)
+  if (!review) return
+  const owners = yield* ctx.db.query.payoutOwners
+    .findMany({ where: scope, orderBy: { partyId: "asc" } })
+    .pipe(Effect.orDie)
+  const amounts = apportion(item.amount, owners)
+  for (const [index, owner] of owners.entries()) {
+    const amount = amounts[index] ?? 0n
+    if (!withholds(owner, ctx.today) || amount <= 0n) continue
+    yield* ctx.db
+      .update(payoutOwners)
+      .set({ loss: sql`${payoutOwners.loss}+${amount}` })
+      .where(and(eq(payoutOwners.propertyId, propertyId), eq(payoutOwners.partyId, owner.partyId)))
+      .pipe(Effect.orDie)
+    yield* signal(ctx, "accounts.nrl.expense_paid", {
+      id: item.id,
+      partyId: owner.partyId,
+      propertyId,
+      amount,
+    })
+  }
+})
+
 const complete = Effect.fn("Payout.complete")(function* (
   ctx: Desk,
   run: Run,
@@ -401,12 +466,26 @@ const complete = Effect.fn("Payout.complete")(function* (
     if (!row || item.entryId) return yield* invalidStored()
     const entry = yield* journalFor(ctx, item, row, bankReference)
     entries.push(entry.id)
+    if (item.kind === "contractor") yield* applyPaidExpense(ctx, item)
     yield* ctx.db
       .update(payoutItems)
       .set({ entryId: entry.id })
       .where(eq(payoutItems.id, item.id))
       .pipe(Effect.orDie)
     if (item.kind === "landlord") {
+      const bank = yield* ctx.db.query.bankPayments
+        .findFirst({
+          where: {
+            ...ctx.scope,
+            propertyId: item.propertyId,
+            journalEntryId: entry.id,
+            kind: "landlord_payout",
+            direction: "out",
+          },
+          columns: { id: true, amountPence: true },
+        })
+        .pipe(Effect.orDie)
+      if (!bank || bank.amountPence !== item.amount) return yield* invalidStored()
       yield* ctx.db
         .update(payoutStatements)
         .set({ status: "paid", paymentId: item.id, settledAt: ctx.at })
@@ -417,6 +496,7 @@ const complete = Effect.fn("Payout.complete")(function* (
         amount: item.amount,
         partyId: row.ownerId,
         related: [item.id, entry.id],
+        bankPaymentId: bank.id,
       })
       yield* dispatchStatement(ctx, row, !!item.replacementFor)
     }
@@ -480,6 +560,10 @@ export const changeRun = Effect.fn("Payout.changeRun")(function* (ctx: Desk, inp
       return yield* approval()
     if (!reject && (run.status !== "draft" || run.maker !== ctx.actor.userId))
       yield* requireRole(ctx.actor, ["manager", "admin"])
+    if (run.status === "exported" && (input["_tag"] !== "cancelPaymentRun" || !input.unsubmitted))
+      return yield* conflict(
+        "Verify that the bank has no pending submission before cancelling an export.",
+      )
     if (run.confirmedAt || run.bankReference)
       return yield* conflict("A confirmed run cannot be cancelled.")
     yield* ctx.db
@@ -551,7 +635,7 @@ export const changeRun = Effect.fn("Payout.changeRun")(function* (ctx: Desk, inp
   if (input.sha256 !== run.sha256)
     return yield* failure("INTEGRITY_ERROR", "The bank file does not match the approved export.")
   yield* checkApprover(ctx, run, run.checker)
-  yield* loadFile(ctx.scope.organisationId, id, "export", input.sha256)
+  yield* verifiedExport(ctx, run, items)
   return yield* complete(ctx, run, rows, items, input.bankReference)
 })
 
@@ -581,6 +665,22 @@ export const recordReturn = Effect.fn("Payout.recordReturn")(function* (
     })
     .pipe(Effect.orDie)
   if (!original) return yield* missing()
+  const payment = yield* ctx.db.query.bankPayments
+    .findFirst({
+      where: {
+        ...ctx.scope,
+        journalEntryId: original.id,
+        propertyId: item.propertyId,
+        kind: "landlord_payout",
+        direction: "out",
+      },
+    })
+    .pipe(Effect.orDie)
+  const reversal = yield* ctx.db.query.journalEntries
+    .findFirst({ where: { ...ctx.scope, reversesEntryId: original.id } })
+    .pipe(Effect.orDie)
+  if (!payment || reversal || payment.amountPence !== item.amount)
+    return yield* conflict("Check the original bank payment before recording a return.")
   const common = {
     propertyId: item.propertyId,
     branchId: ctx.scope.branchId,
@@ -675,12 +775,15 @@ export const exportFile = Effect.fn("Payout.exportFile")(function* (ctx: Desk, i
   )
     return yield* missing()
   const items = yield* ctx.db.query.payoutItems
-    .findMany({ where: { ...ctx.scope, runId: id, releasedAt: { isNull: true } } })
+    .findMany({
+      where: { ...ctx.scope, runId: id, releasedAt: { isNull: true } },
+      orderBy: { id: "asc" },
+    })
     .pipe(Effect.orDie)
   const rows = yield* batchRows(ctx, [...new Set(items.map((i) => i.statementId))])
   yield* checkApprover(ctx, run, run.checker)
   yield* guard(ctx, rows, items)
-  const file = yield* loadFile(ctx.scope.organisationId, id, "export", run.sha256)
+  const file = yield* verifiedExport(ctx, run, items)
   yield* signal(ctx, "accounts.payment_run.downloaded", { id, sha256: file.sha256 })
   return file
 })

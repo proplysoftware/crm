@@ -11,6 +11,7 @@ import {
   properties,
   payoutPayees,
   payoutStatements,
+  sql,
   staffMemberships,
   tenancies,
   user,
@@ -20,6 +21,7 @@ import { PAYOUTS as C } from "./config"
 import { missing } from "./domain"
 import { bankKey, loadFile } from "./files"
 import { exportFile } from "./runs"
+import { taxReports } from "./tax"
 import { ownersAt } from "./setup"
 import { contextFor, decodeSnapshot, invalidStored, type Statement } from "./shared"
 
@@ -227,6 +229,7 @@ export const payoutDesk = Effect.fn("Payout.desk")(function* (
     }),
   )
   const view: PayoutDesk = {
+    taxReports: actor.role === "accounts" ? [] : yield* taxReports(ctx),
     actorId: actor.userId,
     role: actor.role,
     branchId,
@@ -261,10 +264,11 @@ export const payoutDesk = Effect.fn("Payout.desk")(function* (
 interface Download {
   readonly id: string
   readonly branchId: string
-  readonly kind: "statement" | "top_up" | "export"
+  readonly kind: "statement" | "top_up" | "export" | "nrl6"
 }
 export const payoutFile = Effect.fn("Payout.file")(function* (actor: StaffActor, input: Download) {
   const ctx = yield* contextFor(actor, input.branchId)
+  if (input.kind === "nrl6" && actor.role === "accounts") return yield* missing()
   if (input.kind === "export") return yield* (yield* Transaction).run(exportFile(ctx, input.id))
   const row = yield* ctx.db.query.payoutStatements
     .findFirst({ where: { ...ctx.scope, id: input.id } })
@@ -297,7 +301,14 @@ const linked = Effect.fn("Payout.linked")(function* (userId: string, id?: string
         eq(payoutPayees.branchId, payoutStatements.branchId),
       ),
     )
-    .innerJoin(user, and(eq(user.id, payoutPayees.portalUser), eq(user.emailVerified, true)))
+    .innerJoin(
+      user,
+      and(
+        eq(user.id, payoutPayees.portalUser),
+        eq(user.emailVerified, true),
+        sql`lower(${user.email})=lower(${payoutPayees.email})`,
+      ),
+    )
     .where(
       and(
         eq(user.id, userId),
@@ -310,18 +321,38 @@ const linked = Effect.fn("Payout.linked")(function* (userId: string, id?: string
 })
 export const myStatements = Effect.fn("Payout.myStatements")(function* (userId: string) {
   const rows = yield* linked(userId)
-  return yield* Effect.forEach(rows, (row) => present(row.statement))
+  const db = yield* Database
+  const files = rows.length
+    ? yield* db.query.payoutFiles
+        .findMany({
+          where: { kind: "nrl6", id: { in: rows.map((r) => r.statement.id) } },
+          columns: { id: true, name: true, organisationId: true },
+        })
+        .pipe(Effect.orDie)
+    : []
+  return yield* Effect.forEach(rows, (row) =>
+    present(row.statement).pipe(
+      Effect.map((statement) => ({
+        ...statement,
+        taxCertificate:
+          files.find(
+            (f) => f.id === statement.id && f.organisationId === row.statement.organisationId,
+          )?.name ?? null,
+      })),
+    ),
+  )
 })
 export const myStatementPdf = Effect.fn("Payout.myPdf")(function* (
   userId: string,
   statementId: string,
+  kind: "statement" | "nrl6" = "statement",
 ) {
   const [row] = yield* linked(userId, statementId)
   if (!row) return yield* missing()
   return yield* loadFile(
     row.statement.organisationId,
     statementId,
-    "statement",
-    row.statement.sha256,
+    kind,
+    kind === "statement" ? row.statement.sha256 : undefined,
   )
 })

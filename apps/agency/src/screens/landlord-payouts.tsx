@@ -95,7 +95,7 @@ const rails = [
   { value: "faster_payments", label: "Faster Payments" },
 ] as const
 type Pending = { request: PayoutRequest; title: string; detail: string }
-type Download = { id: string; kind: "statement" | "export" | "top_up"; branchId: string }
+type Download = { id: string; kind: "statement" | "export" | "top_up" | "nrl6"; branchId: string }
 const readable = (error: unknown) =>
   error instanceof Error && error.message
     ? error.message
@@ -752,6 +752,7 @@ export function LandlordPayoutsScreen() {
                               waitingApproval && !mine ? "rejectPaymentRun" : "cancelPaymentRun",
                             runId,
                             reason: field(form, "reason"),
+                            unsubmitted: form.has("unsubmitted"),
                           }),
                           "Release this run?",
                           summary + ". Check that no money has been sent.",
@@ -763,7 +764,8 @@ export function LandlordPayoutsScreen() {
                         </Label>
                         {run.status === "exported" && (
                           <Label>
-                            <Checkbox required />I verified that the bank has no pending submission
+                            <Checkbox name="unsubmitted" required />I verified that the bank has no
+                            pending submission
                           </Label>
                         )}
                         <Button variant="destructive" type="submit" disabled={busy}>
@@ -1195,6 +1197,89 @@ export function LandlordPayoutsScreen() {
         </TabsPanel>
         {manager && (
           <TabsPanel value="controls" className="grid gap-4">
+            {desk.taxReports.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Non-resident landlord tax</CardTitle>
+                  <CardDescription>
+                    Check posted deductions against the quarterly returns before issuing the annual
+                    certificate.
+                  </CardDescription>
+                </CardHeader>
+                <CardPanel className="grid gap-4">
+                  {desk.taxReports.map((report) => (
+                    <div key={report.statementId} className="grid gap-3 border-t pt-4">
+                      <div className="flex flex-wrap items-center gap-4 text-sm">
+                        <strong>{desk.payees.find((p) => p.id === report.ownerId)?.name}</strong>
+                        <span>Year ending {report.yearEnd}</span>
+                        <span>Due {report.due}</span>
+                        <strong className="ml-auto">{pounds(report.tax)}</strong>
+                      </div>
+                      <AppraisalDefinitionList
+                        items={report.quarters.map((q) => ({
+                          id: q.end,
+                          label: "Quarter ending " + q.end,
+                          value: pounds(q.tax),
+                        }))}
+                      />
+                      {report.issued ? (
+                        <div>
+                          <Button
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() => get("nrl6", report.statementId)}
+                          >
+                            Download certificate
+                          </Button>
+                        </div>
+                      ) : report.yearEnd < desk.today ? (
+                        <form
+                          className="grid gap-3"
+                          onSubmit={submit(
+                            (form) => ({
+                              _tag: "issueTaxCertificate",
+                              statementId: report.statementId,
+                              yearEnd: report.yearEnd,
+                              tax: report.tax,
+                              ownerAddress: field(form, "ownerAddress"),
+                              agencyAddress: field(form, "agencyAddress"),
+                              declaration: form.has("declaration"),
+                            }),
+                            "Issue the tax certificate?",
+                            pounds(report.tax) +
+                              " for the year ending " +
+                              report.yearEnd +
+                              ". This certificate will be available to the landlord.",
+                          )}
+                        >
+                          <Label className="grid">
+                            Landlord correspondence address
+                            <Input name="ownerAddress" required maxLength={300} />
+                          </Label>
+                          <Label className="grid">
+                            Letting agent address
+                            <Input name="agencyAddress" required maxLength={300} />
+                          </Label>
+                          <Label>
+                            <Checkbox name="declaration" required />I have checked the quarterly
+                            returns and declare that the details are correct and complete.
+                          </Label>
+                          <div>
+                            <Button type="submit" disabled={busy}>
+                              Issue tax certificate
+                            </Button>
+                          </div>
+                        </form>
+                      ) : (
+                        <p className="text-muted-foreground text-sm">
+                          Certificates are available after the year ends.
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </CardPanel>
+              </Card>
+            )}
             <Card>
               <CardHeader>
                 <CardTitle>Contractor deductions</CardTitle>

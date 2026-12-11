@@ -7,6 +7,7 @@ import {
   instructions,
   parties,
   payoutBanks,
+  payoutItems,
   propertyOwners,
   verifications,
 } from "@proply/db"
@@ -163,7 +164,7 @@ describe.skipIf(!hasDatabase)("payout safeguards", () =>
       () =>
         withBooks((b) =>
           Effect.gen(function* () {
-            const { checker, act, view, other, generate } = yield* setup(b, true)
+            const { checker, db, act, view, other, generate } = yield* setup(b, true)
             yield* generate()
             const { statements } = yield* view()
             const a = statements.find((s) => s.ownerId === b.owner)
@@ -196,6 +197,21 @@ describe.skipIf(!hasDatabase)("payout safeguards", () =>
             yield* act({ _tag: "approveAndExportBacs", runId }, checker)
             const file = { branchId: b.branchId, kind: "export" as const, id: runId }
             const csv = yield* payoutFile(b.actor, file)
+            const line = yield* db.query.payoutItems
+              .findFirst({ where: { runId } })
+              .pipe(Effect.orDie)
+            if (!line) return yield* Effect.die("No approved item")
+            yield* db
+              .update(payoutItems)
+              .set({ reference: "ALTERED" })
+              .where(eq(payoutItems.id, line.id))
+              .pipe(Effect.orDie)
+            assert.match((yield* Effect.flip(payoutFile(b.actor, file))).message, /approved export/)
+            yield* db
+              .update(payoutItems)
+              .set({ reference: line.reference })
+              .where(eq(payoutItems.id, line.id))
+              .pipe(Effect.orDie)
             yield* act({ _tag: "setApprovalLimit", userId: checker.userId, limit: 0n })
             assert.match((yield* Effect.flip(payoutFile(b.actor, file))).message, /independent/)
             yield* act({ _tag: "setApprovalLimit", userId: checker.userId, limit: 100000n })

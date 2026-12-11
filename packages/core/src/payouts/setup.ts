@@ -25,7 +25,7 @@ import { requireRole } from "../platform"
 import { queueMessages } from "../appraisal/services/messages"
 import { PAYOUTS as C } from "./config"
 import { conflict, failure, invalid, missing, sharesValid } from "./domain"
-import { seal } from "./files"
+import { readBank, seal } from "./files"
 import { validDue } from "./schedule"
 import {
   type Desk,
@@ -313,6 +313,7 @@ export const ownerGate = Effect.fn("Payout.ownerGate")(function* (
     if (
       !check ||
       check.status !== "passed" ||
+      check.identity !== "passed" ||
       check.sanctions !== "clear" ||
       (check.expiresOn !== null && check.expiresOn <= ctx.today)
     )
@@ -354,8 +355,33 @@ export const setBank = Effect.fn("Payout.setBank")(function* (
 ) {
   const { partyId, holder, accountNumber, sortCode } = input
   const payee = yield* payeeFor(ctx, partyId)
-  if (!payee.phone || !payee.email)
-    return yield* conflict("Verify a phone number and email on the payee record first.")
+  if (!payee.phone || !payee.email) {
+    const contact = yield* ctx.db.query.parties
+      .findFirst({ where: { id: partyId, organisationId: ctx.scope.organisationId } })
+      .pipe(Effect.orDie)
+    if (payee.bankId || !contact?.phone?.trim() || !contact.email?.trim())
+      return yield* conflict("Verify a phone number and email on the payee record first.")
+    yield* ctx.db
+      .update(payoutPayees)
+      .set({ email: payee.email ?? contact.email, phone: payee.phone ?? contact.phone })
+      .where(and(eq(payoutPayees.branchId, ctx.scope.branchId), eq(payoutPayees.partyId, partyId)))
+      .pipe(Effect.orDie)
+  }
+  const rejected = yield* ctx.db.query.payoutBanks
+    .findMany({
+      where: {
+        ...ctx.scope,
+        partyId,
+        status: "rejected_by_bank",
+        lastFour: accountNumber.slice(-4),
+      },
+    })
+    .pipe(Effect.orDie)
+  for (const version of rejected) {
+    const old = yield* readBank(version.id, version.sealed)
+    if (old.sortCode === sortCode && old.accountNumber === accountNumber)
+      return yield* conflict("Use a different account from the one rejected by the bank.")
+  }
   const details = { holder, accountNumber, sortCode }
   const validation = verifyBankAccount(details)
   if (!validation.isValid || !validation.summary.checksPerformed)

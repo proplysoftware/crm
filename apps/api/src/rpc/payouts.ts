@@ -20,8 +20,8 @@ const staff = PayoutRpcs.toLayer({
 })
 const owners = OwnerPayoutRpcs.toLayer({
   MyStatements: () => Effect.flatMap(AuthenticatedUser, (user) => myStatements(user.userId)),
-  MyStatementPdf: ({ statementId }) =>
-    Effect.flatMap(AuthenticatedUser, (user) => myStatementPdf(user.userId, statementId)),
+  MyStatementPdf: ({ statementId, kind }) =>
+    Effect.flatMap(AuthenticatedUser, (user) => myStatementPdf(user.userId, statementId, kind)),
 })
 
 export const PayoutRpcLive = Layer.merge(
