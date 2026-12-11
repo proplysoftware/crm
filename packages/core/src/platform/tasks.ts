@@ -42,6 +42,7 @@ export const QUEUE_KINDS = {
   rebook: ["rebook"],
   all_open: [
     "compliance",
+    "lettings",
     "proposal_follow_up",
     "proposal_unopened",
     "proposal_hot",
