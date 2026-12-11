@@ -1,7 +1,76 @@
-import { Effect } from "effect"
+import { Cause, Effect, Exit, Fiber, Layer, Option, Schedule, Schema } from "effect"
 
-const program = Effect.gen(function* () {
-  yield* Effect.logInfo("@proply/worker booted (Effect v4 workflows & schedules)")
+import { JOBS, WORKER } from "@proply/core/appraisal"
+import { APPRAISAL_JOBS } from "@proply/core/appraisal/services/jobs"
+import { IntegrationsLive } from "@proply/core/integrations"
+import { now, PlatformLive } from "@proply/core/platform"
+import { Database, DatabaseLive } from "@proply/db"
+
+const LockRows = Schema.Array(Schema.Struct({ locked: Schema.Boolean }))
+
+const WorkerLive = PlatformLive.pipe(
+  Layer.provideMerge(IntegrationsLive),
+  Layer.provideMerge(DatabaseLive),
+)
+
+const withAdvisoryLock = <A, E, R>(name: string, effect: Effect.Effect<A, E, R>) =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const db = yield* Database
+      const connection = yield* db.$client.reserve
+      const rows = yield* connection
+        .execute(
+          "SELECT pg_try_advisory_lock($1, hashtext($2)) AS locked",
+          [JOBS.lockNamespace, name],
+          undefined,
+        )
+        .pipe(Effect.flatMap(Schema.decodeUnknownEffect(LockRows)))
+      if (rows[0]?.locked !== true) return Option.none<A>()
+      yield* Effect.addFinalizer(() =>
+        connection
+          .execute(
+            "SELECT pg_advisory_unlock($1, hashtext($2))",
+            [JOBS.lockNamespace, name],
+            undefined,
+          )
+          .pipe(Effect.ignore),
+      )
+      return Option.some(yield* effect)
+    }),
+  )
+
+const lastRunAt = new Map<string, number>()
+
+const tick = Effect.gen(function* () {
+  for (const job of APPRAISAL_JOBS) {
+    const at = (yield* now).getTime()
+    const last = lastRunAt.get(job.name)
+    if (last !== undefined && at - last < job.intervalMs) continue
+    lastRunAt.set(job.name, at)
+    yield* withAdvisoryLock(job.name, job.run).pipe(
+      Effect.tap((result) =>
+        Option.isSome(result) && result.value > 0
+          ? Effect.logInfo(`${job.name} processed ${result.value}`)
+          : Effect.void,
+      ),
+      Effect.catchCause((cause) => Effect.logError(`${job.name} failed`, Cause.pretty(cause))),
+    )
+  }
 })
 
-void Effect.runPromise(program)
+const program = Effect.gen(function* () {
+  yield* Effect.logInfo("@proply/worker started")
+  return yield* tick.pipe(Effect.repeat(Schedule.spaced(WORKER.schedulerTickMs)))
+}).pipe(Effect.provide(WorkerLive))
+
+const fiber = Effect.runFork(program)
+
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.once(signal, () => {
+    Effect.runFork(Fiber.interrupt(fiber))
+  })
+}
+
+fiber.addObserver((exit) => {
+  if (Exit.isFailure(exit) && !Cause.hasInterruptsOnly(exit.cause)) process.exitCode = 1
+})

@@ -6,18 +6,27 @@
   "exports": {
     ".": "./src/index.ts",
     "./policies": "./src/policies.ts",
-    "./realtime": "./src/realtime.ts"
+    "./realtime": "./src/realtime.ts",
+    "./appraisal": "./src/appraisal/index.ts",
+    "./appraisal/services/*": "./src/appraisal/services/*.ts",
+    "./platform": "./src/platform/index.ts",
+    "./integrations": "./src/integrations/index.ts",
+    "./units": "./src/units.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@proply/contracts": "workspace:*",
+    "@proply/db": "workspace:*",
     "effect": "^4.1.4"
   },
   "devDependencies": {
+    "@effect/vitest": "4.1.4",
     "@proply/typescript-config": "workspace:*",
     "@types/node": "^22",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^4.1.12"
   }
 }

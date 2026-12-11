@@ -10,6 +10,13 @@ export default defineConfig({
           label: "Overview",
           items: [{ label: "Introduction", slug: "index" }],
         },
+        {
+          label: "Integrations",
+          items: [
+            { label: "Market data", slug: "integrations/market-data" },
+            { label: "Identity providers", slug: "integrations/identity-providers" },
+          ],
+        },
       ],
     }),
   ],

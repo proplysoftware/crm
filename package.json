@@ -13,6 +13,7 @@
     "typecheck": "turbo typecheck",
     "db:generate": "pnpm --filter @proply/db db:generate",
     "db:migrate": "pnpm --filter @proply/db db:migrate",
+    "db:seed": "pnpm --filter @proply/db db:seed",
     "db:studio": "pnpm --filter @proply/db db:studio"
   },
   "devDependencies": {

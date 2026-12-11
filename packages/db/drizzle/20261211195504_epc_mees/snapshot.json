@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "f8ed4255-1fc8-43ab-a59a-a5b36bd1684a",
+  "prevIds": [
+    "e101c53b-8e2c-47c3-8aed-ff8589a137ca"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "properties",
+        "epc_commissioned_at"
+      ],
+      "writes": [
+        "s|col|public.properties.epc_commissioned_at",
+        "n|col|public.properties.epc_commissioned_at",
+        "e|col|public.properties.epc_commissioned_at"
+      ],
+      "reads": [
+        "n|tbl|public.properties",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "properties",
+        "mees_exemption"
+      ],
+      "writes": [
+        "s|col|public.properties.mees_exemption",
+        "n|col|public.properties.mees_exemption",
+        "e|col|public.properties.mees_exemption"
+      ],
+      "reads": [
+        "n|tbl|public.properties",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "properties",
+        "name": "epc_commissioned_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "properties",
+        "name": "mees_exemption",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

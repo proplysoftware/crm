@@ -10,33 +10,53 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as PackTokenRouteImport } from './routes/pack.$token'
+import { Route as ProposalTokenRouteImport } from './routes/proposal.$token'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PackTokenRoute = PackTokenRouteImport.update({
+  id: '/pack/$token',
+  path: '/pack/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProposalTokenRoute = ProposalTokenRouteImport.update({
+  id: '/proposal/$token',
+  path: '/proposal/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/pack/$token': typeof PackTokenRoute
+  '/proposal/$token': typeof ProposalTokenRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/pack/$token': typeof PackTokenRoute
+  '/proposal/$token': typeof ProposalTokenRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/pack/$token': typeof PackTokenRoute
+  '/proposal/$token': typeof ProposalTokenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/pack/$token' | '/proposal/$token'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/pack/$token' | '/proposal/$token'
+  id: '__root__' | '/' | '/pack/$token' | '/proposal/$token'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  PackTokenRoute: typeof PackTokenRoute
+  ProposalTokenRoute: typeof ProposalTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +68,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pack/$token': {
+      id: '/pack/$token'
+      path: '/pack/$token'
+      fullPath: '/pack/$token'
+      preLoaderRoute: typeof PackTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/proposal/$token': {
+      id: '/proposal/$token'
+      path: '/proposal/$token'
+      fullPath: '/proposal/$token'
+      preLoaderRoute: typeof ProposalTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  PackTokenRoute: PackTokenRoute,
+  ProposalTokenRoute: ProposalTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -7,6 +7,7 @@ import {
   MailIcon,
   MessagesSquareIcon,
 } from "lucide-react"
+import { useQueryClient } from "@tanstack/react-query"
 import { createContext, useContext, useMemo, useState } from "react"
 
 import {
@@ -40,6 +41,12 @@ import {
   useAgencyWorkflows,
 } from "../state/agency-store"
 import { AccountsOverviewScreen } from "./accounts-overview"
+import {
+  appraisalSettingsPageForPath,
+  appraisalSettingsPathForNavId,
+} from "./appraisal-settings/nav"
+import { signOut } from "../lib/auth"
+import { useStaffAccess } from "./instructions/shared/queries"
 import { CommandSearch } from "./command-search"
 import { CommsHubScreen } from "./comms-hub"
 import { ComplaintDetailScreen } from "./complaint-detail"
@@ -80,7 +87,6 @@ import { TaskDetailScreen } from "./task-detail"
 import { TasksScreen } from "./tasks"
 import { TenanciesScreen } from "./tenancies"
 import { TenancyDetailScreen } from "./tenancy-detail"
-import { ValuationsHubScreen } from "./valuations-hub"
 import { ViewingsHubScreen } from "./viewings-hub"
 
 interface AgencyStateContextValue {
@@ -156,6 +162,17 @@ const NAV_ROUTE_MAP: Record<string, string> = {
   today: "/",
 }
 
+const APPRAISAL_SECTIONS: ReadonlyArray<{ path: string; navId: string; crumbs: string[] }> = [
+  { path: "/appraisal-queues", navId: "appraisal-queues", crumbs: ["Valuations", "Queues"] },
+  { path: "/instructions", navId: "instructions", crumbs: ["Valuations", "Instructions"] },
+  {
+    path: "/appraisal-dashboard",
+    navId: "appraisal-dashboard",
+    crumbs: ["Valuations", "Dashboard"],
+  },
+  { path: "/compliance-holds", navId: "compliance-holds", crumbs: ["Compliance", "AML holds"] },
+]
+
 const PROPERTY_DETAIL_PREFIX = "/properties/"
 
 function propertyFromPath(
@@ -177,6 +194,10 @@ function activeNavIdFromPath(pathname: string, detail?: PropertyRecord): string 
     if (detail.archivedAt) return "archived"
     return detail.kind === "letting" ? "lettings-properties" : "sales-properties"
   }
+  const appraisalSettings = appraisalSettingsPageForPath(pathname)
+  if (appraisalSettings) return appraisalSettings.id
+  const appraisalSection = APPRAISAL_SECTIONS.find((item) => pathname.startsWith(item.path))
+  if (appraisalSection) return appraisalSection.navId
   if (pathname.startsWith("/settings")) {
     return `settings-${settingsSectionFromPath(pathname)}`
   }
@@ -225,6 +246,13 @@ function breadcrumbsFromPath(
   if (detail) {
     if (detail.archivedAt) return ["Properties", "Archived", detail.displayAddress]
     return [detail.kind === "letting" ? "Lettings" : "Sales", "Properties", detail.displayAddress]
+  }
+  const appraisalSettings = appraisalSettingsPageForPath(pathname)
+  if (appraisalSettings) return ["Settings", appraisalSettings.label]
+  const appraisalSection = APPRAISAL_SECTIONS.find((item) => pathname.startsWith(item.path))
+  if (appraisalSection) {
+    const isDetail = pathname.length > appraisalSection.path.length + 1
+    return isDetail ? [...appraisalSection.crumbs, "Detail"] : appraisalSection.crumbs
   }
   if (pathname.startsWith("/settings")) {
     return ["Settings", SETTINGS_LABELS[settingsSectionFromPath(pathname)]]
@@ -339,6 +367,27 @@ function WorkspaceShell() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [properties, setProperties] = useState<PropertyRecord[]>(INITIAL_PROPERTIES)
   const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(null)
+  const { isNominatedOfficer, me } = useStaffAccess()
+  const queryClient = useQueryClient()
+  const shellUser = me
+    ? {
+        name: me.name,
+        email: me.email,
+        role: me.role,
+        initials: me.name
+          .split(/\s+/)
+          .filter((part) => part.length > 0)
+          .slice(0, 2)
+          .map((part) => part.charAt(0).toUpperCase())
+          .join(""),
+      }
+    : AGENCY_USER
+  const handleSignOut = () => {
+    void signOut().then(() => {
+      queryClient.clear()
+      void navigate({ to: "/sign-in" })
+    })
+  }
 
   const updateProperties = (ids: string[], patch: Partial<PropertyRecord>, summary: string) => {
     setProperties((current) =>
@@ -367,18 +416,26 @@ function WorkspaceShell() {
 
   const navGroups = useMemo(() => {
     const visible = properties.filter((p) => branchId === "all" || p.branchId === branchId)
-    return buildAgencyNavGroups({
-      sales: visible.filter((p) => p.kind === "sale" && p.archivedAt === null).length,
-      lettings: visible.filter((p) => p.kind === "letting" && p.archivedAt === null).length,
-      boards: visible.filter((p) => p.archivedAt === null && p.boardStatus === "required").length,
-      archived: visible.filter((p) => p.archivedAt !== null).length,
-    })
-  }, [branchId, properties])
+    return buildAgencyNavGroups(
+      {
+        sales: visible.filter((p) => p.kind === "sale" && p.archivedAt === null).length,
+        lettings: visible.filter((p) => p.kind === "letting" && p.archivedAt === null).length,
+        boards: visible.filter((p) => p.archivedAt === null && p.boardStatus === "required").length,
+        archived: visible.filter((p) => p.archivedAt !== null).length,
+      },
+      { complianceHolds: isNominatedOfficer },
+    )
+  }, [branchId, properties, isNominatedOfficer])
 
   const handleNavigate = (navId: string) => {
     const settingsSection = settingsSectionFromNavId(navId)
     if (settingsSection) {
       void navigate({ to: SETTINGS_ROUTES[settingsSection] })
+      return
+    }
+    const appraisalSettingsPath = appraisalSettingsPathForNavId(navId)
+    if (appraisalSettingsPath) {
+      void navigate({ to: appraisalSettingsPath })
       return
     }
     const target = NAV_ROUTE_MAP[navId] ?? `/${navId}`
@@ -469,11 +526,12 @@ function WorkspaceShell() {
         onSearchOpen={() => setSearchOpen(true)}
         onSettingsOpen={() => void navigate({ to: "/settings/profile" })}
         onHelpOpen={() => void navigate({ to: "/help" })}
+        onSignOut={handleSignOut}
         menuLinks={AGENCY_MENU_LINKS}
         onToggleDarkMode={toggleDarkMode}
         onWorkspaceChange={setBranchId}
         primaryNav={AGENCY_PRIMARY_NAV}
-        user={AGENCY_USER}
+        user={shellUser}
         workspaceMenuLabel="Branches"
         workspaces={AGENCY_BRANCHES}
       >
@@ -827,11 +885,6 @@ export function RentArrearsRouteView() {
   )
 }
 
-export function ValuationsHubRouteView() {
-  const { branchId } = useAgencyState()
-  return <ValuationsHubScreen branchId={branchId} />
-}
-
 export function ViewingsHubRouteView() {
   const { branchId } = useAgencyState()
   return <ViewingsHubScreen branchId={branchId} />
@@ -892,15 +945,18 @@ export function ComplianceRouteView() {
   const navigate = useNavigate()
   const { branchId } = useAgencyState()
   return (
-    <ComplianceScreen
-      branchId={branchId}
-      onOpenCompliance={(complianceId) =>
-        void navigate({ to: "/compliance/$complianceId", params: { complianceId } })
-      }
-      onOpenProperty={(propertyId) =>
-        void navigate({ to: "/properties/$propertyId", params: { propertyId } })
-      }
-    />
+    <>
+      <SectionPanel />
+      <ComplianceScreen
+        branchId={branchId}
+        onOpenCompliance={(complianceId) =>
+          void navigate({ to: "/compliance/$complianceId", params: { complianceId } })
+        }
+        onOpenProperty={(propertyId) =>
+          void navigate({ to: "/properties/$propertyId", params: { propertyId } })
+        }
+      />
+    </>
   )
 }
 

@@ -20,6 +20,7 @@ import { Route as AuthVerifyEmailRouteImport } from './routes/_auth/verify-email
 import { Route as OnboardingOnboardingRouteImport } from './routes/_onboarding/onboarding'
 import { Route as WorkspaceIndexRouteImport } from './routes/_workspace/index'
 import { Route as WorkspaceSplatRouteImport } from './routes/_workspace/$'
+import { Route as WorkspaceAppraisalDashboardRouteImport } from './routes/_workspace/appraisal-dashboard'
 import { Route as WorkspaceCalendarRouteImport } from './routes/_workspace/calendar'
 import { Route as WorkspaceChatRouteImport } from './routes/_workspace/chat'
 import { Route as WorkspaceEnquiriesRouteImport } from './routes/_workspace/enquiries'
@@ -28,14 +29,18 @@ import { Route as WorkspaceMailRouteImport } from './routes/_workspace/mail'
 import { Route as WorkspaceAccountsIndexRouteImport } from './routes/_workspace/accounts/index'
 import { Route as WorkspaceAccountsArrearsRouteImport } from './routes/_workspace/accounts/arrears'
 import { Route as WorkspaceAccountsPayoutsRouteImport } from './routes/_workspace/accounts/payouts'
+import { Route as WorkspaceAppraisalQueuesIndexRouteImport } from './routes/_workspace/appraisal-queues/index'
 import { Route as WorkspaceCommsIndexRouteImport } from './routes/_workspace/comms/index'
 import { Route as WorkspaceComplaintsIndexRouteImport } from './routes/_workspace/complaints/index'
 import { Route as WorkspaceComplaintsComplaintIdRouteImport } from './routes/_workspace/complaints/$complaintId'
+import { Route as WorkspaceComplianceHoldsIndexRouteImport } from './routes/_workspace/compliance-holds/index'
 import { Route as WorkspaceComplianceIndexRouteImport } from './routes/_workspace/compliance/index'
 import { Route as WorkspaceComplianceComplianceIdRouteImport } from './routes/_workspace/compliance/$complianceId'
 import { Route as WorkspaceContractorsIndexRouteImport } from './routes/_workspace/contractors/index'
 import { Route as WorkspaceContractorsContractorIdRouteImport } from './routes/_workspace/contractors/$contractorId'
 import { Route as WorkspaceDocumentsIndexRouteImport } from './routes/_workspace/documents/index'
+import { Route as WorkspaceInstructionsIndexRouteImport } from './routes/_workspace/instructions/index'
+import { Route as WorkspaceInstructionsInstructionIdRouteImport } from './routes/_workspace/instructions/$instructionId'
 import { Route as WorkspaceLettingsPropertiesRouteImport } from './routes/_workspace/lettings/properties'
 import { Route as WorkspaceMaintenanceIndexRouteImport } from './routes/_workspace/maintenance/index'
 import { Route as WorkspaceMaintenanceIssueIdRouteImport } from './routes/_workspace/maintenance/$issueId'
@@ -51,6 +56,11 @@ import { Route as WorkspaceSalesPipelineRouteImport } from './routes/_workspace/
 import { Route as WorkspaceSalesPropertiesRouteImport } from './routes/_workspace/sales/properties'
 import { Route as WorkspaceSettingsIndexRouteImport } from './routes/_workspace/settings/index'
 import { Route as WorkspaceSettingsAppearanceRouteImport } from './routes/_workspace/settings/appearance'
+import { Route as WorkspaceSettingsAppraisalBranchRouteImport } from './routes/_workspace/settings/appraisal-branch'
+import { Route as WorkspaceSettingsAppraisalIntegrationsRouteImport } from './routes/_workspace/settings/appraisal-integrations'
+import { Route as WorkspaceSettingsAppraisalPackTemplatesRouteImport } from './routes/_workspace/settings/appraisal-pack-templates'
+import { Route as WorkspaceSettingsAppraisalTestimonialsRouteImport } from './routes/_workspace/settings/appraisal-testimonials'
+import { Route as WorkspaceSettingsAppraisalValuersRouteImport } from './routes/_workspace/settings/appraisal-valuers'
 import { Route as WorkspaceSettingsBillingRouteImport } from './routes/_workspace/settings/billing'
 import { Route as WorkspaceSettingsDeveloperRouteImport } from './routes/_workspace/settings/developer'
 import { Route as WorkspaceSettingsGeneralRouteImport } from './routes/_workspace/settings/general'
@@ -73,6 +83,8 @@ import { Route as WorkspaceSalesApplicantsIndexRouteImport } from './routes/_wor
 import { Route as WorkspaceSalesApplicantsApplicantIdRouteImport } from './routes/_workspace/sales/applicants/$applicantId'
 import { Route as WorkspaceSalesOffersIndexRouteImport } from './routes/_workspace/sales/offers/index'
 import { Route as WorkspaceSalesOffersOfferIdRouteImport } from './routes/_workspace/sales/offers/$offerId'
+import { Route as WorkspaceValuationsValuationIdIndexRouteImport } from './routes/_workspace/valuations/$valuationId/index'
+import { Route as WorkspaceValuationsValuationIdVisitRouteImport } from './routes/_workspace/valuations/$valuationId/visit'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/_auth',
@@ -126,6 +138,12 @@ const WorkspaceSplatRoute = WorkspaceSplatRouteImport.update({
   path: '/$',
   getParentRoute: () => WorkspaceRoute,
 } as any)
+const WorkspaceAppraisalDashboardRoute =
+  WorkspaceAppraisalDashboardRouteImport.update({
+    id: '/appraisal-dashboard',
+    path: '/appraisal-dashboard',
+    getParentRoute: () => WorkspaceRoute,
+  } as any)
 const WorkspaceCalendarRoute = WorkspaceCalendarRouteImport.update({
   id: '/calendar',
   path: '/calendar',
@@ -168,6 +186,12 @@ const WorkspaceAccountsPayoutsRoute =
     path: '/accounts/payouts',
     getParentRoute: () => WorkspaceRoute,
   } as any)
+const WorkspaceAppraisalQueuesIndexRoute =
+  WorkspaceAppraisalQueuesIndexRouteImport.update({
+    id: '/appraisal-queues/',
+    path: '/appraisal-queues/',
+    getParentRoute: () => WorkspaceRoute,
+  } as any)
 const WorkspaceCommsIndexRoute = WorkspaceCommsIndexRouteImport.update({
   id: '/comms/',
   path: '/comms/',
@@ -183,6 +207,12 @@ const WorkspaceComplaintsComplaintIdRoute =
   WorkspaceComplaintsComplaintIdRouteImport.update({
     id: '/complaints/$complaintId',
     path: '/complaints/$complaintId',
+    getParentRoute: () => WorkspaceRoute,
+  } as any)
+const WorkspaceComplianceHoldsIndexRoute =
+  WorkspaceComplianceHoldsIndexRouteImport.update({
+    id: '/compliance-holds/',
+    path: '/compliance-holds/',
     getParentRoute: () => WorkspaceRoute,
   } as any)
 const WorkspaceComplianceIndexRoute =
@@ -214,6 +244,18 @@ const WorkspaceDocumentsIndexRoute = WorkspaceDocumentsIndexRouteImport.update({
   path: '/documents/',
   getParentRoute: () => WorkspaceRoute,
 } as any)
+const WorkspaceInstructionsIndexRoute =
+  WorkspaceInstructionsIndexRouteImport.update({
+    id: '/instructions/',
+    path: '/instructions/',
+    getParentRoute: () => WorkspaceRoute,
+  } as any)
+const WorkspaceInstructionsInstructionIdRoute =
+  WorkspaceInstructionsInstructionIdRouteImport.update({
+    id: '/instructions/$instructionId',
+    path: '/instructions/$instructionId',
+    getParentRoute: () => WorkspaceRoute,
+  } as any)
 const WorkspaceLettingsPropertiesRoute =
   WorkspaceLettingsPropertiesRouteImport.update({
     id: '/lettings/properties',
@@ -297,6 +339,36 @@ const WorkspaceSettingsAppearanceRoute =
   WorkspaceSettingsAppearanceRouteImport.update({
     id: '/settings/appearance',
     path: '/settings/appearance',
+    getParentRoute: () => WorkspaceRoute,
+  } as any)
+const WorkspaceSettingsAppraisalBranchRoute =
+  WorkspaceSettingsAppraisalBranchRouteImport.update({
+    id: '/settings/appraisal-branch',
+    path: '/settings/appraisal-branch',
+    getParentRoute: () => WorkspaceRoute,
+  } as any)
+const WorkspaceSettingsAppraisalIntegrationsRoute =
+  WorkspaceSettingsAppraisalIntegrationsRouteImport.update({
+    id: '/settings/appraisal-integrations',
+    path: '/settings/appraisal-integrations',
+    getParentRoute: () => WorkspaceRoute,
+  } as any)
+const WorkspaceSettingsAppraisalPackTemplatesRoute =
+  WorkspaceSettingsAppraisalPackTemplatesRouteImport.update({
+    id: '/settings/appraisal-pack-templates',
+    path: '/settings/appraisal-pack-templates',
+    getParentRoute: () => WorkspaceRoute,
+  } as any)
+const WorkspaceSettingsAppraisalTestimonialsRoute =
+  WorkspaceSettingsAppraisalTestimonialsRouteImport.update({
+    id: '/settings/appraisal-testimonials',
+    path: '/settings/appraisal-testimonials',
+    getParentRoute: () => WorkspaceRoute,
+  } as any)
+const WorkspaceSettingsAppraisalValuersRoute =
+  WorkspaceSettingsAppraisalValuersRouteImport.update({
+    id: '/settings/appraisal-valuers',
+    path: '/settings/appraisal-valuers',
     getParentRoute: () => WorkspaceRoute,
   } as any)
 const WorkspaceSettingsBillingRoute =
@@ -426,6 +498,18 @@ const WorkspaceSalesOffersOfferIdRoute =
     path: '/sales/offers/$offerId',
     getParentRoute: () => WorkspaceRoute,
   } as any)
+const WorkspaceValuationsValuationIdIndexRoute =
+  WorkspaceValuationsValuationIdIndexRouteImport.update({
+    id: '/valuations/$valuationId/',
+    path: '/valuations/$valuationId/',
+    getParentRoute: () => WorkspaceRoute,
+  } as any)
+const WorkspaceValuationsValuationIdVisitRoute =
+  WorkspaceValuationsValuationIdVisitRouteImport.update({
+    id: '/valuations/$valuationId/visit',
+    path: '/valuations/$valuationId/visit',
+    getParentRoute: () => WorkspaceRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof WorkspaceIndexRoute
@@ -436,6 +520,7 @@ export interface FileRoutesByFullPath {
   '/verify-email': typeof AuthVerifyEmailRoute
   '/onboarding': typeof OnboardingOnboardingRoute
   '/$': typeof WorkspaceSplatRoute
+  '/appraisal-dashboard': typeof WorkspaceAppraisalDashboardRoute
   '/calendar': typeof WorkspaceCalendarRoute
   '/chat': typeof WorkspaceChatRoute
   '/enquiries': typeof WorkspaceEnquiriesRoute
@@ -446,6 +531,7 @@ export interface FileRoutesByFullPath {
   '/complaints/$complaintId': typeof WorkspaceComplaintsComplaintIdRoute
   '/compliance/$complianceId': typeof WorkspaceComplianceComplianceIdRoute
   '/contractors/$contractorId': typeof WorkspaceContractorsContractorIdRoute
+  '/instructions/$instructionId': typeof WorkspaceInstructionsInstructionIdRoute
   '/lettings/properties': typeof WorkspaceLettingsPropertiesRoute
   '/maintenance/$issueId': typeof WorkspaceMaintenanceIssueIdRoute
   '/people/$personId': typeof WorkspacePeoplePersonIdRoute
@@ -455,6 +541,11 @@ export interface FileRoutesByFullPath {
   '/sales/pipeline': typeof WorkspaceSalesPipelineRoute
   '/sales/properties': typeof WorkspaceSalesPropertiesRoute
   '/settings/appearance': typeof WorkspaceSettingsAppearanceRoute
+  '/settings/appraisal-branch': typeof WorkspaceSettingsAppraisalBranchRoute
+  '/settings/appraisal-integrations': typeof WorkspaceSettingsAppraisalIntegrationsRoute
+  '/settings/appraisal-pack-templates': typeof WorkspaceSettingsAppraisalPackTemplatesRoute
+  '/settings/appraisal-testimonials': typeof WorkspaceSettingsAppraisalTestimonialsRoute
+  '/settings/appraisal-valuers': typeof WorkspaceSettingsAppraisalValuersRoute
   '/settings/billing': typeof WorkspaceSettingsBillingRoute
   '/settings/developer': typeof WorkspaceSettingsDeveloperRoute
   '/settings/general': typeof WorkspaceSettingsGeneralRoute
@@ -468,11 +559,14 @@ export interface FileRoutesByFullPath {
   '/tenancies/decants': typeof WorkspaceTenanciesDecantsRoute
   '/tenancies/rent-increases': typeof WorkspaceTenanciesRentIncreasesRoute
   '/accounts/': typeof WorkspaceAccountsIndexRoute
+  '/appraisal-queues/': typeof WorkspaceAppraisalQueuesIndexRoute
   '/comms/': typeof WorkspaceCommsIndexRoute
   '/complaints/': typeof WorkspaceComplaintsIndexRoute
+  '/compliance-holds/': typeof WorkspaceComplianceHoldsIndexRoute
   '/compliance/': typeof WorkspaceComplianceIndexRoute
   '/contractors/': typeof WorkspaceContractorsIndexRoute
   '/documents/': typeof WorkspaceDocumentsIndexRoute
+  '/instructions/': typeof WorkspaceInstructionsIndexRoute
   '/maintenance/': typeof WorkspaceMaintenanceIndexRoute
   '/marketplace/': typeof WorkspaceMarketplaceIndexRoute
   '/people/': typeof WorkspacePeopleIndexRoute
@@ -486,9 +580,11 @@ export interface FileRoutesByFullPath {
   '/lettings/applicants/$applicantId': typeof WorkspaceLettingsApplicantsApplicantIdRoute
   '/sales/applicants/$applicantId': typeof WorkspaceSalesApplicantsApplicantIdRoute
   '/sales/offers/$offerId': typeof WorkspaceSalesOffersOfferIdRoute
+  '/valuations/$valuationId/visit': typeof WorkspaceValuationsValuationIdVisitRoute
   '/lettings/applicants/': typeof WorkspaceLettingsApplicantsIndexRoute
   '/sales/applicants/': typeof WorkspaceSalesApplicantsIndexRoute
   '/sales/offers/': typeof WorkspaceSalesOffersIndexRoute
+  '/valuations/$valuationId/': typeof WorkspaceValuationsValuationIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof WorkspaceIndexRoute
@@ -499,6 +595,7 @@ export interface FileRoutesByTo {
   '/verify-email': typeof AuthVerifyEmailRoute
   '/onboarding': typeof OnboardingOnboardingRoute
   '/$': typeof WorkspaceSplatRoute
+  '/appraisal-dashboard': typeof WorkspaceAppraisalDashboardRoute
   '/calendar': typeof WorkspaceCalendarRoute
   '/chat': typeof WorkspaceChatRoute
   '/enquiries': typeof WorkspaceEnquiriesRoute
@@ -509,6 +606,7 @@ export interface FileRoutesByTo {
   '/complaints/$complaintId': typeof WorkspaceComplaintsComplaintIdRoute
   '/compliance/$complianceId': typeof WorkspaceComplianceComplianceIdRoute
   '/contractors/$contractorId': typeof WorkspaceContractorsContractorIdRoute
+  '/instructions/$instructionId': typeof WorkspaceInstructionsInstructionIdRoute
   '/lettings/properties': typeof WorkspaceLettingsPropertiesRoute
   '/maintenance/$issueId': typeof WorkspaceMaintenanceIssueIdRoute
   '/people/$personId': typeof WorkspacePeoplePersonIdRoute
@@ -518,6 +616,11 @@ export interface FileRoutesByTo {
   '/sales/pipeline': typeof WorkspaceSalesPipelineRoute
   '/sales/properties': typeof WorkspaceSalesPropertiesRoute
   '/settings/appearance': typeof WorkspaceSettingsAppearanceRoute
+  '/settings/appraisal-branch': typeof WorkspaceSettingsAppraisalBranchRoute
+  '/settings/appraisal-integrations': typeof WorkspaceSettingsAppraisalIntegrationsRoute
+  '/settings/appraisal-pack-templates': typeof WorkspaceSettingsAppraisalPackTemplatesRoute
+  '/settings/appraisal-testimonials': typeof WorkspaceSettingsAppraisalTestimonialsRoute
+  '/settings/appraisal-valuers': typeof WorkspaceSettingsAppraisalValuersRoute
   '/settings/billing': typeof WorkspaceSettingsBillingRoute
   '/settings/developer': typeof WorkspaceSettingsDeveloperRoute
   '/settings/general': typeof WorkspaceSettingsGeneralRoute
@@ -531,11 +634,14 @@ export interface FileRoutesByTo {
   '/tenancies/decants': typeof WorkspaceTenanciesDecantsRoute
   '/tenancies/rent-increases': typeof WorkspaceTenanciesRentIncreasesRoute
   '/accounts': typeof WorkspaceAccountsIndexRoute
+  '/appraisal-queues': typeof WorkspaceAppraisalQueuesIndexRoute
   '/comms': typeof WorkspaceCommsIndexRoute
   '/complaints': typeof WorkspaceComplaintsIndexRoute
+  '/compliance-holds': typeof WorkspaceComplianceHoldsIndexRoute
   '/compliance': typeof WorkspaceComplianceIndexRoute
   '/contractors': typeof WorkspaceContractorsIndexRoute
   '/documents': typeof WorkspaceDocumentsIndexRoute
+  '/instructions': typeof WorkspaceInstructionsIndexRoute
   '/maintenance': typeof WorkspaceMaintenanceIndexRoute
   '/marketplace': typeof WorkspaceMarketplaceIndexRoute
   '/people': typeof WorkspacePeopleIndexRoute
@@ -549,9 +655,11 @@ export interface FileRoutesByTo {
   '/lettings/applicants/$applicantId': typeof WorkspaceLettingsApplicantsApplicantIdRoute
   '/sales/applicants/$applicantId': typeof WorkspaceSalesApplicantsApplicantIdRoute
   '/sales/offers/$offerId': typeof WorkspaceSalesOffersOfferIdRoute
+  '/valuations/$valuationId/visit': typeof WorkspaceValuationsValuationIdVisitRoute
   '/lettings/applicants': typeof WorkspaceLettingsApplicantsIndexRoute
   '/sales/applicants': typeof WorkspaceSalesApplicantsIndexRoute
   '/sales/offers': typeof WorkspaceSalesOffersIndexRoute
+  '/valuations/$valuationId': typeof WorkspaceValuationsValuationIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -565,6 +673,7 @@ export interface FileRoutesById {
   '/_auth/verify-email': typeof AuthVerifyEmailRoute
   '/_onboarding/onboarding': typeof OnboardingOnboardingRoute
   '/_workspace/$': typeof WorkspaceSplatRoute
+  '/_workspace/appraisal-dashboard': typeof WorkspaceAppraisalDashboardRoute
   '/_workspace/calendar': typeof WorkspaceCalendarRoute
   '/_workspace/chat': typeof WorkspaceChatRoute
   '/_workspace/enquiries': typeof WorkspaceEnquiriesRoute
@@ -576,6 +685,7 @@ export interface FileRoutesById {
   '/_workspace/complaints/$complaintId': typeof WorkspaceComplaintsComplaintIdRoute
   '/_workspace/compliance/$complianceId': typeof WorkspaceComplianceComplianceIdRoute
   '/_workspace/contractors/$contractorId': typeof WorkspaceContractorsContractorIdRoute
+  '/_workspace/instructions/$instructionId': typeof WorkspaceInstructionsInstructionIdRoute
   '/_workspace/lettings/properties': typeof WorkspaceLettingsPropertiesRoute
   '/_workspace/maintenance/$issueId': typeof WorkspaceMaintenanceIssueIdRoute
   '/_workspace/people/$personId': typeof WorkspacePeoplePersonIdRoute
@@ -585,6 +695,11 @@ export interface FileRoutesById {
   '/_workspace/sales/pipeline': typeof WorkspaceSalesPipelineRoute
   '/_workspace/sales/properties': typeof WorkspaceSalesPropertiesRoute
   '/_workspace/settings/appearance': typeof WorkspaceSettingsAppearanceRoute
+  '/_workspace/settings/appraisal-branch': typeof WorkspaceSettingsAppraisalBranchRoute
+  '/_workspace/settings/appraisal-integrations': typeof WorkspaceSettingsAppraisalIntegrationsRoute
+  '/_workspace/settings/appraisal-pack-templates': typeof WorkspaceSettingsAppraisalPackTemplatesRoute
+  '/_workspace/settings/appraisal-testimonials': typeof WorkspaceSettingsAppraisalTestimonialsRoute
+  '/_workspace/settings/appraisal-valuers': typeof WorkspaceSettingsAppraisalValuersRoute
   '/_workspace/settings/billing': typeof WorkspaceSettingsBillingRoute
   '/_workspace/settings/developer': typeof WorkspaceSettingsDeveloperRoute
   '/_workspace/settings/general': typeof WorkspaceSettingsGeneralRoute
@@ -598,11 +713,14 @@ export interface FileRoutesById {
   '/_workspace/tenancies/decants': typeof WorkspaceTenanciesDecantsRoute
   '/_workspace/tenancies/rent-increases': typeof WorkspaceTenanciesRentIncreasesRoute
   '/_workspace/accounts/': typeof WorkspaceAccountsIndexRoute
+  '/_workspace/appraisal-queues/': typeof WorkspaceAppraisalQueuesIndexRoute
   '/_workspace/comms/': typeof WorkspaceCommsIndexRoute
   '/_workspace/complaints/': typeof WorkspaceComplaintsIndexRoute
+  '/_workspace/compliance-holds/': typeof WorkspaceComplianceHoldsIndexRoute
   '/_workspace/compliance/': typeof WorkspaceComplianceIndexRoute
   '/_workspace/contractors/': typeof WorkspaceContractorsIndexRoute
   '/_workspace/documents/': typeof WorkspaceDocumentsIndexRoute
+  '/_workspace/instructions/': typeof WorkspaceInstructionsIndexRoute
   '/_workspace/maintenance/': typeof WorkspaceMaintenanceIndexRoute
   '/_workspace/marketplace/': typeof WorkspaceMarketplaceIndexRoute
   '/_workspace/people/': typeof WorkspacePeopleIndexRoute
@@ -616,9 +734,11 @@ export interface FileRoutesById {
   '/_workspace/lettings/applicants/$applicantId': typeof WorkspaceLettingsApplicantsApplicantIdRoute
   '/_workspace/sales/applicants/$applicantId': typeof WorkspaceSalesApplicantsApplicantIdRoute
   '/_workspace/sales/offers/$offerId': typeof WorkspaceSalesOffersOfferIdRoute
+  '/_workspace/valuations/$valuationId/visit': typeof WorkspaceValuationsValuationIdVisitRoute
   '/_workspace/lettings/applicants/': typeof WorkspaceLettingsApplicantsIndexRoute
   '/_workspace/sales/applicants/': typeof WorkspaceSalesApplicantsIndexRoute
   '/_workspace/sales/offers/': typeof WorkspaceSalesOffersIndexRoute
+  '/_workspace/valuations/$valuationId/': typeof WorkspaceValuationsValuationIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -631,6 +751,7 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/onboarding'
     | '/$'
+    | '/appraisal-dashboard'
     | '/calendar'
     | '/chat'
     | '/enquiries'
@@ -641,6 +762,7 @@ export interface FileRouteTypes {
     | '/complaints/$complaintId'
     | '/compliance/$complianceId'
     | '/contractors/$contractorId'
+    | '/instructions/$instructionId'
     | '/lettings/properties'
     | '/maintenance/$issueId'
     | '/people/$personId'
@@ -650,6 +772,11 @@ export interface FileRouteTypes {
     | '/sales/pipeline'
     | '/sales/properties'
     | '/settings/appearance'
+    | '/settings/appraisal-branch'
+    | '/settings/appraisal-integrations'
+    | '/settings/appraisal-pack-templates'
+    | '/settings/appraisal-testimonials'
+    | '/settings/appraisal-valuers'
     | '/settings/billing'
     | '/settings/developer'
     | '/settings/general'
@@ -663,11 +790,14 @@ export interface FileRouteTypes {
     | '/tenancies/decants'
     | '/tenancies/rent-increases'
     | '/accounts/'
+    | '/appraisal-queues/'
     | '/comms/'
     | '/complaints/'
+    | '/compliance-holds/'
     | '/compliance/'
     | '/contractors/'
     | '/documents/'
+    | '/instructions/'
     | '/maintenance/'
     | '/marketplace/'
     | '/people/'
@@ -681,9 +811,11 @@ export interface FileRouteTypes {
     | '/lettings/applicants/$applicantId'
     | '/sales/applicants/$applicantId'
     | '/sales/offers/$offerId'
+    | '/valuations/$valuationId/visit'
     | '/lettings/applicants/'
     | '/sales/applicants/'
     | '/sales/offers/'
+    | '/valuations/$valuationId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -694,6 +826,7 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/onboarding'
     | '/$'
+    | '/appraisal-dashboard'
     | '/calendar'
     | '/chat'
     | '/enquiries'
@@ -704,6 +837,7 @@ export interface FileRouteTypes {
     | '/complaints/$complaintId'
     | '/compliance/$complianceId'
     | '/contractors/$contractorId'
+    | '/instructions/$instructionId'
     | '/lettings/properties'
     | '/maintenance/$issueId'
     | '/people/$personId'
@@ -713,6 +847,11 @@ export interface FileRouteTypes {
     | '/sales/pipeline'
     | '/sales/properties'
     | '/settings/appearance'
+    | '/settings/appraisal-branch'
+    | '/settings/appraisal-integrations'
+    | '/settings/appraisal-pack-templates'
+    | '/settings/appraisal-testimonials'
+    | '/settings/appraisal-valuers'
     | '/settings/billing'
     | '/settings/developer'
     | '/settings/general'
@@ -726,11 +865,14 @@ export interface FileRouteTypes {
     | '/tenancies/decants'
     | '/tenancies/rent-increases'
     | '/accounts'
+    | '/appraisal-queues'
     | '/comms'
     | '/complaints'
+    | '/compliance-holds'
     | '/compliance'
     | '/contractors'
     | '/documents'
+    | '/instructions'
     | '/maintenance'
     | '/marketplace'
     | '/people'
@@ -744,9 +886,11 @@ export interface FileRouteTypes {
     | '/lettings/applicants/$applicantId'
     | '/sales/applicants/$applicantId'
     | '/sales/offers/$offerId'
+    | '/valuations/$valuationId/visit'
     | '/lettings/applicants'
     | '/sales/applicants'
     | '/sales/offers'
+    | '/valuations/$valuationId'
   id:
     | '__root__'
     | '/_auth'
@@ -759,6 +903,7 @@ export interface FileRouteTypes {
     | '/_auth/verify-email'
     | '/_onboarding/onboarding'
     | '/_workspace/$'
+    | '/_workspace/appraisal-dashboard'
     | '/_workspace/calendar'
     | '/_workspace/chat'
     | '/_workspace/enquiries'
@@ -770,6 +915,7 @@ export interface FileRouteTypes {
     | '/_workspace/complaints/$complaintId'
     | '/_workspace/compliance/$complianceId'
     | '/_workspace/contractors/$contractorId'
+    | '/_workspace/instructions/$instructionId'
     | '/_workspace/lettings/properties'
     | '/_workspace/maintenance/$issueId'
     | '/_workspace/people/$personId'
@@ -779,6 +925,11 @@ export interface FileRouteTypes {
     | '/_workspace/sales/pipeline'
     | '/_workspace/sales/properties'
     | '/_workspace/settings/appearance'
+    | '/_workspace/settings/appraisal-branch'
+    | '/_workspace/settings/appraisal-integrations'
+    | '/_workspace/settings/appraisal-pack-templates'
+    | '/_workspace/settings/appraisal-testimonials'
+    | '/_workspace/settings/appraisal-valuers'
     | '/_workspace/settings/billing'
     | '/_workspace/settings/developer'
     | '/_workspace/settings/general'
@@ -792,11 +943,14 @@ export interface FileRouteTypes {
     | '/_workspace/tenancies/decants'
     | '/_workspace/tenancies/rent-increases'
     | '/_workspace/accounts/'
+    | '/_workspace/appraisal-queues/'
     | '/_workspace/comms/'
     | '/_workspace/complaints/'
+    | '/_workspace/compliance-holds/'
     | '/_workspace/compliance/'
     | '/_workspace/contractors/'
     | '/_workspace/documents/'
+    | '/_workspace/instructions/'
     | '/_workspace/maintenance/'
     | '/_workspace/marketplace/'
     | '/_workspace/people/'
@@ -810,9 +964,11 @@ export interface FileRouteTypes {
     | '/_workspace/lettings/applicants/$applicantId'
     | '/_workspace/sales/applicants/$applicantId'
     | '/_workspace/sales/offers/$offerId'
+    | '/_workspace/valuations/$valuationId/visit'
     | '/_workspace/lettings/applicants/'
     | '/_workspace/sales/applicants/'
     | '/_workspace/sales/offers/'
+    | '/_workspace/valuations/$valuationId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -901,6 +1057,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkspaceSplatRouteImport
       parentRoute: typeof WorkspaceRoute
     }
+    '/_workspace/appraisal-dashboard': {
+      id: '/_workspace/appraisal-dashboard'
+      path: '/appraisal-dashboard'
+      fullPath: '/appraisal-dashboard'
+      preLoaderRoute: typeof WorkspaceAppraisalDashboardRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
     '/_workspace/calendar': {
       id: '/_workspace/calendar'
       path: '/calendar'
@@ -957,6 +1120,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkspaceAccountsPayoutsRouteImport
       parentRoute: typeof WorkspaceRoute
     }
+    '/_workspace/appraisal-queues/': {
+      id: '/_workspace/appraisal-queues/'
+      path: '/appraisal-queues'
+      fullPath: '/appraisal-queues/'
+      preLoaderRoute: typeof WorkspaceAppraisalQueuesIndexRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
     '/_workspace/comms/': {
       id: '/_workspace/comms/'
       path: '/comms'
@@ -976,6 +1146,13 @@ declare module '@tanstack/react-router' {
       path: '/complaints/$complaintId'
       fullPath: '/complaints/$complaintId'
       preLoaderRoute: typeof WorkspaceComplaintsComplaintIdRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/compliance-holds/': {
+      id: '/_workspace/compliance-holds/'
+      path: '/compliance-holds'
+      fullPath: '/compliance-holds/'
+      preLoaderRoute: typeof WorkspaceComplianceHoldsIndexRouteImport
       parentRoute: typeof WorkspaceRoute
     }
     '/_workspace/compliance/': {
@@ -1011,6 +1188,20 @@ declare module '@tanstack/react-router' {
       path: '/documents'
       fullPath: '/documents/'
       preLoaderRoute: typeof WorkspaceDocumentsIndexRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/instructions/': {
+      id: '/_workspace/instructions/'
+      path: '/instructions'
+      fullPath: '/instructions/'
+      preLoaderRoute: typeof WorkspaceInstructionsIndexRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/instructions/$instructionId': {
+      id: '/_workspace/instructions/$instructionId'
+      path: '/instructions/$instructionId'
+      fullPath: '/instructions/$instructionId'
+      preLoaderRoute: typeof WorkspaceInstructionsInstructionIdRouteImport
       parentRoute: typeof WorkspaceRoute
     }
     '/_workspace/lettings/properties': {
@@ -1116,6 +1307,41 @@ declare module '@tanstack/react-router' {
       path: '/settings/appearance'
       fullPath: '/settings/appearance'
       preLoaderRoute: typeof WorkspaceSettingsAppearanceRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/settings/appraisal-branch': {
+      id: '/_workspace/settings/appraisal-branch'
+      path: '/settings/appraisal-branch'
+      fullPath: '/settings/appraisal-branch'
+      preLoaderRoute: typeof WorkspaceSettingsAppraisalBranchRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/settings/appraisal-integrations': {
+      id: '/_workspace/settings/appraisal-integrations'
+      path: '/settings/appraisal-integrations'
+      fullPath: '/settings/appraisal-integrations'
+      preLoaderRoute: typeof WorkspaceSettingsAppraisalIntegrationsRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/settings/appraisal-pack-templates': {
+      id: '/_workspace/settings/appraisal-pack-templates'
+      path: '/settings/appraisal-pack-templates'
+      fullPath: '/settings/appraisal-pack-templates'
+      preLoaderRoute: typeof WorkspaceSettingsAppraisalPackTemplatesRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/settings/appraisal-testimonials': {
+      id: '/_workspace/settings/appraisal-testimonials'
+      path: '/settings/appraisal-testimonials'
+      fullPath: '/settings/appraisal-testimonials'
+      preLoaderRoute: typeof WorkspaceSettingsAppraisalTestimonialsRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/settings/appraisal-valuers': {
+      id: '/_workspace/settings/appraisal-valuers'
+      path: '/settings/appraisal-valuers'
+      fullPath: '/settings/appraisal-valuers'
+      preLoaderRoute: typeof WorkspaceSettingsAppraisalValuersRouteImport
       parentRoute: typeof WorkspaceRoute
     }
     '/_workspace/settings/billing': {
@@ -1272,6 +1498,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkspaceSalesOffersOfferIdRouteImport
       parentRoute: typeof WorkspaceRoute
     }
+    '/_workspace/valuations/$valuationId/': {
+      id: '/_workspace/valuations/$valuationId/'
+      path: '/valuations/$valuationId'
+      fullPath: '/valuations/$valuationId/'
+      preLoaderRoute: typeof WorkspaceValuationsValuationIdIndexRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/valuations/$valuationId/visit': {
+      id: '/_workspace/valuations/$valuationId/visit'
+      path: '/valuations/$valuationId/visit'
+      fullPath: '/valuations/$valuationId/visit'
+      preLoaderRoute: typeof WorkspaceValuationsValuationIdVisitRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
   }
 }
 
@@ -1305,6 +1545,7 @@ const OnboardingRouteWithChildren = OnboardingRoute._addFileChildren(
 
 interface WorkspaceRouteChildren {
   WorkspaceSplatRoute: typeof WorkspaceSplatRoute
+  WorkspaceAppraisalDashboardRoute: typeof WorkspaceAppraisalDashboardRoute
   WorkspaceCalendarRoute: typeof WorkspaceCalendarRoute
   WorkspaceChatRoute: typeof WorkspaceChatRoute
   WorkspaceEnquiriesRoute: typeof WorkspaceEnquiriesRoute
@@ -1316,6 +1557,7 @@ interface WorkspaceRouteChildren {
   WorkspaceComplaintsComplaintIdRoute: typeof WorkspaceComplaintsComplaintIdRoute
   WorkspaceComplianceComplianceIdRoute: typeof WorkspaceComplianceComplianceIdRoute
   WorkspaceContractorsContractorIdRoute: typeof WorkspaceContractorsContractorIdRoute
+  WorkspaceInstructionsInstructionIdRoute: typeof WorkspaceInstructionsInstructionIdRoute
   WorkspaceLettingsPropertiesRoute: typeof WorkspaceLettingsPropertiesRoute
   WorkspaceMaintenanceIssueIdRoute: typeof WorkspaceMaintenanceIssueIdRoute
   WorkspacePeoplePersonIdRoute: typeof WorkspacePeoplePersonIdRoute
@@ -1325,6 +1567,11 @@ interface WorkspaceRouteChildren {
   WorkspaceSalesPipelineRoute: typeof WorkspaceSalesPipelineRoute
   WorkspaceSalesPropertiesRoute: typeof WorkspaceSalesPropertiesRoute
   WorkspaceSettingsAppearanceRoute: typeof WorkspaceSettingsAppearanceRoute
+  WorkspaceSettingsAppraisalBranchRoute: typeof WorkspaceSettingsAppraisalBranchRoute
+  WorkspaceSettingsAppraisalIntegrationsRoute: typeof WorkspaceSettingsAppraisalIntegrationsRoute
+  WorkspaceSettingsAppraisalPackTemplatesRoute: typeof WorkspaceSettingsAppraisalPackTemplatesRoute
+  WorkspaceSettingsAppraisalTestimonialsRoute: typeof WorkspaceSettingsAppraisalTestimonialsRoute
+  WorkspaceSettingsAppraisalValuersRoute: typeof WorkspaceSettingsAppraisalValuersRoute
   WorkspaceSettingsBillingRoute: typeof WorkspaceSettingsBillingRoute
   WorkspaceSettingsDeveloperRoute: typeof WorkspaceSettingsDeveloperRoute
   WorkspaceSettingsGeneralRoute: typeof WorkspaceSettingsGeneralRoute
@@ -1338,11 +1585,14 @@ interface WorkspaceRouteChildren {
   WorkspaceTenanciesDecantsRoute: typeof WorkspaceTenanciesDecantsRoute
   WorkspaceTenanciesRentIncreasesRoute: typeof WorkspaceTenanciesRentIncreasesRoute
   WorkspaceAccountsIndexRoute: typeof WorkspaceAccountsIndexRoute
+  WorkspaceAppraisalQueuesIndexRoute: typeof WorkspaceAppraisalQueuesIndexRoute
   WorkspaceCommsIndexRoute: typeof WorkspaceCommsIndexRoute
   WorkspaceComplaintsIndexRoute: typeof WorkspaceComplaintsIndexRoute
+  WorkspaceComplianceHoldsIndexRoute: typeof WorkspaceComplianceHoldsIndexRoute
   WorkspaceComplianceIndexRoute: typeof WorkspaceComplianceIndexRoute
   WorkspaceContractorsIndexRoute: typeof WorkspaceContractorsIndexRoute
   WorkspaceDocumentsIndexRoute: typeof WorkspaceDocumentsIndexRoute
+  WorkspaceInstructionsIndexRoute: typeof WorkspaceInstructionsIndexRoute
   WorkspaceMaintenanceIndexRoute: typeof WorkspaceMaintenanceIndexRoute
   WorkspaceMarketplaceIndexRoute: typeof WorkspaceMarketplaceIndexRoute
   WorkspacePeopleIndexRoute: typeof WorkspacePeopleIndexRoute
@@ -1356,13 +1606,16 @@ interface WorkspaceRouteChildren {
   WorkspaceLettingsApplicantsApplicantIdRoute: typeof WorkspaceLettingsApplicantsApplicantIdRoute
   WorkspaceSalesApplicantsApplicantIdRoute: typeof WorkspaceSalesApplicantsApplicantIdRoute
   WorkspaceSalesOffersOfferIdRoute: typeof WorkspaceSalesOffersOfferIdRoute
+  WorkspaceValuationsValuationIdVisitRoute: typeof WorkspaceValuationsValuationIdVisitRoute
   WorkspaceLettingsApplicantsIndexRoute: typeof WorkspaceLettingsApplicantsIndexRoute
   WorkspaceSalesApplicantsIndexRoute: typeof WorkspaceSalesApplicantsIndexRoute
   WorkspaceSalesOffersIndexRoute: typeof WorkspaceSalesOffersIndexRoute
+  WorkspaceValuationsValuationIdIndexRoute: typeof WorkspaceValuationsValuationIdIndexRoute
 }
 
 const WorkspaceRouteChildren: WorkspaceRouteChildren = {
   WorkspaceSplatRoute: WorkspaceSplatRoute,
+  WorkspaceAppraisalDashboardRoute: WorkspaceAppraisalDashboardRoute,
   WorkspaceCalendarRoute: WorkspaceCalendarRoute,
   WorkspaceChatRoute: WorkspaceChatRoute,
   WorkspaceEnquiriesRoute: WorkspaceEnquiriesRoute,
@@ -1374,6 +1627,8 @@ const WorkspaceRouteChildren: WorkspaceRouteChildren = {
   WorkspaceComplaintsComplaintIdRoute: WorkspaceComplaintsComplaintIdRoute,
   WorkspaceComplianceComplianceIdRoute: WorkspaceComplianceComplianceIdRoute,
   WorkspaceContractorsContractorIdRoute: WorkspaceContractorsContractorIdRoute,
+  WorkspaceInstructionsInstructionIdRoute:
+    WorkspaceInstructionsInstructionIdRoute,
   WorkspaceLettingsPropertiesRoute: WorkspaceLettingsPropertiesRoute,
   WorkspaceMaintenanceIssueIdRoute: WorkspaceMaintenanceIssueIdRoute,
   WorkspacePeoplePersonIdRoute: WorkspacePeoplePersonIdRoute,
@@ -1383,6 +1638,15 @@ const WorkspaceRouteChildren: WorkspaceRouteChildren = {
   WorkspaceSalesPipelineRoute: WorkspaceSalesPipelineRoute,
   WorkspaceSalesPropertiesRoute: WorkspaceSalesPropertiesRoute,
   WorkspaceSettingsAppearanceRoute: WorkspaceSettingsAppearanceRoute,
+  WorkspaceSettingsAppraisalBranchRoute: WorkspaceSettingsAppraisalBranchRoute,
+  WorkspaceSettingsAppraisalIntegrationsRoute:
+    WorkspaceSettingsAppraisalIntegrationsRoute,
+  WorkspaceSettingsAppraisalPackTemplatesRoute:
+    WorkspaceSettingsAppraisalPackTemplatesRoute,
+  WorkspaceSettingsAppraisalTestimonialsRoute:
+    WorkspaceSettingsAppraisalTestimonialsRoute,
+  WorkspaceSettingsAppraisalValuersRoute:
+    WorkspaceSettingsAppraisalValuersRoute,
   WorkspaceSettingsBillingRoute: WorkspaceSettingsBillingRoute,
   WorkspaceSettingsDeveloperRoute: WorkspaceSettingsDeveloperRoute,
   WorkspaceSettingsGeneralRoute: WorkspaceSettingsGeneralRoute,
@@ -1396,11 +1660,14 @@ const WorkspaceRouteChildren: WorkspaceRouteChildren = {
   WorkspaceTenanciesDecantsRoute: WorkspaceTenanciesDecantsRoute,
   WorkspaceTenanciesRentIncreasesRoute: WorkspaceTenanciesRentIncreasesRoute,
   WorkspaceAccountsIndexRoute: WorkspaceAccountsIndexRoute,
+  WorkspaceAppraisalQueuesIndexRoute: WorkspaceAppraisalQueuesIndexRoute,
   WorkspaceCommsIndexRoute: WorkspaceCommsIndexRoute,
   WorkspaceComplaintsIndexRoute: WorkspaceComplaintsIndexRoute,
+  WorkspaceComplianceHoldsIndexRoute: WorkspaceComplianceHoldsIndexRoute,
   WorkspaceComplianceIndexRoute: WorkspaceComplianceIndexRoute,
   WorkspaceContractorsIndexRoute: WorkspaceContractorsIndexRoute,
   WorkspaceDocumentsIndexRoute: WorkspaceDocumentsIndexRoute,
+  WorkspaceInstructionsIndexRoute: WorkspaceInstructionsIndexRoute,
   WorkspaceMaintenanceIndexRoute: WorkspaceMaintenanceIndexRoute,
   WorkspaceMarketplaceIndexRoute: WorkspaceMarketplaceIndexRoute,
   WorkspacePeopleIndexRoute: WorkspacePeopleIndexRoute,
@@ -1416,9 +1683,13 @@ const WorkspaceRouteChildren: WorkspaceRouteChildren = {
   WorkspaceSalesApplicantsApplicantIdRoute:
     WorkspaceSalesApplicantsApplicantIdRoute,
   WorkspaceSalesOffersOfferIdRoute: WorkspaceSalesOffersOfferIdRoute,
+  WorkspaceValuationsValuationIdVisitRoute:
+    WorkspaceValuationsValuationIdVisitRoute,
   WorkspaceLettingsApplicantsIndexRoute: WorkspaceLettingsApplicantsIndexRoute,
   WorkspaceSalesApplicantsIndexRoute: WorkspaceSalesApplicantsIndexRoute,
   WorkspaceSalesOffersIndexRoute: WorkspaceSalesOffersIndexRoute,
+  WorkspaceValuationsValuationIdIndexRoute:
+    WorkspaceValuationsValuationIdIndexRoute,
 }
 
 const WorkspaceRouteWithChildren = WorkspaceRoute._addFileChildren(

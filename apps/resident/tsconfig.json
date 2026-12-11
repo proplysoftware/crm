@@ -1,4 +1,7 @@
 {
   "extends": "@proply/typescript-config/vite-react.json",
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "vite.config.ts"],
+  "compilerOptions": {
+    "types": ["vite/client", "node"]
+  }
 }

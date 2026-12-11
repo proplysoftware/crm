@@ -1,21 +1,29 @@
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
-import { Readable } from "node:stream"
-import { Effect, ManagedRuntime, Stream } from "effect"
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http"
+import { Cause, Effect, Exit, Fiber } from "effect"
+import { HttpRouter } from "effect/http"
 
-import { auth } from "@proply/auth"
-import type { HealthResponse } from "@proply/contracts"
-import { EventBus } from "@proply/core/realtime"
+import { pool as authPool } from "@proply/db/client"
 
-const runtime = ManagedRuntime.make(EventBus.layer)
-const port = Number(process.env.API_PORT ?? 4000)
+import { AppLive } from "./app"
+import { apiPort } from "./config"
 
-function toWebRequest(req: IncomingMessage): Request {
-  const origin = `http://${req.headers.host ?? `localhost:${port}`}`
-  const url = new URL(req.url ?? "/", origin)
+type WebHandler = (request: Request) => Promise<Response>
+
+async function readBody(req: IncomingMessage): Promise<Uint8Array<ArrayBuffer>> {
+  const chunks: Array<Buffer> = []
+  for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
+  const joined = Buffer.concat(chunks)
+  const body = new Uint8Array(joined.byteLength)
+  body.set(joined)
+  return body
+}
+
+async function toWebRequest(req: IncomingMessage, port: number, signal: AbortSignal) {
+  const url = new URL(req.url ?? "/", `http://${req.headers.host ?? `localhost:${port}`}`)
   const headers = new Headers()
   for (const [key, value] of Object.entries(req.headers)) {
     if (Array.isArray(value)) {
-      for (const v of value) headers.append(key, v)
+      for (const item of value) headers.append(key, item)
     } else if (value !== undefined) {
       headers.set(key, value)
     }
@@ -24,100 +32,96 @@ function toWebRequest(req: IncomingMessage): Request {
   return new Request(url, {
     method: req.method,
     headers,
-    ...(hasBody ? { body: Readable.toWeb(req), duplex: "half" } : {}),
-  } as RequestInit)
+    signal,
+    body: hasBody ? await readBody(req) : null,
+  })
 }
+
+const waitForDrain = (res: ServerResponse) =>
+  new Promise<void>((resolve) => {
+    res.once("drain", resolve)
+    res.once("close", resolve)
+  })
 
 async function writeWebResponse(res: ServerResponse, response: Response) {
   res.statusCode = response.status
   response.headers.forEach((value, key) => {
-    if (key.toLowerCase() !== "set-cookie") {
-      res.setHeader(key, value)
-    }
+    if (key !== "set-cookie") res.setHeader(key, value)
   })
   const setCookies = response.headers.getSetCookie()
-  if (setCookies.length > 0) {
-    res.setHeader("set-cookie", setCookies)
+  if (setCookies.length > 0) res.setHeader("set-cookie", setCookies)
+  if (response.body === null) {
+    res.end()
+    return
   }
-  const buffer = Buffer.from(await response.arrayBuffer())
-  res.end(buffer)
+  res.flushHeaders()
+  const reader = response.body.getReader()
+  res.once("close", () => {
+    reader.cancel().catch(() => undefined)
+  })
+  for (;;) {
+    const chunk = await reader.read()
+    if (chunk.done || res.destroyed) break
+    if (!res.write(chunk.value)) await waitForDrain(res)
+  }
+  res.end()
 }
 
-async function handleRequest(req: IncomingMessage, res: ServerResponse) {
-  let url: URL
+async function handle(
+  handler: WebHandler,
+  port: number,
+  req: IncomingMessage,
+  res: ServerResponse,
+) {
+  const controller = new AbortController()
+  res.once("close", () => controller.abort())
   try {
-    url = new URL(req.url ?? "/", `http://localhost:${port}`)
-  } catch {
-    res.writeHead(400, { "content-type": "application/json" })
-    res.end(JSON.stringify({ error: "Invalid request URL" }))
-    return
-  }
-
-  // Health endpoint
-  if (url.pathname === "/health" && req.method === "GET") {
-    const body: HealthResponse = {
-      status: "ok",
-      service: "@proply/api",
-      timestamp: new Date().toISOString(),
-    }
-    res.writeHead(200, { "content-type": "application/json" })
-    res.end(JSON.stringify(body))
-    return
-  }
-
-  // Better Auth endpoints (/api/auth/*)
-  if (url.pathname.startsWith("/api/auth/")) {
-    const response = await auth.handler(toWebRequest(req))
+    const response = await handler(await toWebRequest(req, port, controller.signal))
     await writeWebResponse(res, response)
-    return
-  }
-
-  // Realtime event stream (/events) backed by Effect EventBus
-  if (url.pathname === "/events" && req.method === "GET") {
-    res.writeHead(200, {
-      "content-type": "text/event-stream",
-      "cache-control": "no-cache",
-      connection: "keep-alive",
-    })
-    res.write(`data: ${JSON.stringify({ kind: "heartbeat", at: new Date().toISOString() })}\n\n`)
-
-    const controller = new AbortController()
-    req.on("close", () => controller.abort())
-
-    void runtime
-      .runPromise(
-        Effect.gen(function* () {
-          const bus = yield* EventBus
-          yield* Stream.runForEach(bus.subscribe, (event) =>
-            Effect.sync(() => {
-              if (!res.writableEnded) {
-                res.write(`data: ${JSON.stringify(event)}\n\n`)
-              }
-            }),
-          )
-        }),
-        { signal: controller.signal },
-      )
-      .catch(() => {})
-    return
-  }
-
-  res.writeHead(404, { "content-type": "application/json" })
-  res.end(JSON.stringify({ error: "Not found" }))
-}
-
-const server = createServer((req, res) => {
-  void handleRequest(req, res).catch(() => {
+  } catch {
     if (res.headersSent) {
       res.destroy()
       return
     }
-    for (const name of res.getHeaderNames()) res.removeHeader(name)
     res.writeHead(500, { "content-type": "application/json" })
     res.end(JSON.stringify({ error: "Internal server error" }))
-  })
-})
+  }
+}
 
-server.listen(port, () => {
-  console.log(`@proply/api listening on http://localhost:${port}`)
+const listen = (handler: WebHandler, port: number) =>
+  Effect.acquireRelease(
+    Effect.callback<Server>((resume) => {
+      const server = createServer((req, res) => void handle(handler, port, req, res))
+      server.listen(port, () => resume(Effect.succeed(server)))
+    }),
+    (server) =>
+      Effect.callback<void>((resume) => {
+        server.closeAllConnections()
+        server.close(() => resume(Effect.void))
+      }),
+  )
+
+const program = Effect.gen(function* () {
+  const port = yield* apiPort
+  yield* Effect.addFinalizer(() => Effect.promise(() => authPool.end()))
+  const app = yield* Effect.acquireRelease(
+    Effect.sync(() => HttpRouter.toWebHandler(AppLive)),
+    (built) => Effect.promise(() => built.dispose()),
+  )
+  const handler: WebHandler = (request) => app.handler(request)
+  yield* listen(handler, port)
+  yield* Effect.log(`@proply/api listening on http://localhost:${port}`)
+  return yield* Effect.never
+}).pipe(Effect.scoped)
+
+const fiber = Effect.runFork(program)
+
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.once(signal, () => {
+    Effect.runFork(Fiber.interrupt(fiber))
+  })
+}
+
+fiber.addObserver((exit) => {
+  if (Exit.isFailure(exit) && !Cause.hasInterruptsOnly(exit.cause)) process.exitCode = 1
 })

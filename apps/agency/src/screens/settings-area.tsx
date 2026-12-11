@@ -21,6 +21,8 @@ import { SettingsAndPlans } from "@proply/ui/components/settings-and-plans"
 import { useTheme } from "@proply/ui/hooks/use-theme"
 import { TeamRoles } from "@proply/ui/components/team-roles"
 
+import { APPRAISAL_SETTINGS_NAV_GROUP } from "./appraisal-settings/nav"
+
 export type SettingsSection =
   | "profile"
   | "appearance"
@@ -78,6 +80,7 @@ export const SETTINGS_NAV_GROUPS: ShellNavGroup[] = [
       { id: "settings-developer", label: "API Keys & Webhooks", icon: KeyRoundIcon },
     ],
   },
+  APPRAISAL_SETTINGS_NAV_GROUP,
 ]
 
 export function settingsSectionFromPath(pathname: string): SettingsSection {
