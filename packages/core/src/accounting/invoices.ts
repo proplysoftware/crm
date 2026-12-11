@@ -1,5 +1,5 @@
 import { Effect } from "effect"
-import { Billing, Cancel, Charge, type Line } from "@proply/contracts/accounting"
+import { Bank, Billing, Cancel, Charge, type Line } from "@proply/contracts/accounting"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import {
   Database,
@@ -13,10 +13,11 @@ import {
   tenancies,
 } from "@proply/db"
 import { addLondonDays } from "../appraisal/domain/dates"
-import { depositCaps, getTenancy, nextRentDate } from "../lettings"
+import { depositCaps, getTenancy, nextRentDate } from "../lettings/tenancy"
+import { LIMITS } from "@proply/contracts/lettings"
 import { References } from "../platform"
 import { FINANCE } from "./config"
-import { credit, debit, halfUp, mirror, nonzero, post, vatAmounts } from "./ledger"
+import { bankId, credit, debit, halfUp, mirror, nonzero, post, vatAmounts } from "./ledger"
 import {
   access,
   denied,
@@ -137,6 +138,7 @@ export const configureBilling = (actor: StaffActor, input: typeof Billing.Type) 
       if (!manager(actor)) return yield* denied()
       const db = yield* Database
       const t = yield* tenancy(ctx, input.tenancyId)
+      for (const bank of Bank.literals) yield* bankId(ctx, bank)
       const set = {
         feeBps: input.feeBps,
         vatRegistered: input.vatRegistered,
@@ -186,14 +188,17 @@ export const raiseCharge = Effect.fn("Accounts.charge")(function* (
     if (!config?.vatRegistered) return yield* fail("Confirm VAT registration before charging VAT.")
   }
   const { net, vat, gross } = vatAmounts(input.amountPence, input.vat, input.inclusive)
-  if (gross > 9223372036854775807n) return yield* fail("Invoice total exceeds the permitted range.")
+  if (gross > LIMITS.maxPence) return yield* fail("Invoice total exceeds the permitted range.")
   if (contractor && !input.contractorId) return yield* fail("Choose a contractor.")
   if (deposit) {
     const existing = yield* db.query.lettingInvoices
       .findMany({ where: { ...scope(ctx), tenancyId: t.id, kind, status: { ne: "cancelled" } } })
       .pipe(Effect.orDie)
     const sum = existing.reduce((n, i) => n + i.totalPence, gross)
-    if (sum > t.depositPence || sum > depositCaps(terms).depositPence)
+    if (
+      sum > t.depositPence ||
+      (t.tenancyType !== "company_let" && sum > depositCaps(terms).depositPence)
+    )
       return yield* fail("Deposit exceeds the agreed or permitted amount.", "DEPOSIT_CAP", 412)
   }
   if (rent) {
@@ -247,7 +252,7 @@ export const raiseCharge = Effect.fn("Accounts.charge")(function* (
       pairedDemandId: paired,
       linkedId,
       excludeFromArrears: input.excludeFromArrears,
-      showInArrearsAfterDays: input.showInArrearsAfterDays,
+      showInArrearsAfterDays: input.showInArrearsAfterDays ?? (rent ? FINANCE.graceDays : 0),
     },
     lines,
   )
@@ -271,7 +276,9 @@ export const raiseCharge = Effect.fn("Accounts.charge")(function* (
   return invoiceId
 })
 export const createCharge = (actor: StaffActor, input: Charge) =>
-  financial(actor, Charge, input, "charge", (ctx) => raiseCharge(ctx, input))
+  financial(actor, Charge, input, "charge", (ctx) =>
+    input.kind === "late_interest" ? Effect.fail(denied()) : raiseCharge(ctx, input),
+  )
 export const clearedFee = Effect.fn(function* (
   ctx: Context,
   bill: Invoice,
