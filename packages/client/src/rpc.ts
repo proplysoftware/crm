@@ -9,6 +9,11 @@ import {
   WorkspaceSetupRpcs,
 } from "@proply/contracts/appraisal"
 
+import { SalesRpcs } from "@proply/contracts/sales"
+
+export type SalesClient = RpcClient.FromGroup<typeof SalesRpcs, RpcClientError>
+class Sales extends Context.Service<Sales, SalesClient>()("@proply/client/Sales") {}
+
 export type AgencyClient = RpcClient.FromGroup<typeof AgencyAppraisalRpcs, RpcClientError>
 export type SetupClient = RpcClient.FromGroup<typeof WorkspaceSetupRpcs, RpcClientError>
 export type PublicClient = RpcClient.FromGroup<typeof PublicAppraisalRpcs, RpcClientError>
@@ -25,12 +30,18 @@ const protocol = (url: string) =>
   )
 
 export interface RpcRunners {
+  readonly sales: <A, E>(run: (client: SalesClient) => Effect.Effect<A, E>) => Promise<A>
   readonly agency: <A, E>(run: (client: AgencyClient) => Effect.Effect<A, E>) => Promise<A>
   readonly setup: <A, E>(run: (client: SetupClient) => Effect.Effect<A, E>) => Promise<A>
   readonly publicApi: <A, E>(run: (client: PublicClient) => Effect.Effect<A, E>) => Promise<A>
 }
 
 export const makeRpcRunners = (apiOrigin: string): RpcRunners => {
+  const salesRuntime = ManagedRuntime.make(
+    Layer.effect(Sales, RpcClient.make(SalesRpcs)).pipe(
+      Layer.provide(protocol(`${apiOrigin}/rpc/sales`)),
+    ),
+  )
   const agencyRuntime = ManagedRuntime.make(
     Layer.effect(Agency, RpcClient.make(AgencyAppraisalRpcs)).pipe(
       Layer.provide(protocol(`${apiOrigin}/rpc/agency`)),
@@ -47,6 +58,7 @@ export const makeRpcRunners = (apiOrigin: string): RpcRunners => {
     ),
   )
   return {
+    sales: (run) => salesRuntime.runPromise(Effect.flatMap(Sales, run)),
     agency: (run) => agencyRuntime.runPromise(Effect.flatMap(Agency, run)),
     setup: (run) => setupRuntime.runPromise(Effect.flatMap(Setup, run)),
     publicApi: (run) => publicRuntime.runPromise(Effect.flatMap(Public, run)),

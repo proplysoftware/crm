@@ -6,6 +6,7 @@ import {
   ListingStatus,
   VerificationStatus,
   StaffRole,
+  TaskId,
   ShortText,
   LongText,
 } from "../appraisal"
@@ -380,7 +381,7 @@ const common = {
     }),
   ),
   tasks: S.Array(
-    S.Struct({ id: Id, title: S.String, status: S.String, dueAt: S.String, urgent: S.Boolean }),
+    S.Struct({ id: TaskId, title: S.String, status: S.String, dueAt: S.String, urgent: S.Boolean }),
   ),
 }
 export const OfferDetail = S.Struct({

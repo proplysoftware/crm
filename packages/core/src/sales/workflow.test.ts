@@ -15,7 +15,8 @@ import {
   salesDocument,
   salesReports,
 } from "./index"
-import { SalesLedger } from "./accounting"
+import { Transaction } from "../platform"
+import { Forbidden } from "@proply/contracts/appraisal"
 
 const run = (s: Scenario, command: SalesCommand, idempotencyKey?: string) =>
   executeSales(s.actor, { command, ...(idempotencyKey ? { idempotencyKey } : {}) })
@@ -125,18 +126,21 @@ const ready = (s: Scenario) =>
     })
     return { offerId, saleId, date }
   })
-const ledger = (charges: string[]) =>
-  SalesLedger.of({
-    postSalesCharge: (_, input) =>
-      Effect.sync(() => {
-        charges.push(input.kind + ":" + input.netPence + ":" + input.vatPence)
-        return { id: "charge_" + charges.length }
-      }),
-    updateSalesDueDate: (_, input) =>
-      Effect.sync(() => {
-        charges.push("due:" + input.dueDate)
-        return { id: input.chargeId }
-      }),
+const rollback = Symbol("rollback")
+const withLedger = <E, R>(program: Effect.Effect<void, E, R>) =>
+  Effect.gen(function* () {
+    const tx = yield* Transaction
+    const db = yield* Database
+    const result = yield* Effect.result(
+      tx.run(
+        program.pipe(
+          Effect.andThen(db.$client`SET CONSTRAINTS ALL IMMEDIATE`),
+          Effect.andThen(Effect.fail(rollback)),
+        ),
+      ),
+    )
+    if (Result.isFailure(result) && result.failure !== rollback)
+      return yield* Effect.fail(result.failure)
   })
 const external: ChainDetails = {
   propertyAddress: "Chain end",
@@ -240,7 +244,7 @@ describe.skipIf(!hasDatabase)("sales on PostgreSQL", () => {
           const lowerChainIds = chain
             .filter((m) => m.position < 0)
             .map((m) => m.id)
-            .reverse()
+            .toReversed()
           const upperChainIds = chain.filter((m) => m.position > 0).map((m) => m.id)
           yield* run(s, { _tag: "reorderChain", saleId, lowerChainIds, upperChainIds })
           yield* run(s, {
@@ -322,78 +326,95 @@ describe.skipIf(!hasDatabase)("sales on PostgreSQL", () => {
     )
     it.effect("ledger failure rolls back exchange and simultaneous completion replays once", () =>
       scenario((s) =>
-        Effect.gen(function* () {
-          const { saleId, date } = yield* ready(s)
-          const command = {
-            _tag: "completeSale",
-            saleId,
-            actualCompletionDate: date,
-            simultaneousExchangeAndCompletion: true,
-            fundsReference: "Conveyancer receipt",
-          } as const
-          yield* reject(run(s, command), "IDEMPOTENCY_KEY_REQUIRED")
-          const denied = SalesLedger.of({
-            ...ledger([]),
-            postSalesCharge: () => Effect.fail("denied"),
-          })
-          yield* reject(
-            run(s, command, "same").pipe(Effect.provideService(SalesLedger, denied)),
-            "POSTING_REJECTED",
-          )
-          assert.strictEqual(
-            (yield* salesDetail(s.actor, saleId)).summary.listingStatus,
-            "sold_stc",
-          )
-          const charges: string[] = []
-          const posting = run(s, command, "same").pipe(
-            Effect.provideService(SalesLedger, ledger(charges)),
-          )
-          yield* Effect.all([posting, posting], { concurrency: 2 })
-          assert.deepEqual(charges, ["sales_commission:388750:77750"])
-          const detail = yield* salesDetail(s.actor, saleId)
-          assert.strictEqual(detail.saleSummary.completedCount, 6)
-          assert.strictEqual(detail.offer.status, "contracts_exchanged")
-          assert.strictEqual((yield* salesReports(s.actor, {}))[0]?.status, "completed")
-          const db = yield* Database
-          const owners = () =>
-            db.query.propertyOwners.findMany({ where: { propertyId: s.input.propertyId } })
-          assert.strictEqual((yield* owners())[0]?.partyId, s.input.applicantPartyId)
-          const failure = {
-            _tag: "markFallenThrough",
-            saleId,
-            fallenThroughDate: date,
-            fallenThroughReason: "Breach",
-            postFallThroughListingAction: "remarket_available",
-          } as const
-          yield* reject(run(s, failure), "INVALID_SALE_TRANSITION")
-          const reopen = {
-            _tag: "reopenSale",
-            saleId,
-            reopenReason: "Wrong completion date",
-            preserveExchange: true,
-          } as const
-          yield* Effect.flip(executeSales({ ...s.actor, role: "negotiator" }, { command: reopen }))
-          yield* run(s, reopen)
-          assert.strictEqual((yield* owners())[0]?.partyId, s.vendorId)
-          assert.strictEqual((yield* salesReports(s.actor, {}))[0]?.status, "exchanged")
-          yield* reject(run(s, failure, "pull"), "INVALID_INPUT")
-          yield* run(
-            s,
-            {
-              ...failure,
-              invoiceDisposition: "issue_full_credit_note",
-              postExchangeBreachConfirmation: true,
-              breachParty: "buyer_default",
-              solicitorNoticeRef: "Notice",
-            },
-            "pull",
-          ).pipe(Effect.provideService(SalesLedger, ledger(charges)))
-          assert.strictEqual(charges[1], "sales_credit:388750:77750")
-          assert.strictEqual(
-            (yield* salesDetail(s.actor, saleId)).summary.listingStatus,
-            "available",
-          )
-        }),
+        withLedger(
+          Effect.gen(function* () {
+            const { saleId, date } = yield* ready(s)
+            const command = {
+              _tag: "completeSale",
+              saleId,
+              actualCompletionDate: date,
+              simultaneousExchangeAndCompletion: true,
+              fundsReference: "Conveyancer receipt",
+            } as const
+            yield* reject(run(s, command), "IDEMPOTENCY_KEY_REQUIRED")
+            const error = yield* Effect.flip(
+              executeSales(
+                { ...s.actor, role: "negotiator" },
+                { command, idempotencyKey: "denied" },
+              ),
+            )
+            assert.instanceOf(error, Forbidden)
+            assert.strictEqual(
+              (yield* salesDetail(s.actor, saleId)).summary.listingStatus,
+              "sold_stc",
+            )
+            const posting = run(s, command, "same")
+            yield* posting
+            yield* posting
+            const db = yield* Database
+            const bills = yield* db.query.lettingInvoices.findMany({ where: { linkedId: saleId } })
+            assert.lengthOf(bills, 1)
+            const bill = bills[0]
+            assert.isDefined(bill)
+            assert.strictEqual(bill.vatPence, 77750n)
+            assert.strictEqual(bill.balancePence, 466500n)
+            const lines = yield* db.query.journalLines.findMany({
+              where: { journalEntryId: bill.journalEntryId },
+            })
+            assert.lengthOf(lines, 3)
+            assert.strictEqual(
+              lines.reduce((a, l) => a + l.debitPence - l.creditPence, 0n),
+              0n,
+            )
+            const detail = yield* salesDetail(s.actor, saleId)
+            assert.strictEqual(detail.saleSummary.completedCount, 6)
+            assert.strictEqual(detail.offer.status, "contracts_exchanged")
+            assert.strictEqual((yield* salesReports(s.actor, {}))[0]?.status, "completed")
+            const owners = () =>
+              db.query.propertyOwners.findMany({ where: { propertyId: s.input.propertyId } })
+            assert.strictEqual((yield* owners())[0]?.partyId, s.input.applicantPartyId)
+            const failure = {
+              _tag: "markFallenThrough",
+              saleId,
+              fallenThroughDate: date,
+              fallenThroughReason: "Breach",
+              postFallThroughListingAction: "remarket_available",
+            } as const
+            yield* reject(run(s, failure), "INVALID_SALE_TRANSITION")
+            const reopen = {
+              _tag: "reopenSale",
+              saleId,
+              reopenReason: "Wrong completion date",
+              preserveExchange: true,
+            } as const
+            yield* Effect.flip(
+              executeSales({ ...s.actor, role: "negotiator" }, { command: reopen }),
+            )
+            yield* run(s, reopen)
+            assert.strictEqual((yield* owners())[0]?.partyId, s.vendorId)
+            assert.strictEqual((yield* salesReports(s.actor, {}))[0]?.status, "exchanged")
+            yield* reject(run(s, failure, "pull"), "INVALID_INPUT")
+            yield* run(
+              s,
+              {
+                ...failure,
+                invoiceDisposition: "issue_full_credit_note",
+                postExchangeBreachConfirmation: true,
+                breachParty: "buyer_default",
+                solicitorNoticeRef: "Notice",
+              },
+              "pull",
+            )
+            assert.strictEqual(
+              (yield* db.query.lettingInvoices.findFirst({ where: { id: bill.id } }))?.balancePence,
+              0n,
+            )
+            assert.strictEqual(
+              (yield* salesDetail(s.actor, saleId)).summary.listingStatus,
+              "available",
+            )
+          }),
+        ),
       ),
     )
   })

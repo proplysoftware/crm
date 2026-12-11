@@ -26,7 +26,6 @@ import {
   parties,
   properties,
   propertySales,
-  salesDocuments,
   salesOffers,
   sql,
 } from "@proply/db"

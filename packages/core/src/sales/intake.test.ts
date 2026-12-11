@@ -21,7 +21,7 @@ describe.skipIf(!hasDatabase)("viewing handoff", () => {
           const e = yield* Effect.flip(
             convert(actor, { ...input, amountPence: input.amountPence + 1 }),
           )
-          assert.isTrue(e._tag === "SalesError" && e.code === "IDEMPOTENCY_CONFLICT")
+          assert.isTrue(e["_tag"] === "SalesError" && e.code === "IDEMPOTENCY_CONFLICT")
           const rows = yield* db.query.salesOffers.findMany({
             where: { listingId: input.listingId },
           })
@@ -44,7 +44,7 @@ describe.skipIf(!hasDatabase)("viewing handoff", () => {
               { ...actor, branchIds: [] },
               { ...actor, role: "valuer" as const },
             ]) {
-              assert.strictEqual((yield* Effect.flip(convert(denied, input)))._tag, "Forbidden")
+              assert.strictEqual((yield* Effect.flip(convert(denied, input)))["_tag"], "Forbidden")
             }
             const more = { ...actor, branchIds: [...actor.branchIds, BranchId.make("another")] }
             for (const change of [
@@ -58,7 +58,7 @@ describe.skipIf(!hasDatabase)("viewing handoff", () => {
               yield* Effect.flip(convert(more, { ...input, ...change }))
             const db = yield* Database
             yield* db.$client`update listings set kind='letting' where id=${input.listingId}`
-            assert.strictEqual((yield* Effect.flip(convert(actor, input)))._tag, "NotFound")
+            assert.strictEqual((yield* Effect.flip(convert(actor, input)))["_tag"], "NotFound")
             assert.strictEqual(
               (yield* db.query.salesOffers.findMany({ where: { listingId: input.listingId } }))
                 .length,

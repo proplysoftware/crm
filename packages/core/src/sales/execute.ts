@@ -20,8 +20,8 @@ import { confirmDelivery, prepareMemorandum } from "./documents"
 
 const run = Effect.fn("Sales.run")(function* (actor: StaffActor, request: SalesRequest) {
   const { command: c, expectedVersion, idempotencyKey: key } = request
-  if (c._tag === "addSolicitor") return yield* addSolicitor(actor, c)
-  if (c._tag === "createOffer") {
+  if (c["_tag"] === "addSolicitor") return yield* addSolicitor(actor, c)
+  if (c["_tag"] === "createOffer") {
     const ctx = yield* loadContext(actor, c.listingId, true)
     return { scope: ctx.scope, result: yield* createOffer(ctx, c) }
   }
@@ -49,7 +49,7 @@ const run = Effect.fn("Sales.run")(function* (actor: StaffActor, request: SalesR
   const result: SalesResult = sale
     ? { id: sale.id, offerId: offer.id, saleId: sale.id }
     : { id: offer.id, offerId: offer.id }
-  switch (c._tag) {
+  switch (c["_tag"]) {
     case "acceptOffer":
       return { scope, result: yield* accept(ctx, offer, c, key) }
     case "recordBuyerCheck":
@@ -79,7 +79,7 @@ const run = Effect.fn("Sales.run")(function* (actor: StaffActor, request: SalesR
     }
     default: {
       if (!sale) return yield* invalid("Choose a property sale.")
-      switch (c._tag) {
+      switch (c["_tag"]) {
         case "upsertChainMember":
         case "ingestChainUpdate":
         case "reorderChain":

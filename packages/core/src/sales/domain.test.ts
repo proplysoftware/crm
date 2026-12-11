@@ -11,6 +11,22 @@ import {
 } from "./domain"
 import { defaultSalesTerms } from "../appraisal/services/read-models"
 
+const link = (position: number): ChainMember => ({
+  id: String(position),
+  isSubjectAnchor: position === 0,
+  position,
+  memberStatus: "in_progress",
+  propertyAddress: "High St",
+  sellingAgencyName: "Agency",
+  agreedPricePence: 1000,
+  currencyCode: "GBP",
+  completedCount: 4,
+  draftContractIssuedAt: "2026-01-01",
+  surveyCompletedAt: "2026-01-02",
+  cashConfirmed: true,
+  localSearchesCompletedAt: "2026-01-03",
+})
+
 const fee: SaleFee = {
   feeType: "percentage",
   feeRatePpm: 15550,
@@ -92,21 +108,6 @@ describe("sales progression", () => {
     ).toBe(6)
   })
   it("refuses omitted, duplicate and anchor ids and finds broken neighbours", () => {
-    const link = (position: number): ChainMember => ({
-      id: String(position),
-      isSubjectAnchor: position === 0,
-      position,
-      memberStatus: "in_progress",
-      propertyAddress: "High St",
-      sellingAgencyName: "Agency",
-      agreedPricePence: 1000,
-      currencyCode: "GBP",
-      completedCount: 4,
-      draftContractIssuedAt: "2026-01-01",
-      surveyCompletedAt: "2026-01-02",
-      cashConfirmed: true,
-      localSearchesCompletedAt: "2026-01-03",
-    })
     const chain = [link(-2), link(-1), link(0), link(1)]
     expect(orderChain(chain, ["-1", "-2"], ["1"])?.map((l) => l.position)).toEqual([-2, -1, 1])
     for (const bad of [["-1"], ["0", "-1"], ["-1", "-1"]])

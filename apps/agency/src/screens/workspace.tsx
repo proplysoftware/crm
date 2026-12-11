@@ -142,6 +142,8 @@ const NAV_ROUTE_MAP: Record<string, string> = {
   "sales-pipeline": "/sales/pipeline",
   "sales-applicants": "/sales/applicants",
   "sales-offers": "/sales/offers",
+  "property-sales": "/sales/property-sales",
+  "sales-report": "/sales/property-sales/pipeline",
   "lettings-properties": "/lettings/properties",
   "lettings-applicants": "/lettings/applicants",
   "tenancies-rent-increases": "/tenancies/rent-increases",
@@ -203,6 +205,8 @@ function activeNavIdFromPath(pathname: string, detail?: PropertyRecord): string 
   }
   if (pathname.startsWith("/sales/pipeline")) return "sales-pipeline"
   if (pathname.startsWith("/sales/applicants")) return "sales-applicants"
+  if (pathname.startsWith("/sales/property-sales/pipeline")) return "sales-report"
+  if (pathname.startsWith("/sales/property-sales")) return "property-sales"
   if (pathname.startsWith("/sales/offers")) return "sales-offers"
   if (pathname.startsWith("/lettings/properties")) return "lettings-properties"
   if (pathname.startsWith("/lettings/applicants")) return "lettings-applicants"
@@ -275,9 +279,10 @@ function breadcrumbsFromPath(
   }
   const salesOfferId = detailIdAfter(pathname, "/sales/offers/")
   if (salesOfferId) {
-    const match = workflows.salesOffers.find((item) => item.id === salesOfferId)
-    return ["Sales", "Offers", match?.propertyAddress ?? "Not found"]
+    return ["Sales", "Offers", salesOfferId === "new" ? "New offer" : "Offer"]
   }
+  const saleId = detailIdAfter(pathname, "/sales/property-sales/")
+  if (saleId) return ["Sales", "Progression", saleId === "pipeline" ? "Pipeline" : "Property sale"]
   const lettingsApplicantId = detailIdAfter(pathname, "/lettings/applicants/")
   if (lettingsApplicantId) {
     const match = workflows.lettingsApplicants.find((item) => item.id === lettingsApplicantId)
@@ -329,6 +334,7 @@ function breadcrumbsFromPath(
 
   if (pathname.startsWith("/sales/pipeline")) return ["Sales", "Valuation pipeline"]
   if (pathname.startsWith("/sales/applicants")) return ["Sales", "Applicants"]
+  if (pathname.startsWith("/sales/property-sales")) return ["Sales", "Progression"]
   if (pathname.startsWith("/sales/offers")) return ["Sales", "Offers"]
   if (pathname.startsWith("/lettings/properties")) return ["Lettings", "Properties"]
   if (pathname.startsWith("/lettings/applicants")) return ["Lettings", "Applicants"]
@@ -725,41 +731,37 @@ export function SalesApplicantDetailRouteView({ applicantId }: { applicantId: st
 }
 
 export function SalesOffersRouteView() {
-  const navigate = useNavigate()
-  const { branchId } = useAgencyState()
   return (
     <>
       <SectionPanel />
-      <SalesOffersScreen
-        branchId={branchId}
-        onOpenOffer={(offerId) =>
-          void navigate({ to: "/sales/offers/$offerId", params: { offerId } })
-        }
-        onOpenProperty={(propertyId) =>
-          void navigate({ to: "/properties/$propertyId", params: { propertyId } })
-        }
-      />
+      <SalesOffersScreen view="offers" />
     </>
   )
 }
-
 export function SalesOfferDetailRouteView({ offerId }: { offerId: string }) {
-  const navigate = useNavigate()
   return (
     <>
       <SectionPanel />
-      <SalesOfferDetailScreen
-        key={offerId}
-        offerId={offerId}
-        onBack={() => void navigate({ to: "/sales/offers" })}
-        onOpenProperty={(propertyId) =>
-          void navigate({ to: "/properties/$propertyId", params: { propertyId } })
-        }
-      />
+      <SalesOfferDetailScreen key={offerId} offerId={offerId} />
     </>
   )
 }
-
+export function SalesProgressionRouteView({ view }: { view: "progression" | "reports" | "new" }) {
+  return (
+    <>
+      <SectionPanel />
+      <SalesOffersScreen view={view} />
+    </>
+  )
+}
+export function PropertySaleRouteView({ saleId }: { saleId: string }) {
+  return (
+    <>
+      <SectionPanel />
+      <SalesOfferDetailScreen key={saleId} saleId={saleId} />
+    </>
+  )
+}
 export function LettingsApplicantsRouteView() {
   const navigate = useNavigate()
   const { branchId } = useAgencyState()

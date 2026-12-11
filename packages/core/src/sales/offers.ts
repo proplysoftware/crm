@@ -146,7 +146,7 @@ export const negotiate = Effect.fn("Sales.negotiate")(function* (
   const t = offer.terms
   const at = ctx.at.toISOString()
   const id = offer.id
-  if (c._tag === "recordBuyerCheck") {
+  if (c["_tag"] === "recordBuyerCheck") {
     if (!openOffers.includes(offer.status) && offer.status !== "accepted")
       return yield* invalidOffer()
     const checks = yield* buyerChecks(ctx, offer)
@@ -157,7 +157,7 @@ export const negotiate = Effect.fn("Sales.negotiate")(function* (
     return { id, offerId: id }
   }
   if (!openOffers.includes(offer.status)) return yield* invalidOffer()
-  switch (c._tag) {
+  switch (c["_tag"]) {
     case "relayOfferToVendor":
       if (!["pending", "revised"].includes(offer.status)) return yield* invalidOffer()
       yield* saveOffer({
@@ -249,7 +249,7 @@ export const negotiate = Effect.fn("Sales.negotiate")(function* (
     }
     case "declineOffer":
     case "withdrawOffer": {
-      const declined = c._tag === "declineOffer"
+      const declined = c["_tag"] === "declineOffer"
       const reason = declined ? c.declineReason : c.withdrawalReason
       const status = declined ? "declined" : "withdrawn"
       yield* saveOffer({

@@ -18,7 +18,6 @@ import {
 import { INITIAL_MAINTENANCE_ISSUES, type MaintenanceIssueRecord } from "../data/maintenance"
 import { INITIAL_PEOPLE, type PersonRecord } from "../data/people"
 import { INITIAL_SALES_APPLICANTS, type SalesApplicantRecord } from "../data/sales-applicants"
-import { INITIAL_SALES_OFFERS, type SalesOfferRecord } from "../data/sales-offers"
 import {
   type EventFollowUpItem,
   INITIAL_FOLLOW_UPS,
@@ -30,8 +29,6 @@ import { INITIAL_TENANCIES, type TenancyRecord } from "../data/tenancies"
 export interface AgencyWorkflowsContextValue {
   salesApplicants: SalesApplicantRecord[]
   setSalesApplicants: Dispatch<SetStateAction<SalesApplicantRecord[]>>
-  salesOffers: SalesOfferRecord[]
-  setSalesOffers: Dispatch<SetStateAction<SalesOfferRecord[]>>
   lettingsApplicants: LettingsApplicantRecord[]
   setLettingsApplicants: Dispatch<SetStateAction<LettingsApplicantRecord[]>>
   tenancies: TenancyRecord[]
@@ -57,7 +54,6 @@ const AgencyWorkflowsContext = createContext<AgencyWorkflowsContextValue | null>
 export function AgencyWorkflowsProvider({ children }: { children: ReactNode }): ReactElement {
   const [salesApplicants, setSalesApplicants] =
     useState<SalesApplicantRecord[]>(INITIAL_SALES_APPLICANTS)
-  const [salesOffers, setSalesOffers] = useState<SalesOfferRecord[]>(INITIAL_SALES_OFFERS)
   const [lettingsApplicants, setLettingsApplicants] = useState<LettingsApplicantRecord[]>(
     INITIAL_LETTINGS_APPLICANTS,
   )
@@ -79,8 +75,6 @@ export function AgencyWorkflowsProvider({ children }: { children: ReactNode }): 
       value={{
         salesApplicants,
         setSalesApplicants,
-        salesOffers,
-        setSalesOffers,
         lettingsApplicants,
         setLettingsApplicants,
         tenancies,

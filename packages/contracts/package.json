@@ -7,6 +7,7 @@
     "./accounting": "./src/accounting/index.ts",
     ".": "./src/index.ts",
     "./events": "./src/events.ts",
+    "./sales/http": "./src/sales/http.ts",
     "./sales": "./src/sales/index.ts",
     "./lettings": "./src/lettings/index.ts",
     "./appraisal": "./src/appraisal/index.ts"

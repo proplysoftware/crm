@@ -76,21 +76,21 @@ export const changeChain = Effect.fn("Sales.changeChain")(function* (
   let links = members.filter((m) => !m.isSubjectAnchor)
   let lower = links.filter((m) => m.position < 0).map((m) => m.id)
   let upper = links.filter((m) => m.position > 0).map((m) => m.id)
-  if (c._tag === "reorderChain") {
+  if (c["_tag"] === "reorderChain") {
     if ([...c.lowerChainIds, ...c.upperChainIds].some((id) => id === anchor?.id))
       return yield* protectedAnchor()
     lower = [...c.lowerChainIds]
     upper = [...c.upperChainIds]
   } else {
     const memberId =
-      c._tag === "ingestChainUpdate"
+      c["_tag"] === "ingestChainUpdate"
         ? links.find((m) => m.externalChainId === c.externalChainId)?.id
         : c.memberId
     if (memberId && memberId === anchor?.id) return yield* protectedAnchor()
     const current = links.find((m) => m.id === memberId)
-    if ((memberId || c._tag === "ingestChainUpdate") && !current)
+    if ((memberId || c["_tag"] === "ingestChainUpdate") && !current)
       return yield* invalid("Choose an existing chain member.")
-    if (c._tag === "removeChainMember") {
+    if (c["_tag"] === "removeChainMember") {
       links = links.filter((m) => m.id !== memberId)
       lower = lower.filter((id) => id !== memberId)
       upper = upper.filter((id) => id !== memberId)
@@ -98,7 +98,9 @@ export const changeChain = Effect.fn("Sales.changeChain")(function* (
       const details = {
         ...c.member,
         externalChainId:
-          c._tag === "ingestChainUpdate" ? c.externalChainId : (c.member.externalChainId ?? null),
+          c["_tag"] === "ingestChainUpdate"
+            ? c.externalChainId
+            : (c.member.externalChainId ?? null),
       }
       if (
         details.externalChainId &&
@@ -109,7 +111,7 @@ export const changeChain = Effect.fn("Sales.changeChain")(function* (
         return yield* invalid("This chain has reached its limit.")
       const id = current?.id ?? (yield* ids.make("chainMember"))
       if (!current) {
-        if (c._tag !== "upsertChainMember" || !c.direction)
+        if (c["_tag"] !== "upsertChainMember" || !c.direction)
           return yield* invalid("Choose upper or lower chain.")
         if (c.direction === "lower") lower.unshift(id)
         else upper.push(id)
@@ -124,7 +126,7 @@ export const changeChain = Effect.fn("Sales.changeChain")(function* (
           completedCount: countMilestones(details),
         },
       ]
-      if (c._tag === "ingestChainUpdate" && c.delayReason) {
+      if (c["_tag"] === "ingestChainUpdate" && c.delayReason) {
         yield* task(ctx, sale.id, "Investigate chain delay: " + c.delayReason)
         yield* record(ctx, "sale", sale.id, "sales.chain.delay_detected", c.delayReason)
       }
