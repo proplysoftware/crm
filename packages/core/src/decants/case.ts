@@ -192,6 +192,18 @@ function approve(item: Draft, cap: bigint, at: Date, insurerApproval: string | n
   }
   finish(item, "authorisation", "ratification")
 }
+function retireAgreement(item: Draft) {
+  const former = [item.envelopeId, item.agreementRef].filter((value): value is string => !!value)
+  if (former.length)
+    item.retiredEnvelopes = [...new Set([...(item.retiredEnvelopes ?? []), ...former])]
+  item.envelopeId = null
+  item.agreementRef = null
+  item.interimConsent = null
+}
+function verifyAgreement(item: Draft, id: string) {
+  if (item.retiredEnvelopes?.includes(id) || (item.envelopeId && item.envelopeId !== id))
+    throw fail("EVIDENCE_REQUIRED", "Use the current agreement for this stay.")
+}
 function recordResponse(
   item: Draft,
   action: Extract<Action, { _tag: "respondToOffer" }>,
@@ -203,6 +215,8 @@ function recordResponse(
     throw fail("EVIDENCE_REQUIRED", "This unit fails the assessment. Find a suitable alternative.")
   if (!action.accepted && !action.reason)
     throw fail("EVIDENCE_REQUIRED", "Give a reason for the refusal.")
+  if (action.accepted && item.offers.some((o) => o.status === "accepted" && o.id !== offered.id))
+    retireAgreement(item)
   item.offers = item.offers.map((o) =>
     o.id === offered.id
       ? {
@@ -243,6 +257,8 @@ function place(
   )
     throw fail("EVIDENCE_REQUIRED", "Confirm dates and an accepted suitable stay.")
   const today = londonDate(at)
+  if (item.placements.some((p) => p.bookingRef === action.bookingRef))
+    throw fail("IDEMPOTENCY_CONFLICT", "This booking is already recorded.")
   if (first > today && !transfer)
     throw fail("INVALID_INPUT", "Confirm move-out on or after check-in.")
   if (!transfer && first !== request.displacementStartDate)
@@ -256,7 +272,10 @@ function place(
       days(first, last) * DAY_MS > timing.emergencyInitialWindowMs)
   )
     throw fail("CAP_EXCEEDED", "Ratify the emergency budget before exceeding 72 hours.")
-  if (action.agreementRef) item.agreementRef = action.agreementRef
+  if (action.agreementRef) {
+    verifyAgreement(item, action.agreementRef)
+    item.agreementRef = action.agreementRef
+  }
   if (!signed(item)) {
     if (transfer || !emergency(item) || (!action.interimConsent && !item.interimConsent))
       throw fail("EVIDENCE_REQUIRED", "A signed agreement or emergency consent is required.")
@@ -329,6 +348,7 @@ function extend(
   if (action._tag === "transferAccommodation") {
     if (selfArranged(item))
       throw fail("INVALID_TRANSITION", "Extend the self-arranged stay directly.")
+    retireAgreement(item)
     item.status = "SourcingAccommodation"
     item.offers = item.offers.map((o) =>
       o.status === "accepted" || o.status === "pending" ? { ...o, status: "superseded" } : o,
@@ -493,14 +513,17 @@ export function changeCase(before: DecantCase, action: Action, at: Date) {
         rentTreatmentModel: "model_a_full_abatement",
         rentAbatementBps: limits.fullRentAbatementBps,
       }
-      item.agreementRef = null
-      item.envelopeId = null
+      retireAgreement(item)
       break
     case "sendDecantAgreement":
+      if (item.retiredEnvelopes?.includes(action.envelopeId))
+        throw fail("EVIDENCE_REQUIRED", "Use a new agreement for this stay.")
+      if (item.envelopeId && item.envelopeId !== action.envelopeId) retireAgreement(item)
       item.envelopeId = action.envelopeId
       topics.push("decant.agreement.sent")
       break
     case "recordAgreement":
+      verifyAgreement(item, action.agreementRef)
       item.agreementRef = action.agreementRef
       finish(item, "agreement")
       topics.push("decant.agreement.signed")
@@ -633,7 +656,6 @@ export function changeCase(before: DecantCase, action: Action, at: Date) {
           paymentRef: null,
         },
       ]
-      if (action.tenantReimbursement) item.arrearsHeld = true
       topics.push("decant.expense.logged")
       break
     }

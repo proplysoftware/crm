@@ -5,6 +5,7 @@ import {
   Action,
   LinkKind,
   Reply,
+  type DecantCase,
   type LinkRequest,
   type ResidentExpense,
   type ResidentOffer,
@@ -31,7 +32,6 @@ import {
   pendingOffer,
   currentPlacement,
   fail,
-  insured,
   later,
   schedule,
   senior,
@@ -55,6 +55,57 @@ import {
 
 const inactive = () =>
   fail("LINK_INACTIVE", "This link has expired, was used or has been replaced.")
+const recipient = Effect.fn("Decants.recipient")(function* (
+  item: DecantCase,
+  kind: LinkKind,
+  lock: boolean,
+) {
+  const db = yield* Database
+  const owner = kind === "authorisation" || kind === "extension"
+  const { tenancy: t } = item
+  const partyId = owner ? t.landlordPartyId : t.adultPartyIds[0]
+  if (!partyId) return yield* inactive()
+  const today = londonDate(yield* now)
+  const query = db
+    .select({ email: parties.email })
+    .from(tenancies)
+    .innerJoin(
+      parties,
+      and(
+        eq(parties.organisationId, tenancies.organisationId),
+        eq(parties.id, owner ? tenancies.landlordPartyId : tenancies.leadTenantId),
+      ),
+    )
+    .innerJoin(
+      tenancyParties,
+      and(
+        eq(tenancyParties.tenancyId, tenancies.id),
+        eq(tenancyParties.partyId, tenancies.leadTenantId),
+        eq(tenancyParties.role, "lead_tenant"),
+      ),
+    )
+    .where(
+      and(
+        eq(tenancies.id, item.tenancyId),
+        eq(tenancies.organisationId, t.organisationId),
+        eq(tenancies.branchId, item.branchId),
+        eq(tenancies.propertyId, item.propertyId),
+        eq(tenancies.status, "active"),
+        isNull(tenancies.archivedAt),
+        eq(tenancies.serviceLevel, t.serviceLevel),
+        eq(tenancies.landlordPartyId, t.landlordPartyId),
+        eq(tenancies.leadTenantId, t.adultPartyIds[0] ?? ""),
+        eq(parties.id, partyId),
+        sql`coalesce(${tenancyParties.movedInDate},${tenancies.startDate})<=${today}`,
+        sql`(${tenancyParties.movedOutDate} IS NULL OR ${tenancyParties.movedOutDate}>=${today})`,
+        sql`(${tenancies.vacateDate} IS NULL OR ${tenancies.vacateDate}>=${today})`,
+      ),
+    )
+  const [row] = yield* (lock ? query.for("update") : query).pipe(Effect.orDie)
+  const email = row?.email?.trim().toLowerCase()
+  if (!email || email !== (owner ? t.landlordEmail : t.adultEmails[0])) return yield* inactive()
+  return email
+})
 export const issueLink = (actor: StaffActor, input: LinkRequest) =>
   atomic(
     Effect.gen(function* () {
@@ -64,6 +115,11 @@ export const issueLink = (actor: StaffActor, input: LinkRequest) =>
       if (!activeLink(item, input.kind))
         return yield* fail("INVALID_TRANSITION", "This case is no longer waiting for that reply.")
       const db = yield* Database
+      const email = yield* recipient(item, input.kind, true).pipe(
+        Effect.mapError(() =>
+          fail("EVIDENCE_REQUIRED", "Review the current recipient and tenancy contact details."),
+        ),
+      )
       const token = yield* (yield* Ids).token
       const at = yield* now
       const expiresAt = later(at, timing.linkTtlMs)
@@ -89,10 +145,6 @@ export const issueLink = (actor: StaffActor, input: LinkRequest) =>
         })
         .pipe(Effect.orDie)
       const url = (yield* publicLinks).residentUrl + "/decants/" + token
-      const email =
-        input.kind === "authorisation" || input.kind === "extension"
-          ? item.tenancy.landlordEmail
-          : (item.tenancy.adultEmails[0] ?? null)
       const queued = yield* queueMessages([{ email, phone: null }], ["email"], {
         organisationId: item.tenancy.organisationId,
         relatedEntity: "decant",
@@ -125,24 +177,7 @@ const activeGrant = Effect.fn("Decants.grant")(function* (token: string, lock: b
     Effect.mapError(inactive),
   )
   if (item.version !== grant.version || !activeLink(item, kind)) return yield* inactive()
-  const tenancy = yield* db.query.tenancies
-    .findFirst({
-      where: {
-        id: item.tenancyId,
-        organisationId: item.tenancy.organisationId,
-        branchId: item.branchId,
-        propertyId: item.propertyId,
-        status: "active",
-        archivedAt: { isNull: true },
-      },
-    })
-    .pipe(Effect.orDie)
-  if (
-    !tenancy ||
-    tenancy.serviceLevel !== item.tenancy.serviceLevel ||
-    tenancy.landlordPartyId !== item.tenancy.landlordPartyId
-  )
-    return yield* inactive()
+  yield* recipient(item, kind, lock)
   if (lock) {
     const used = yield* db
       .update(decantLinks)
@@ -206,7 +241,7 @@ export const publicReply = (token: string, reply: Reply) =>
           : kind === "authorisation" &&
               reply.accept &&
               item.request &&
-              !insured(item.request.funding)
+              item.request.funding === "landlord"
             ? {
                 _tag: "recordAuthorisation",
                 approvedBudgetCapPence: item.request.estimatedCostPence,

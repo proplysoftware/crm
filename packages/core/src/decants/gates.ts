@@ -35,7 +35,7 @@ import {
 } from "../accounting"
 import { addLondonDays, londonDate, londonDayStart } from "../appraisal/domain/dates"
 import { getComplianceReadiness } from "../compliance"
-import { getTenancy, listActiveOccupiers } from "../lettings"
+import { getTenancyForDecant, listActiveOccupiers } from "../lettings"
 import { getRepairProgress, intakeMaintenance } from "../maintenance"
 import { now } from "../platform"
 import { checkoutDecantKeys, keySetAvailable, returnDecantKeys } from "../viewing"
@@ -71,7 +71,7 @@ export const lockTenancy = Effect.fn("Decants.tenancy")(function* (
   const db = yield* Database
   const today = londonDate(yield* now)
   const [locked] = yield* db
-    .select()
+    .select({ id: tenancies.id })
     .from(tenancies)
     .where(
       and(
@@ -84,7 +84,7 @@ export const lockTenancy = Effect.fn("Decants.tenancy")(function* (
     .for("update")
     .pipe(Effect.orDie)
   if (!locked) return yield* missing()
-  const t = yield* getTenancy(actor, tenancyId).pipe(Effect.mapError(missing))
+  const t = yield* getTenancyForDecant(actor, tenancyId).pipe(Effect.mapError(missing))
   if (t.status !== "active" || t.startDate > today || (t.vacateDate && t.vacateDate < today))
     return yield* fail("INVALID_TRANSITION", "Select a current active tenancy.")
   const { organisationId, propertyId, branchId } = t
@@ -109,9 +109,7 @@ export const lockTenancy = Effect.fn("Decants.tenancy")(function* (
   const affectedOccupierPartyIds = t.parties
     .filter(
       (p) =>
-        p.role !== "guarantor" &&
-        (!p.movedOutDate || p.movedOutDate >= today) &&
-        (!p.movedInDate || p.movedInDate <= today),
+        (!p.movedOutDate || p.movedOutDate >= today) && (!p.movedInDate || p.movedInDate <= today),
     )
     .map((p) => p.partyId)
   const people = yield* db
@@ -131,9 +129,14 @@ export const lockTenancy = Effect.fn("Decants.tenancy")(function* (
     affectedOccupierPartyIds.some((id) => !people.some((p) => p.id === id))
   )
     return yield* fail("EVIDENCE_REQUIRED", "Check the active tenancy parties and lead tenant.")
-  const emails = people.flatMap((p) =>
-    adultPartyIds.includes(p.id) && p.email ? [p.email.toLowerCase()] : [],
-  )
+  const adultsByLead = [t.leadTenantId, ...adultPartyIds.filter((id) => id !== t.leadTenantId)]
+  const emails = adultsByLead.flatMap((id) => {
+    const email = people
+      .find((person) => person.id === id)
+      ?.email?.trim()
+      .toLowerCase()
+    return email ? [email] : []
+  })
   return yield* Schema.decodeUnknownEffect(Schema.toType(DecantTenancy))({
     organisationId,
     branchId,
@@ -147,7 +150,7 @@ export const lockTenancy = Effect.fn("Decants.tenancy")(function* (
     rentFrequencyCount: t.rentFrequencyCount,
     rentPence: t.rentPence,
     startDate: t.originalTermStartDate,
-    adultPartyIds: [t.leadTenantId, ...adultPartyIds.filter((id) => id !== t.leadTenantId)],
+    adultPartyIds: adultsByLead,
     affectedOccupierPartyIds,
     adultEmails: [...new Set(emails)],
     serviceLevel: t.serviceLevel,
@@ -477,7 +480,7 @@ const settleTenancy = Effect.fn("Decants.surrender")(function* (
       .for("update")
       .pipe(Effect.orDie)
     if (!locked) return yield* missing()
-    const replacement = yield* getTenancy(actor, action.replacementTenancyId).pipe(
+    const replacement = yield* getTenancyForDecant(actor, action.replacementTenancyId).pipe(
       Effect.mapError(missing),
     )
     if (

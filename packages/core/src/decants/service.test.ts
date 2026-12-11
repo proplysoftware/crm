@@ -289,6 +289,36 @@ describe.skipIf(!hasDatabase)("decants with PostgreSQL", () => {
           }),
         ),
     )
+    test.effect(
+      "permits a scoped property manager intake and invalidates stale landlord access",
+      () =>
+        withBooks(({ actor, owner, tenancyId }) =>
+          Effect.gen(function* () {
+            const db = yield* Database
+            const manager = { ...actor, role: "property_manager" as const }
+            const { id } = yield* createCase(manager, request(tenancyId))
+            yield* mutate(manager, id)(1, partial(londonDate(yield* now)))
+            const { url } = yield* issueLink(actor, {
+              id,
+              kind: "authorisation",
+              expectedVersion: 2,
+            })
+            const token = url.split("/").at(-1) ?? ""
+            yield* db
+              .update(parties)
+              .set({ email: "changed@example.test" })
+              .where(eq(parties.id, owner))
+            assert.equal((yield* Effect.flip(publicView(token))).code, "LINK_INACTIVE")
+            assert.equal(
+              (yield* Effect.flip(
+                publicReply(token, { accept: true, name: "former", reason: null }),
+              )).code,
+              "LINK_INACTIVE",
+            )
+            assert.equal((yield* getCase(actor, id)).item.version, 2)
+          }),
+        ),
+    )
     test.effect("revokes superseded grants and accepts a single scoped authorisation", () =>
       withBooks(({ actor, tenancyId }) =>
         Effect.gen(function* () {
@@ -778,19 +808,17 @@ describe.skipIf(!hasDatabase)("Decant access and evidence", () => {
               yield* db
                 .insert(complianceDefinitions)
                 .values({ id: documentId, organisationId, code: def.code, settings: def })
-              yield* db
-                .insert(complianceProgrammes)
-                .values({
-                  id: programmeId,
-                  organisationId,
-                  branchId,
-                  propertyId,
-                  programmeDefId: documentId,
-                  mostRecentEventId: eventId,
-                  mostRecentCompliantEventId: eventId,
-                  serviceLevel: "fully_managed",
-                  currentExpiryDate: expiry,
-                })
+              yield* db.insert(complianceProgrammes).values({
+                id: programmeId,
+                organisationId,
+                branchId,
+                propertyId,
+                programmeDefId: documentId,
+                mostRecentEventId: eventId,
+                mostRecentCompliantEventId: eventId,
+                serviceLevel: "fully_managed",
+                currentExpiryDate: expiry,
+              })
               const data: CycleData = {
                 certificate: {
                   inspectionDate: today,
@@ -830,40 +858,34 @@ describe.skipIf(!hasDatabase)("Decant access and evidence", () => {
                 approval: null,
                 licenceApplication: null,
               }
-              yield* db
-                .insert(complianceEvents)
-                .values({
-                  id: eventId,
-                  programmeId,
-                  cycleNumber: 1,
-                  status: "complete",
-                  dueDate: today,
-                  instructionDate: today,
-                  data,
-                })
-              yield* db
-                .insert(complianceDocuments)
-                .values({
-                  id: documentId,
-                  eventId,
-                  name: "report.pdf",
-                  mediaType: "application/pdf",
-                  digest: documentId,
-                  contents: Buffer.from("report"),
-                })
+              yield* db.insert(complianceEvents).values({
+                id: eventId,
+                programmeId,
+                cycleNumber: 1,
+                status: "complete",
+                dueDate: today,
+                instructionDate: today,
+                data,
+              })
+              yield* db.insert(complianceDocuments).values({
+                id: documentId,
+                eventId,
+                name: "report.pdf",
+                mediaType: "application/pdf",
+                digest: documentId,
+                contents: Buffer.from("report"),
+              })
               if (def.certificateType !== "gas_safety_cp12")
-                yield* db
-                  .insert(complianceDeliveries)
-                  .values({
-                    documentId,
-                    eventId,
-                    partyId: lead,
-                    tenancyId,
-                    servedAt: at,
-                    actorId: actor.userId,
-                    channel: "email",
-                    proof: "Delivered",
-                  })
+                yield* db.insert(complianceDeliveries).values({
+                  documentId,
+                  eventId,
+                  partyId: lead,
+                  tenancyId,
+                  servedAt: at,
+                  actorId: actor.userId,
+                  channel: "email",
+                  proof: "Delivered",
+                })
             }
             const gasProof = {
               documentId: complete.gasCertificate,

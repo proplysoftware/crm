@@ -35,7 +35,7 @@ const receiptFields: CaseField[] = [
       .map((value) => ({ label: humanise(value), value })),
   },
   { name: "amount", label: "Total paid (£)", control: "money" },
-  { name: "incurredOn", label: "Date paid", control: "date" },
+  { name: "incurredOn", label: "Last day covered", control: "date" },
   { name: "days", label: "Number of days", control: "integer", value: "1" },
   { name: "file", label: "Receipt (PDF, JPEG or PNG up to 8 MB)", control: "file" },
 ]
