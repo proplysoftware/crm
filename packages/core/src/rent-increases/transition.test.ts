@@ -202,7 +202,10 @@ it("retires the signature and approval when replacing an invalid notice", () => 
 })
 
 it("requires all landlords, discards previous approvals after revision and enforces the new date", () => {
-  const source = { ...terms, owners: [...terms.owners, { ...terms.owners[0]!, id: "second" }] }
+  const source = {
+    ...terms,
+    owners: [...terms.owners, ...terms.owners.map((o) => ({ ...o, id: "second" }))],
+  }
   const awaiting = ok({ ...ready, status: "DraftProposed" }, { type: "request-approval" })
   const act = (state: ReviewState, action: InternalAction, partyId: string) =>
     Effect.runSync(transition({ source, state, action, at: review.updatedAt, partyId })).state

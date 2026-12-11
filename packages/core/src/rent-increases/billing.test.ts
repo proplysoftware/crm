@@ -69,3 +69,14 @@ it("includes the last day when the effective date is the move-out date", () => {
   ])
   expect(splitPeriod({ ...t, vacateDate: "2026-11-30" }, outcome)).toEqual([])
 })
+it("restores the original whole-period price when a mid-period hardship order is reversed", () => {
+  const order = { ...outcome, effectiveDate: "2026-11-11", basis: "tribunal" } as const
+  const applied = buildChange(review, order)
+  const correction = buildChange(
+    { ...review, version: review.version + 1, state: { ...review.state, status: "Invalidated" } },
+    order,
+    applied,
+  )
+  expect(correction.billing?.transition).toEqual([])
+  expect(correction.newRentPence).toBe(100001n)
+})

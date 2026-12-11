@@ -29,10 +29,11 @@ import { now } from "../platform"
 import { createCharge } from "../accounting"
 import { commitChange, scheduleBilling } from "./billing"
 import { REVIEW } from "./config"
-import { saveDocument } from "./documents"
+import { saveDocument, tribunalPack } from "./documents"
 import { billingError, duplicate, forbidden, inactive, stale } from "./errors"
 import { resolveLink } from "./links"
-import { reviewTask, updateReminders } from "./reminders"
+import { reviewTask } from "./tasks"
+import { updateReminders } from "./reminders"
 import { noOtherReview, sourceFor } from "./source"
 import {
   atomic,
@@ -173,11 +174,9 @@ const finalise = Effect.fn("RentIncrease.finalise")(function* (
     }
   }
   if (events.includes("tribunal_referred") && review.source.serviceLevel === "fully_managed") {
-    yield* saveDocument(review, "tribunal_pack", [
-      "Tribunal reference: " + state.referral?.reference,
-      "Form 4A SHA-256: " + state.formHash,
-      "Attach the signed agreement, condition reports, certificates, notice and proof of service.",
-    ])
+    yield* tribunalPack(review, note).pipe(
+      Effect.catch(() => reviewTask(review, "Compile the tribunal bundle manually", true)),
+    )
   }
   if (events.includes("scheduled")) {
     yield* scheduleBilling(review)

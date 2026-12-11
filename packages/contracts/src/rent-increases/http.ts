@@ -1,5 +1,13 @@
 import { Schema } from "effect"
-import { Identifier, Instant, Method, TenancyId } from "./models"
+import {
+  CalendarDate,
+  Projection,
+  RentReviewSource,
+  Identifier,
+  Instant,
+  Method,
+  TenancyId,
+} from "./models"
 import { ReviewCommand, ReviewToken } from "./commands"
 
 export const TenancyPath = Schema.Struct({ tenancyId: TenancyId })
@@ -21,3 +29,16 @@ export const parseReviewWrite = (
     { onExcessProperty: "error" },
   )
 }
+export const RentForecast = Schema.Struct({
+  items: Schema.Array(
+    Schema.Struct({
+      caseId: Identifier,
+      tenancyId: TenancyId,
+      branchId: Identifier,
+      frequency: RentReviewSource.fields.frequency,
+      effectiveDate: CalendarDate,
+      ...Projection.fields,
+    }),
+  ),
+  meta: Schema.Struct({ count: Schema.Int, nextCursor: Schema.NullOr(Identifier) }),
+})

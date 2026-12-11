@@ -1,18 +1,34 @@
+import { PDFDocument } from "pdf-lib"
 import { assert, describe, layer } from "@effect/vitest"
 import { Clock, Effect, Layer, Schema } from "effect"
 
 import { OrganisationId } from "@proply/contracts/appraisal"
-import { RentReviewSetup, TenancyId, type ReviewAction } from "@proply/contracts/rent-increases"
+import {
+  MandateCommand,
+  RentReviewSetup,
+  TenancyId,
+  type ReviewAction,
+} from "@proply/contracts/rent-increases"
 import { Database, eq, instructions, tenancies, tenancyTerms } from "@proply/db"
 import { createCharge, getTenancyBalances } from "../accounting"
 import { withBooks } from "../accounting/fixtures"
 import { hasDatabase } from "../appraisal/services/test-fixtures"
 import { ScenarioServices } from "../appraisal/services/test-scenarios"
 import { RentReviewBilling, RentReviewBillingLive } from "./billing"
+import { scriptedHttpClient, envLayer } from "../integrations/testing"
+import { processMandates } from "./collections"
+import { REVIEW } from "./config"
 import { proposal, terms } from "./fixtures"
-import { processRequests, uncontestedExpirySweep } from "./jobs"
+import { processRequests, uncontestedExpirySweep, preAnniversarySweep } from "./jobs"
 import { reviewLink } from "./links"
-import { getReview, listReviews, portalDocument, portalReview, staffDocument } from "./queries"
+import {
+  rentForecast,
+  getReview,
+  listReviews,
+  portalDocument,
+  portalReview,
+  staffDocument,
+} from "./queries"
 import { changeReview, createReview, respondReview, syncRentReviewLifecycle } from "./service"
 import { configureReview, previewReview } from "./source"
 
@@ -20,13 +36,13 @@ const scenario = Layer.merge(ScenarioServices(), RentReviewBillingLive)
 
 describe.skipIf(!hasDatabase)("rent review transactions", () => {
   layer(scenario, { excludeTestServices: true })("workflow", (test) => {
-    for (const lastDay of [true, false])
+    for (const scenarioName of ["last day", "early departure", "full cycle"])
       test.effect(
-        (lastDay ? "one final day: " : "full cycle: ") +
-          "serves a real Form 4A, isolates parties, freezes on referral and reverses a late discovery",
+        scenarioName + " with a signed notice, isolated evidence, replay and linked billing",
         () =>
           withBooks((b) =>
             Effect.gen(function* () {
+              const lastDay = scenarioName === "last day"
               const db = yield* Database
               const actor = b.actor
               const tenancyId = TenancyId.make(b.tenancyId)
@@ -54,6 +70,7 @@ describe.skipIf(!hasDatabase)("rent review transactions", () => {
               })
               const setup = Schema.decodeUnknownSync(Schema.toType(RentReviewSetup))({
                 ...terms,
+                paymentMethod: lastDay ? "standing_order" : "direct_debit",
                 tenancyId,
                 idempotencyKey: "setup",
                 periodAnchor: "2026-01-01",
@@ -61,6 +78,35 @@ describe.skipIf(!hasDatabase)("rent review transactions", () => {
                 doNotEmail: [],
                 authorityReference: "Agreement",
               })
+              const sent: MandateCommand[] = []
+              const send = () =>
+                processMandates().pipe(
+                  Effect.provide(
+                    scriptedHttpClient((call) => {
+                      const data = Schema.decodeUnknownSync(Schema.fromJsonString(MandateCommand))(
+                        call.body,
+                      )
+                      assert.equal(call.headers["idempotency-key"], data.requestId)
+                      sent.push(data)
+                      return {
+                        status: 200,
+                        json: {
+                          ...Schema.encodeSync(MandateCommand)(data),
+                          requestId: sent.length === 1 ? "incorrect" : data.requestId,
+                          status:
+                            data.action === "prepare"
+                              ? "prepared"
+                              : data.action === "activate"
+                                ? "active"
+                                : "cancelled",
+                          receiptId: "receipt",
+                          collectionDate: data.earliestCollection,
+                          noticeReference: "notice",
+                        },
+                      }
+                    }),
+                  ),
+                )
               yield* Effect.gen(function* () {
                 yield* configureReview(actor, setup)
                 const preview = yield* previewReview(actor, {
@@ -70,6 +116,41 @@ describe.skipIf(!hasDatabase)("rent review transactions", () => {
                 })
                 const effectiveDate = preview.earliestValidEffectiveDate
                 const open = { tenancyId, idempotencyKey: "open" }
+                if (scenarioName === "early departure") {
+                  assert.equal(yield* preAnniversarySweep(), 1)
+                  assert.equal(yield* preAnniversarySweep(), 0)
+                  const first = (yield* listReviews(actor, { tenancyId })).items[0]
+                  if (!first) return yield* Effect.die("Expected automatic review")
+                  const transition = {
+                    type: "proposal",
+                    proposal: { ...proposal, plannedDispatchAt: dispatchedAt, effectiveDate },
+                  } as const
+                  yield* changeReview(actor, {
+                    ...first,
+                    action: transition,
+                    idempotencyKey: "proposal",
+                  })
+                  const vacateDate = "2026-12-30"
+                  yield* db
+                    .update(tenancies)
+                    .set({ version: 2, vacateDate, status: "ending" })
+                    .where(eq(tenancies.id, tenancyId))
+                  const input = {
+                    organisationId: actor.organisationId,
+                    branchId: b.branchId,
+                    tenancyId,
+                    version: 2,
+                    status: "ending",
+                    vacateDate,
+                  } as const
+                  yield* syncRentReviewLifecycle(actor, input)
+                  yield* syncRentReviewLifecycle(actor, input)
+                  const withdrawn = yield* getReview(actor, first.caseId)
+                  assert.equal(withdrawn.status, "WithdrawnByLandlord")
+                  assert.equal(withdrawn.history.filter((h) => h.event === "withdrawn").length, 1)
+                  assert.equal(withdrawn.revisions.length, 0)
+                  return
+                }
                 let result = yield* createReview(actor, open)
                 const { caseId } = result
                 assert.deepEqual(yield* createReview(actor, open), result)
@@ -155,6 +236,15 @@ describe.skipIf(!hasDatabase)("rent review transactions", () => {
                   "SERVICE_PROOF_REQUIRED",
                 )
                 result = yield* run(serve)
+                if (!lastDay) {
+                  assert.equal(yield* send(), 0)
+                  assert.equal(yield* send(), 0)
+                  assert.equal(sent.length, 1)
+                  time += REVIEW.providerRetryMs
+                  assert.equal(yield* send(), 1)
+                  assert.deepEqual(sent[0], sent[1])
+                  assert.equal(yield* send(), 0)
+                }
                 const served = yield* getReview(actor, caseId)
                 assert.equal(served.documents.filter((d) => d.kind === "evidence").length, 1)
                 const tenant = yield* reviewLink(actor, { caseId, partyId: b.lead, revoke: false })
@@ -180,6 +270,17 @@ describe.skipIf(!hasDatabase)("rent review transactions", () => {
                 const scheduled = yield* getReview(actor, caseId)
                 assert.equal(scheduled.state.status, "ScheduledForEffectiveDate")
                 result = { caseId, version: scheduled.version }
+                const projected = yield* rentForecast(actor, { tenancyId })
+                assert.equal(projected.items[0]?.rentPence, 111115n)
+                assert.equal(
+                  (yield* rentForecast({ ...actor, branchIds: [] }, { tenancyId })).items.length,
+                  0,
+                )
+                assert.equal(
+                  (yield* getTenancyBalances(actor, { branchId: b.branchId, tenancyId }))
+                    .tenantPence,
+                  0n,
+                )
                 const apply = cmd({ type: "apply" })
                 const balances = () =>
                   getTenancyBalances(actor, { branchId: b.branchId, tenancyId })
@@ -242,6 +343,9 @@ describe.skipIf(!hasDatabase)("rent review transactions", () => {
                   )
                   return
                 }
+                assert.equal(yield* send(), 1)
+                assert.equal(sent.at(-1)?.action, "activate")
+                assert.equal(sent.at(-1)?.preparationId, sent[0]?.requestId)
                 assert.equal((yield* balances()).tenantPence, 111115n)
                 const referral = cmd({
                   type: "tribunal-referral",
@@ -259,6 +363,18 @@ describe.skipIf(!hasDatabase)("rent review transactions", () => {
                 assert.isNull((yield* read())?.lastRentIncreaseEffectiveDate)
                 assert.equal((yield* getReview(actor, caseId)).state.status, "ChallengedAtTribunal")
                 assert.equal((yield* getReview(actor, caseId)).revisions.length, 2)
+                assert.equal(yield* send(), 1)
+                assert.equal(sent.at(-1)?.action, "cancel")
+                assert.equal(yield* send(), 0)
+                const pack = (yield* getReview(actor, caseId)).documents.find(
+                  (d) => d.kind === "tribunal_pack",
+                )
+                if (!pack) return yield* Effect.die("Expected tribunal evidence")
+                const packed = yield* staffDocument(actor, caseId, pack.id)
+                const bundle = yield* Effect.promise(() =>
+                  PDFDocument.load(Buffer.from(packed.base64, "base64")),
+                )
+                assert.isAtLeast(bundle.getPageCount(), 12)
                 const order = {
                   determinationDate: effectiveDate,
                   effectiveDate,
@@ -303,7 +419,16 @@ describe.skipIf(!hasDatabase)("rent review transactions", () => {
                   (yield* Effect.flip(run({ type: "apply" }))).code,
                   "INVALID_TRANSITION",
                 )
-              }).pipe(Effect.provideService(Clock.Clock, clock))
+              }).pipe(
+                Effect.provideService(Clock.Clock, clock),
+                Effect.provide(
+                  envLayer({
+                    RENT_REVIEW_MANDATE_URL: "https://rent.example.test/mandate",
+                    RENT_REVIEW_MANDATE_ORG: actor.organisationId,
+                    RENT_REVIEW_MANDATE_SECRET: "test-only",
+                  }),
+                ),
+              )
             }),
           ),
       )

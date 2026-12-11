@@ -5,6 +5,7 @@ import {
   PortalReview,
   RentChange,
   ReviewWorkspace,
+  RentForecast,
   type ReviewAction,
   ReviewDocument,
   ReviewList,
@@ -67,9 +68,10 @@ const projection = (r: ReviewCase) => {
     hold ? r.source.rentPence : (s.outcome?.rentPence ?? s.proposal.proposedRentPence),
   )
 }
-export const listReviews = Effect.fn("RentIncrease.list")(function* (
+const scopedRows = Effect.fn("RentIncrease.scopedRows")(function* (
   actor: StaffActor,
   filter: ReviewFilter,
+  forecast = false,
 ) {
   yield* staffAccess(actor)
   if (filter.branchId && !actor.branchIds.some((b) => b === filter.branchId))
@@ -82,6 +84,7 @@ export const listReviews = Effect.fn("RentIncrease.list")(function* (
     .where(
       and(
         eq(cases.organisationId, actor.organisationId),
+        forecast ? eq(cases.status, "ScheduledForEffectiveDate") : undefined,
         inArray(cases.branchId, branches),
         filter.tenancyId ? eq(cases.tenancyId, filter.tenancyId) : undefined,
         filter.cursor ? lt(cases.id, filter.cursor) : undefined,
@@ -90,6 +93,45 @@ export const listReviews = Effect.fn("RentIncrease.list")(function* (
     .orderBy(desc(cases.id))
     .limit(REVIEW.batchSize + 1)
     .pipe(Effect.orDie)
+  return { branches, rows }
+})
+export const rentForecast = Effect.fn("RentIncrease.forecast")(function* (
+  actor: StaffActor,
+  filter: ReviewFilter,
+) {
+  const { rows } = yield* scopedRows(actor, filter, true)
+  const scoped = rows.slice(0, REVIEW.batchSize)
+  const reviews = yield* Effect.forEach(scoped, decodeCase)
+  const items = reviews.flatMap((review) => {
+    const amounts = projection(review)
+    const outcome = review.state.outcome
+    return amounts && outcome
+      ? [
+          {
+            caseId: review.id,
+            tenancyId: review.source.tenancyId,
+            branchId: review.source.branchId,
+            frequency: review.source.frequency,
+            effectiveDate: outcome.effectiveDate,
+            ...amounts,
+          },
+        ]
+      : []
+  })
+  return yield* stored(Schema.toType(RentForecast), {
+    items,
+    meta: {
+      count: items.length,
+      nextCursor: rows.length > scoped.length ? scoped.at(-1)?.id : null,
+    },
+  })
+})
+export const listReviews = Effect.fn("RentIncrease.list")(function* (
+  actor: StaffActor,
+  filter: ReviewFilter,
+) {
+  const db = yield* Database
+  const { branches, rows } = yield* scopedRows(actor, filter)
   const items = yield* Effect.forEach(rows.slice(0, REVIEW.batchSize), (row) =>
     Effect.map(decodeCase(row), summary),
   )

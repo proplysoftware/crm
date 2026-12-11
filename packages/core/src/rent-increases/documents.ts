@@ -214,6 +214,7 @@ export const saveDocument = Effect.fn("RentIncrease.document")(function* (
   kind: ReviewDocumentKind,
   extra: string[] = [],
   evidence?: string,
+  attachments: readonly ReviewFile[] = [],
 ) {
   const db = yield* Database
   const bytes = yield* Effect.tryPromise({
@@ -234,7 +235,14 @@ export const saveDocument = Effect.fn("RentIncrease.document")(function* (
         return data
       }
       if (kind === "form_4a" || kind === "signed_form_4a") return form4a(review)
-      return letter(review, kind, extra)
+      const cover = await letter(review, kind, extra)
+      if (attachments.length === 0) return cover
+      const bundle = await PDFDocument.load(cover)
+      for (const file of attachments) {
+        const part = await PDFDocument.load(Buffer.from(file.base64, "base64"))
+        for (const page of await bundle.copyPages(part, part.getPageIndices())) bundle.addPage(page)
+      }
+      return bundle.save()
     },
     catch: badFile,
   })
@@ -267,4 +275,43 @@ export const readDocument = Effect.fn("RentIncrease.file")(function* (caseId: st
     base64: row.base64,
     name: (row.voided ? "void-" : "") + row.kind + "-" + row.id + ".pdf",
   } satisfies ReviewFile
+})
+
+export const tribunalPack = Effect.fn("RentIncrease.tribunalPack")(function* (
+  review: ReviewCase,
+  referralId?: string,
+) {
+  const db = yield* Database
+  const { state: s } = review
+  if (!s.service || !referralId || !s.referral) return yield* badFile()
+  const find = Effect.fn("RentIncrease.packItem")(function* (
+    kind: "signed_form_4a" | "certificate",
+  ) {
+    const row = yield* db.query.rentIncreaseDocuments
+      .findFirst({ where: { caseId: review.id, kind, voided: false }, columns: { id: true } })
+      .pipe(Effect.orDie)
+    if (!row) return yield* badFile()
+    return yield* readDocument(review.id, row.id)
+  })
+  const notice = yield* find("signed_form_4a")
+  if (notice.hash !== s.service.formHash) return yield* badFile()
+  const items = [
+    notice,
+    yield* find("certificate"),
+    yield* readDocument(review.id, s.service.evidenceId),
+    yield* readDocument(review.id, referralId),
+  ]
+  return yield* saveDocument(
+    review,
+    "tribunal_pack",
+    [
+      "Tribunal reference: " + s.referral.reference,
+      "Application submitted: " + s.referral.submittedDate,
+      "Enclosed: signed Form 4A, certificate of service, delivery proof and referral evidence.",
+      "Check the referral evidence for the signed agreement, condition reports and certificates before submission.",
+      ...items.map((item) => item.name + " SHA-256 " + item.hash),
+    ],
+    undefined,
+    items,
+  )
 })

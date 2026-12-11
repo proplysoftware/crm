@@ -6,6 +6,7 @@ import {
   Identifier,
   OperationPath,
   PortalReview,
+  RentForecast,
   RentReviewError,
   ReviewFilter,
   ReviewList,
@@ -21,6 +22,7 @@ import {
   changeReview,
   createReview,
   getReview,
+  rentForecast,
   listReviews,
   portalReview,
   previewReview,
@@ -79,7 +81,16 @@ const bodyOf = (request: Request) =>
 const handler = Effect.fn("Reviews.http")(
   function* (
     request: Request,
-    route: "list" | "create" | "tenancy" | "get" | "change" | "preview" | "accept" | "public",
+    route:
+      | "forecast"
+      | "list"
+      | "create"
+      | "tenancy"
+      | "get"
+      | "change"
+      | "preview"
+      | "accept"
+      | "public",
   ) {
     if (route === "public" || route === "accept") {
       const { token } = yield* HttpRouter.schemaPathParams(TokenPath)
@@ -92,6 +103,11 @@ const handler = Effect.fn("Reviews.http")(
       )
     }
     const actor = yield* actorFor(request)
+    if (route === "forecast")
+      return yield* json(
+        RentForecast,
+        yield* rentForecast(actor, yield* HttpRouter.schemaParams(ReviewFilter)),
+      )
     if (route === "list" || route === "tenancy") {
       const filter = yield* HttpRouter.schemaParams(ReviewFilter)
       const path = route === "tenancy" ? yield* HttpRouter.schemaPathParams(TenancyPath) : {}
@@ -150,6 +166,7 @@ const routes = HttpRouter.use((router) =>
     const services = yield* Effect.context<ReviewServices>()
     const serve = (route: Parameters<typeof handler>[1]) => (req: Request) =>
       handler(req, route).pipe(Effect.provideContext(services))
+    yield* router.add("GET", "/api/v1/reports/lettings", serve("forecast"))
     yield* router.add("GET", reviews, serve("list"))
     yield* router.add("GET", tenancy, serve("tenancy"))
     yield* router.add("POST", tenancy, serve("create"))

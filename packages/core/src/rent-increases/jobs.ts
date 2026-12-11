@@ -1,9 +1,11 @@
-import { Effect } from "effect"
+import { Cause, Effect } from "effect"
+import { FetchHttpClient } from "effect/http"
 import {
   and,
   asc,
   Database,
   eq,
+  inArray,
   isNull,
   lte,
   or,
@@ -16,6 +18,7 @@ import {
 import { londonDate, londonDayStart } from "../appraisal/domain/dates"
 import { now } from "../platform"
 import { MINUTE_MS } from "../units"
+import { processMandates } from "./collections"
 import { REVIEW } from "./config"
 import { runReminder } from "./reminders"
 import { changeLocked, openReview } from "./service"
@@ -24,11 +27,13 @@ import { atomic, lockTenancy, readCase } from "./store"
 const attempt = <R, E>(id: string, effect: Effect.Effect<number, E, R>) =>
   atomic(effect).pipe(
     Effect.catchCause((cause) =>
-      Effect.logError(
-        "Rent review failed",
-        id,
-        cause.reasons.map((reason) => reason["_tag"]),
-      ).pipe(Effect.as(0)),
+      Cause.hasInterruptsOnly(cause)
+        ? Effect.failCause(cause)
+        : Effect.logError(
+            "Rent review failed",
+            id,
+            cause.reasons.map((reason) => reason["_tag"]),
+          ).pipe(Effect.as(0)),
     ),
   )
 export const preAnniversarySweep = Effect.fn("RentIncrease.reviewSweep")(function* () {
@@ -107,13 +112,14 @@ export const processRequests = Effect.fn("RentIncrease.requests")(function* () {
     .from(requests)
     .where(
       and(
+        inArray(requests.kind, ["apply", "tenant", "owner", "payment"]),
         lte(requests.due, today),
         isNull(requests.cancelledAt),
         isNull(requests.acknowledgedAt),
         or(isNull(requests.retryAt), lte(requests.retryAt, at)),
       ),
     )
-    .orderBy(asc(requests.due), asc(requests.createdAt))
+    .orderBy(asc(requests.attempts), asc(requests.due), asc(requests.createdAt))
     .limit(REVIEW.batchSize)
     .pipe(Effect.orDie)
   let count = 0
@@ -173,5 +179,10 @@ export const processRequests = Effect.fn("RentIncrease.requests")(function* () {
 export const RENT_INCREASE_JOBS = [
   { name: "wf09-pre-anniversary", intervalMs: REVIEW.reviewTickMs, run: preAnniversarySweep() },
   { name: "wf09-uncontested-expiry", intervalMs: REVIEW.tickMs, run: uncontestedExpirySweep() },
+  {
+    name: "wf09-mandate-changes",
+    intervalMs: REVIEW.tickMs,
+    run: processMandates().pipe(Effect.provide(FetchHttpClient.layer)),
+  },
   { name: "wf09-apply-and-notify", intervalMs: REVIEW.tickMs, run: processRequests() },
 ] as const
