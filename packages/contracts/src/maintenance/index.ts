@@ -172,7 +172,7 @@ export const Desk = S.Struct({
   role: id,
   limit: money,
   properties: S.Array(Contact),
-  blocks: S.Array(Contact),
+  blocks: S.Array(S.Struct({ id, name: label, costCode: label })),
   keys: S.Array(S.Struct({ id, propertyId: n(id), blockId: n(id), name: label, status: id })),
   parties: S.Array(Contact),
   staff: S.Array(Contact),

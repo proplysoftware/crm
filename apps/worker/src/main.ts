@@ -1,3 +1,4 @@
+import { MAINTENANCE_JOBS } from "@proply/core/maintenance"
 import { Cause, Effect, Exit, Fiber, Layer, Option, Schedule, Schema } from "effect"
 
 import { JOBS, WORKER } from "@proply/core/appraisal"
@@ -47,6 +48,7 @@ const lastRunAt = new Map<string, number>()
 const jobs: ReadonlyArray<JobDefinition<unknown, Layer.Success<typeof WorkerLive>>> = [
   ...APPRAISAL_JOBS,
   ...LIFECYCLE_JOBS,
+  ...MAINTENANCE_JOBS,
   ...RENT_INCREASE_JOBS,
 ]
 
