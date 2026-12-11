@@ -32,6 +32,7 @@ import {
   type Repair,
 } from "./domain"
 import { instruct } from "./dispatch"
+import { notifyChanges } from "./notifications"
 import { sourceTarget, verifyCurrent } from "./registry"
 import {
   atomic,
@@ -103,6 +104,7 @@ export const createIssue = Effect.fn("Repair.create")(function* (
     closedReason: null,
     mergedInto: null,
     files: [],
+    reportFiles: [],
     quotes: [],
     orders: [],
     messages: [],
@@ -167,6 +169,7 @@ export const createIssue = Effect.fn("Repair.create")(function* (
       .pipe(Effect.orDie)
     issue.files = yield* Effect.forEach(rows, (r) => decode(DocumentRef, r))
   }
+  issue.reportFiles = issue.files
   if (issue.files.length)
     yield* db
       .update(maintenanceIssues)
@@ -177,6 +180,7 @@ export const createIssue = Effect.fn("Repair.create")(function* (
     yield* task(p, id, "intake", "Review " + issue.priority + " repair " + reference)
   yield* audit(p, id, "maintenance.issue.created", c.sourceId)
   yield* publish(p, id, "maintenance.issue.created")
+  yield* notifyChanges(p, issue, issue.messages)
   return { issueId: id, workOrderId, reference }
 })
 

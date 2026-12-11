@@ -24,6 +24,8 @@ export const withRepairs = <A, E, R>(use: (org: TestOrganisation) => Effect.Effe
           for (const table of tables)
             yield* sql`DELETE FROM ${sql(table)} WHERE organisation_id=${org.organisationId}`
           yield* sql`DELETE FROM key_checkouts WHERE key_set_id IN (SELECT id FROM key_sets WHERE organisation_id=${org.organisationId})`
+          yield* sql`DELETE FROM viewings WHERE organisation_id=${org.organisationId}`
+          yield* sql`DELETE FROM viewing_site_visits WHERE id IN (SELECT id FROM diary_events WHERE organisation_id=${org.organisationId})`
           yield* sql`DELETE FROM diary_events WHERE organisation_id=${org.organisationId}`
           yield* sql`DELETE FROM key_sets WHERE organisation_id=${org.organisationId}`
           yield* sql`DELETE FROM tenancies WHERE organisation_id=${org.organisationId}`

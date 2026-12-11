@@ -1,3 +1,4 @@
+import { MaintenanceLive } from "./rpc/maintenance"
 import { Layer } from "effect"
 import { RpcSerialization } from "effect/rpc"
 
@@ -14,6 +15,7 @@ export const AppLive = Layer.mergeAll(
   EventsRoute,
   VerificationWebhookRoute,
   AgencyRpcLive,
+  MaintenanceLive,
   SetupRpcLive,
   PublicRpcLive,
   CorsLive,
