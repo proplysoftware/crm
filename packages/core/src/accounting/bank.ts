@@ -192,6 +192,7 @@ export const listStatementItems = (actor: StaffActor, input: PropertyInput) =>
             eq(statementItems.branchId, input.branchId),
             eq(statementItems.organisationId, ctx.organisationId),
             isNull(statementItems.statementId),
+            sql`not exists(select 1 from accounting_adjustments a where a.invoice_id=${statementItems.invoiceId} and a.kind='supplier_reversal')`,
           ),
         )
         .orderBy(statementItems.createdAt)
@@ -207,6 +208,7 @@ export const listStatementItems = (actor: StaffActor, input: PropertyInput) =>
         const demand = byId.get(bill?.pairedDemandId ?? "")
         return {
           id: move.id,
+          description: bill?.description ?? null,
           kind: Schema.decodeUnknownSync(ItemKind)(move.kind),
           tenancyId: move.tenancyId,
           propertyId: input.propertyId,
@@ -248,6 +250,14 @@ export const claimStatementItems = (actor: StaffActor, input: Claim) =>
         selected.some((i) => i.statementId && i.statementId !== input.statementId)
       )
         return yield* locked("These items have already been claimed or are unavailable.")
+      const invoiceIds = selected.flatMap((i) => (i.invoiceId ? [i.invoiceId] : []))
+      if (
+        invoiceIds.length &&
+        (yield* db.query.accountingAdjustments
+          .findFirst({ where: { invoiceId: { in: invoiceIds }, kind: "supplier_reversal" } })
+          .pipe(Effect.orDie))
+      )
+        return yield* locked("A supplier charge was reversed. Refresh the statement.")
       const free = selected.filter((i) => !i.statementId)
       if (!free.length) return
       yield* db
@@ -358,6 +368,7 @@ export const accountsView = (actor: StaffActor, branchId: string) =>
           serviceLevel: t.serviceLevel,
           status: t.status,
           feeBps: config?.feeBps ?? 0,
+          fixedFeePence: t.managementFeeType === "fixed" ? t.managementFeeValue : null,
           autoBill: config?.autoBill ?? false,
           vatRegistered: config?.vatRegistered ?? false,
         })),

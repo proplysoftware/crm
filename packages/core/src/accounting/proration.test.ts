@@ -4,10 +4,56 @@ import { Database, eq, tenancies } from "@proply/db"
 import { hasDatabase } from "../appraisal/services/test-fixtures"
 import { ScenarioServices } from "../appraisal/services/test-scenarios"
 import { withBooks } from "./fixtures"
-import { applyRentChange, createCharge, listTenancyInvoices, outstandingRent } from "./index"
+import {
+  listStatementItems,
+  recordReceipt,
+  applyRentChange,
+  createCharge,
+  listTenancyInvoices,
+  outstandingRent,
+} from "./index"
 
 describe.skipIf(!hasDatabase)("final rent", () =>
   layer(ScenarioServices(), { excludeTestServices: true })("inclusive", (test) => {
+    test.effect(
+      "blocks ordinary rent during holdover and preserves the occupation charge description",
+      () =>
+        withBooks(({ actor, tenancyId, branchId, propertyId }) =>
+          Effect.gen(function* () {
+            const db = yield* Database
+            yield* db
+              .update(tenancies)
+              .set({ status: "ending", vacateDate: null, nextRentDueDate: null })
+              .where(eq(tenancies.id, tenancyId))
+            const input = {
+              branchId,
+              tenancyId,
+              idempotencyKey: "bill",
+              amountPence: 1000n,
+              kind: "rent_demand" as const,
+              dueDate: "2026-01-01",
+              description: "Use and occupation",
+              vat: "exempt" as const,
+              inclusive: true,
+            }
+            assert.equal((yield* Effect.flip(createCharge(actor, input))).code, "HOLDOVER")
+            yield* createCharge(actor, { ...input, kind: "tenant_invoice" })
+            yield* recordReceipt(actor, {
+              branchId,
+              tenancyId,
+              idempotencyKey: "receive",
+              amountPence: 1000n,
+              kind: "rent_receipt",
+              paymentDate: input.dueDate,
+              reference: "Occupation receipt",
+            })
+            assert.equal(
+              (yield* listStatementItems(actor, { branchId, propertyId }))[0]?.description,
+              input.description,
+            )
+          }),
+        ),
+    )
     for (const [vacate, expected] of [
       ["2026-01-01", 3562n],
       ["2026-01-14", 49864n],

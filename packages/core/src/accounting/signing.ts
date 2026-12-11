@@ -135,12 +135,7 @@ const validateLink = Effect.fn(function* (ctx: Context, draft: EnvelopeDraft) {
       instruction.kind === "sales" ? "vendor" : "landlord",
     ])
   } else if (
-    [
-      "tenancy_agreement_ast",
-      "guarantor_deed",
-      "tenancy_renewal_addendum",
-      "mutual_surrender",
-    ].includes(category)
+    ["tenancy_agreement_ast", "guarantor_deed", "tenancy_renewal_addendum"].includes(category)
   ) {
     const t = yield* tenancy(ctx, linkedEntityId)
     if (["terminated", "cancelled"].includes(t.status))
