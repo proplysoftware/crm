@@ -144,6 +144,8 @@ const NAV_ROUTE_MAP: Record<string, string> = {
   "sales-offers": "/sales/offers",
   "lettings-properties": "/lettings/properties",
   "lettings-applicants": "/lettings/applicants",
+  "lettings-offers": "/lettings/offers",
+  "lettings-applications": "/lettings/applications",
   "tenancies-rent-increases": "/tenancies/rent-increases",
   "tenancies-decants": "/tenancies/decants",
   accounts: "/accounts",
@@ -163,6 +165,12 @@ const NAV_ROUTE_MAP: Record<string, string> = {
 }
 
 const APPRAISAL_SECTIONS: ReadonlyArray<{ path: string; navId: string; crumbs: string[] }> = [
+  { path: "/lettings/offers", navId: "lettings-offers", crumbs: ["Lettings", "Offers"] },
+  {
+    path: "/lettings/applications",
+    navId: "lettings-applications",
+    crumbs: ["Lettings", "Applications"],
+  },
   { path: "/appraisal-queues", navId: "appraisal-queues", crumbs: ["Valuations", "Queues"] },
   { path: "/instructions", navId: "instructions", crumbs: ["Valuations", "Instructions"] },
   {
@@ -288,10 +296,7 @@ function breadcrumbsFromPath(
   if (pathname.startsWith("/tenancies/") && pathname.endsWith("/lifecycle"))
     return ["Tenancies", "Lifecycle"]
   const tenancyId = detailIdAfter(pathname, "/tenancies/")
-  if (tenancyId) {
-    const match = workflows.tenancies.find((item) => item.id === tenancyId)
-    return ["Tenancies", match?.propertyAddress ?? "Not found"]
-  }
+  if (tenancyId) return ["Tenancies", "Detail"]
   if (pathname.startsWith("/accounts/payouts")) return ["Client Accounts", "Landlord payouts"]
   if (pathname.startsWith("/accounts/arrears")) return ["Client Accounts", "Rent arrears"]
   if (pathname === "/accounts" || pathname === "/accounts/") {
@@ -802,37 +807,19 @@ export function LettingsApplicantDetailRouteView({ applicantId }: { applicantId:
 }
 
 export function TenanciesRouteView() {
-  const navigate = useNavigate()
-  const { branchId } = useAgencyState()
   return (
     <>
       <SectionPanel />
-      <TenanciesScreen
-        branchId={branchId}
-        onOpenProperty={(propertyId) =>
-          void navigate({ to: "/properties/$propertyId", params: { propertyId } })
-        }
-        onOpenTenancy={(tenancyId) =>
-          void navigate({ to: "/tenancies/$tenancyId", params: { tenancyId } })
-        }
-      />
+      <TenanciesScreen kind="tenancy" />
     </>
   )
 }
 
 export function TenancyDetailRouteView({ tenancyId }: { tenancyId: string }) {
-  const navigate = useNavigate()
   return (
     <>
       <SectionPanel />
-      <TenancyDetailScreen
-        key={tenancyId}
-        onBack={() => void navigate({ to: "/tenancies" })}
-        onOpenProperty={(propertyId) =>
-          void navigate({ to: "/properties/$propertyId", params: { propertyId } })
-        }
-        tenancyId={tenancyId}
-      />
+      <TenancyDetailScreen key={tenancyId} target={{ kind: "tenancy", id: tenancyId }} />
     </>
   )
 }

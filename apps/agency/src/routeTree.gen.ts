@@ -79,6 +79,10 @@ import { Route as WorkspaceValuationsIndexRouteImport } from './routes/_workspac
 import { Route as WorkspaceViewingsIndexRouteImport } from './routes/_workspace/viewings/index'
 import { Route as WorkspaceLettingsApplicantsIndexRouteImport } from './routes/_workspace/lettings/applicants/index'
 import { Route as WorkspaceLettingsApplicantsApplicantIdRouteImport } from './routes/_workspace/lettings/applicants/$applicantId'
+import { Route as WorkspaceLettingsApplicationsIndexRouteImport } from './routes/_workspace/lettings/applications/index'
+import { Route as WorkspaceLettingsApplicationsApplicationIdRouteImport } from './routes/_workspace/lettings/applications/$applicationId'
+import { Route as WorkspaceLettingsOffersIndexRouteImport } from './routes/_workspace/lettings/offers/index'
+import { Route as WorkspaceLettingsOffersOfferIdRouteImport } from './routes/_workspace/lettings/offers/$offerId'
 import { Route as WorkspaceSalesApplicantsIndexRouteImport } from './routes/_workspace/sales/applicants/index'
 import { Route as WorkspaceSalesApplicantsApplicantIdRouteImport } from './routes/_workspace/sales/applicants/$applicantId'
 import { Route as WorkspaceSalesOffersIndexRouteImport } from './routes/_workspace/sales/offers/index'
@@ -475,6 +479,30 @@ const WorkspaceLettingsApplicantsApplicantIdRoute =
     path: '/lettings/applicants/$applicantId',
     getParentRoute: () => WorkspaceRoute,
   } as any)
+const WorkspaceLettingsApplicationsIndexRoute =
+  WorkspaceLettingsApplicationsIndexRouteImport.update({
+    id: '/lettings/applications/',
+    path: '/lettings/applications/',
+    getParentRoute: () => WorkspaceRoute,
+  } as any)
+const WorkspaceLettingsApplicationsApplicationIdRoute =
+  WorkspaceLettingsApplicationsApplicationIdRouteImport.update({
+    id: '/lettings/applications/$applicationId',
+    path: '/lettings/applications/$applicationId',
+    getParentRoute: () => WorkspaceRoute,
+  } as any)
+const WorkspaceLettingsOffersIndexRoute =
+  WorkspaceLettingsOffersIndexRouteImport.update({
+    id: '/lettings/offers/',
+    path: '/lettings/offers/',
+    getParentRoute: () => WorkspaceRoute,
+  } as any)
+const WorkspaceLettingsOffersOfferIdRoute =
+  WorkspaceLettingsOffersOfferIdRouteImport.update({
+    id: '/lettings/offers/$offerId',
+    path: '/lettings/offers/$offerId',
+    getParentRoute: () => WorkspaceRoute,
+  } as any)
 const WorkspaceSalesApplicantsIndexRoute =
   WorkspaceSalesApplicantsIndexRouteImport.update({
     id: '/sales/applicants/',
@@ -585,11 +613,15 @@ export interface FileRoutesByFullPath {
   '/valuations/': typeof WorkspaceValuationsIndexRoute
   '/viewings/': typeof WorkspaceViewingsIndexRoute
   '/lettings/applicants/$applicantId': typeof WorkspaceLettingsApplicantsApplicantIdRoute
+  '/lettings/applications/$applicationId': typeof WorkspaceLettingsApplicationsApplicationIdRoute
+  '/lettings/offers/$offerId': typeof WorkspaceLettingsOffersOfferIdRoute
   '/sales/applicants/$applicantId': typeof WorkspaceSalesApplicantsApplicantIdRoute
   '/sales/offers/$offerId': typeof WorkspaceSalesOffersOfferIdRoute
   '/tenancies/$tenancyId/lifecycle': typeof WorkspaceTenanciesTenancyIdLifecycleRoute
   '/valuations/$valuationId/visit': typeof WorkspaceValuationsValuationIdVisitRoute
   '/lettings/applicants/': typeof WorkspaceLettingsApplicantsIndexRoute
+  '/lettings/applications/': typeof WorkspaceLettingsApplicationsIndexRoute
+  '/lettings/offers/': typeof WorkspaceLettingsOffersIndexRoute
   '/sales/applicants/': typeof WorkspaceSalesApplicantsIndexRoute
   '/sales/offers/': typeof WorkspaceSalesOffersIndexRoute
   '/valuations/$valuationId/': typeof WorkspaceValuationsValuationIdIndexRoute
@@ -661,11 +693,15 @@ export interface FileRoutesByTo {
   '/valuations': typeof WorkspaceValuationsIndexRoute
   '/viewings': typeof WorkspaceViewingsIndexRoute
   '/lettings/applicants/$applicantId': typeof WorkspaceLettingsApplicantsApplicantIdRoute
+  '/lettings/applications/$applicationId': typeof WorkspaceLettingsApplicationsApplicationIdRoute
+  '/lettings/offers/$offerId': typeof WorkspaceLettingsOffersOfferIdRoute
   '/sales/applicants/$applicantId': typeof WorkspaceSalesApplicantsApplicantIdRoute
   '/sales/offers/$offerId': typeof WorkspaceSalesOffersOfferIdRoute
   '/tenancies/$tenancyId/lifecycle': typeof WorkspaceTenanciesTenancyIdLifecycleRoute
   '/valuations/$valuationId/visit': typeof WorkspaceValuationsValuationIdVisitRoute
   '/lettings/applicants': typeof WorkspaceLettingsApplicantsIndexRoute
+  '/lettings/applications': typeof WorkspaceLettingsApplicationsIndexRoute
+  '/lettings/offers': typeof WorkspaceLettingsOffersIndexRoute
   '/sales/applicants': typeof WorkspaceSalesApplicantsIndexRoute
   '/sales/offers': typeof WorkspaceSalesOffersIndexRoute
   '/valuations/$valuationId': typeof WorkspaceValuationsValuationIdIndexRoute
@@ -741,11 +777,15 @@ export interface FileRoutesById {
   '/_workspace/valuations/': typeof WorkspaceValuationsIndexRoute
   '/_workspace/viewings/': typeof WorkspaceViewingsIndexRoute
   '/_workspace/lettings/applicants/$applicantId': typeof WorkspaceLettingsApplicantsApplicantIdRoute
+  '/_workspace/lettings/applications/$applicationId': typeof WorkspaceLettingsApplicationsApplicationIdRoute
+  '/_workspace/lettings/offers/$offerId': typeof WorkspaceLettingsOffersOfferIdRoute
   '/_workspace/sales/applicants/$applicantId': typeof WorkspaceSalesApplicantsApplicantIdRoute
   '/_workspace/sales/offers/$offerId': typeof WorkspaceSalesOffersOfferIdRoute
   '/_workspace/tenancies/$tenancyId_/lifecycle': typeof WorkspaceTenanciesTenancyIdLifecycleRoute
   '/_workspace/valuations/$valuationId/visit': typeof WorkspaceValuationsValuationIdVisitRoute
   '/_workspace/lettings/applicants/': typeof WorkspaceLettingsApplicantsIndexRoute
+  '/_workspace/lettings/applications/': typeof WorkspaceLettingsApplicationsIndexRoute
+  '/_workspace/lettings/offers/': typeof WorkspaceLettingsOffersIndexRoute
   '/_workspace/sales/applicants/': typeof WorkspaceSalesApplicantsIndexRoute
   '/_workspace/sales/offers/': typeof WorkspaceSalesOffersIndexRoute
   '/_workspace/valuations/$valuationId/': typeof WorkspaceValuationsValuationIdIndexRoute
@@ -819,11 +859,15 @@ export interface FileRouteTypes {
     | '/valuations/'
     | '/viewings/'
     | '/lettings/applicants/$applicantId'
+    | '/lettings/applications/$applicationId'
+    | '/lettings/offers/$offerId'
     | '/sales/applicants/$applicantId'
     | '/sales/offers/$offerId'
     | '/tenancies/$tenancyId/lifecycle'
     | '/valuations/$valuationId/visit'
     | '/lettings/applicants/'
+    | '/lettings/applications/'
+    | '/lettings/offers/'
     | '/sales/applicants/'
     | '/sales/offers/'
     | '/valuations/$valuationId/'
@@ -895,11 +939,15 @@ export interface FileRouteTypes {
     | '/valuations'
     | '/viewings'
     | '/lettings/applicants/$applicantId'
+    | '/lettings/applications/$applicationId'
+    | '/lettings/offers/$offerId'
     | '/sales/applicants/$applicantId'
     | '/sales/offers/$offerId'
     | '/tenancies/$tenancyId/lifecycle'
     | '/valuations/$valuationId/visit'
     | '/lettings/applicants'
+    | '/lettings/applications'
+    | '/lettings/offers'
     | '/sales/applicants'
     | '/sales/offers'
     | '/valuations/$valuationId'
@@ -974,11 +1022,15 @@ export interface FileRouteTypes {
     | '/_workspace/valuations/'
     | '/_workspace/viewings/'
     | '/_workspace/lettings/applicants/$applicantId'
+    | '/_workspace/lettings/applications/$applicationId'
+    | '/_workspace/lettings/offers/$offerId'
     | '/_workspace/sales/applicants/$applicantId'
     | '/_workspace/sales/offers/$offerId'
     | '/_workspace/tenancies/$tenancyId_/lifecycle'
     | '/_workspace/valuations/$valuationId/visit'
     | '/_workspace/lettings/applicants/'
+    | '/_workspace/lettings/applications/'
+    | '/_workspace/lettings/offers/'
     | '/_workspace/sales/applicants/'
     | '/_workspace/sales/offers/'
     | '/_workspace/valuations/$valuationId/'
@@ -1483,6 +1535,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkspaceLettingsApplicantsApplicantIdRouteImport
       parentRoute: typeof WorkspaceRoute
     }
+    '/_workspace/lettings/applications/': {
+      id: '/_workspace/lettings/applications/'
+      path: '/lettings/applications'
+      fullPath: '/lettings/applications/'
+      preLoaderRoute: typeof WorkspaceLettingsApplicationsIndexRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/lettings/applications/$applicationId': {
+      id: '/_workspace/lettings/applications/$applicationId'
+      path: '/lettings/applications/$applicationId'
+      fullPath: '/lettings/applications/$applicationId'
+      preLoaderRoute: typeof WorkspaceLettingsApplicationsApplicationIdRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/lettings/offers/': {
+      id: '/_workspace/lettings/offers/'
+      path: '/lettings/offers'
+      fullPath: '/lettings/offers/'
+      preLoaderRoute: typeof WorkspaceLettingsOffersIndexRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/lettings/offers/$offerId': {
+      id: '/_workspace/lettings/offers/$offerId'
+      path: '/lettings/offers/$offerId'
+      fullPath: '/lettings/offers/$offerId'
+      preLoaderRoute: typeof WorkspaceLettingsOffersOfferIdRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
     '/_workspace/sales/applicants/': {
       id: '/_workspace/sales/applicants/'
       path: '/sales/applicants'
@@ -1624,11 +1704,15 @@ interface WorkspaceRouteChildren {
   WorkspaceValuationsIndexRoute: typeof WorkspaceValuationsIndexRoute
   WorkspaceViewingsIndexRoute: typeof WorkspaceViewingsIndexRoute
   WorkspaceLettingsApplicantsApplicantIdRoute: typeof WorkspaceLettingsApplicantsApplicantIdRoute
+  WorkspaceLettingsApplicationsApplicationIdRoute: typeof WorkspaceLettingsApplicationsApplicationIdRoute
+  WorkspaceLettingsOffersOfferIdRoute: typeof WorkspaceLettingsOffersOfferIdRoute
   WorkspaceSalesApplicantsApplicantIdRoute: typeof WorkspaceSalesApplicantsApplicantIdRoute
   WorkspaceSalesOffersOfferIdRoute: typeof WorkspaceSalesOffersOfferIdRoute
   WorkspaceTenanciesTenancyIdLifecycleRoute: typeof WorkspaceTenanciesTenancyIdLifecycleRoute
   WorkspaceValuationsValuationIdVisitRoute: typeof WorkspaceValuationsValuationIdVisitRoute
   WorkspaceLettingsApplicantsIndexRoute: typeof WorkspaceLettingsApplicantsIndexRoute
+  WorkspaceLettingsApplicationsIndexRoute: typeof WorkspaceLettingsApplicationsIndexRoute
+  WorkspaceLettingsOffersIndexRoute: typeof WorkspaceLettingsOffersIndexRoute
   WorkspaceSalesApplicantsIndexRoute: typeof WorkspaceSalesApplicantsIndexRoute
   WorkspaceSalesOffersIndexRoute: typeof WorkspaceSalesOffersIndexRoute
   WorkspaceValuationsValuationIdIndexRoute: typeof WorkspaceValuationsValuationIdIndexRoute
@@ -1701,6 +1785,9 @@ const WorkspaceRouteChildren: WorkspaceRouteChildren = {
   WorkspaceViewingsIndexRoute: WorkspaceViewingsIndexRoute,
   WorkspaceLettingsApplicantsApplicantIdRoute:
     WorkspaceLettingsApplicantsApplicantIdRoute,
+  WorkspaceLettingsApplicationsApplicationIdRoute:
+    WorkspaceLettingsApplicationsApplicationIdRoute,
+  WorkspaceLettingsOffersOfferIdRoute: WorkspaceLettingsOffersOfferIdRoute,
   WorkspaceSalesApplicantsApplicantIdRoute:
     WorkspaceSalesApplicantsApplicantIdRoute,
   WorkspaceSalesOffersOfferIdRoute: WorkspaceSalesOffersOfferIdRoute,
@@ -1709,6 +1796,9 @@ const WorkspaceRouteChildren: WorkspaceRouteChildren = {
   WorkspaceValuationsValuationIdVisitRoute:
     WorkspaceValuationsValuationIdVisitRoute,
   WorkspaceLettingsApplicantsIndexRoute: WorkspaceLettingsApplicantsIndexRoute,
+  WorkspaceLettingsApplicationsIndexRoute:
+    WorkspaceLettingsApplicationsIndexRoute,
+  WorkspaceLettingsOffersIndexRoute: WorkspaceLettingsOffersIndexRoute,
   WorkspaceSalesApplicantsIndexRoute: WorkspaceSalesApplicantsIndexRoute,
   WorkspaceSalesOffersIndexRoute: WorkspaceSalesOffersIndexRoute,
   WorkspaceValuationsValuationIdIndexRoute:

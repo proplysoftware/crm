@@ -4,6 +4,7 @@ import { Cause, Effect, Exit, Fiber, Layer, Option, Schedule, Schema } from "eff
 import { JOBS, WORKER } from "@proply/core/appraisal"
 import { APPRAISAL_JOBS, type JobDefinition } from "@proply/core/appraisal/services/jobs"
 import { RENT_INCREASE_JOBS, RentReviewBillingLive } from "@proply/core/rent-increases"
+import { LETTING_JOB } from "@proply/core/lettings"
 import { IntegrationsLive } from "@proply/core/integrations"
 import { now, PlatformLive } from "@proply/core/platform"
 import { LIFECYCLE_JOBS, LifecycleDependencies } from "@proply/core/tenancy"
@@ -47,6 +48,7 @@ const lastRunAt = new Map<string, number>()
 
 const jobs: ReadonlyArray<JobDefinition<unknown, Layer.Success<typeof WorkerLive>>> = [
   ...APPRAISAL_JOBS,
+  LETTING_JOB,
   ...LIFECYCLE_JOBS,
   ...MAINTENANCE_JOBS,
   ...RENT_INCREASE_JOBS,
