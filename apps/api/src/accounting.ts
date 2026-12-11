@@ -10,6 +10,8 @@ import {
 } from "@proply/contracts/accounting"
 import {
   accountsView,
+  invoiceFile,
+  publicInvoice,
   financialCommand,
   envelopeCommand,
   envelopeFile,
@@ -35,6 +37,7 @@ const check = (key: string, header: string | undefined) =>
         }),
       )
 const handlers = AccountingRpcs.toLayer({
+  InvoiceFile: ({ branchId, invoiceId }) => withActor((a) => invoiceFile(a, branchId, invoiceId)),
   AccountsView: ({ branchId }) => withActor((a) => accountsView(a, branchId)),
   AccountsPost: ({ command }, { headers }) =>
     Effect.andThen(
@@ -70,7 +73,7 @@ const headers = {
 }
 const requestFor = (
   request: HttpServerRequest.HttpServerRequest,
-  kind: "sign" | "copy" | "submit",
+  kind: "sign" | "copy" | "submit" | "invoice",
 ) =>
   Effect.gen(function* () {
     const { token } = yield* HttpRouter.schemaPathParams(PublicPath)
@@ -78,6 +81,7 @@ const requestFor = (
       ip: request.headers["x-proply-peer"] ?? "unknown",
       agent: request.headers["user-agent"] ?? "unknown",
     }
+    if (kind === "invoice") return yield* publicInvoice(token)
     if (kind === "copy") return yield* publicCopy(token)
     if (kind === "sign") return yield* openSigning(token, evidence)
     const decision = yield* Schema.decodeUnknownEffect(SigningDecision)(yield* request.json)
@@ -109,6 +113,9 @@ export const SigningRoutes = HttpRouter.use((router) =>
     )
     yield* router.add("POST", "/public/v1/sign/:token", (request) =>
       requestFor(request, "submit").pipe(Effect.provideContext(ctx)),
+    )
+    yield* router.add("GET", "/public/v1/doc/invoice/:token", (request) =>
+      requestFor(request, "invoice").pipe(Effect.provideContext(ctx)),
     )
     yield* router.add("GET", "/public/v1/doc/:token", (request) =>
       requestFor(request, "copy").pipe(Effect.provideContext(ctx)),
