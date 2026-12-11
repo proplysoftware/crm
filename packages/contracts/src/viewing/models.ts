@@ -287,6 +287,8 @@ export const Custody = S.Struct({
   expectedReturnAt: opt(instant),
   incidentNotes: opt(reason),
 })
+export const Locksmith = S.Struct({ viewingId: id, keySetId: id })
+export const RepairReceipt = S.Struct({ issueId: id, workOrderId: S.Null })
 export const KeySummary = S.Struct({
   id,
   branchId: id,
@@ -296,6 +298,9 @@ export const KeySummary = S.Struct({
   holderUserId: nullable(id),
   expectedReturnAt: nullable(instant),
   diaryEventId: nullable(id),
+  incidentViewingId: nullable(id),
+  viewingId: nullable(id),
+  listingId: nullable(id),
 })
 export type KeySummary = typeof KeySummary.Type
 export const TokenRole = S.Literals(["applicant", "tenant", "owner", "report", "feedback"])

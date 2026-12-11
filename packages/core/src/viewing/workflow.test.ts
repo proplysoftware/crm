@@ -1,6 +1,6 @@
 import { assert, describe, layer } from "@effect/vitest"
 import { Effect, Result, Schema } from "effect"
-import { OrganisationId, BranchId, MaterialInfoPartA } from "@proply/contracts/appraisal"
+import { OrganisationId, BranchId, MaterialInfoPartA, UserId } from "@proply/contracts/appraisal"
 import { PublicAction, type Access, type Booking } from "@proply/contracts/viewing"
 import { branches, Database, eq, listings, tenancies } from "@proply/db"
 import { hasDatabase } from "../appraisal/services/test-fixtures"
@@ -13,10 +13,11 @@ import { attendance, cancel, confirmParty, custody } from "./access"
 import { book, bookFollowOn, reschedule, updateViewing } from "./booking"
 import { convertToOffer, recordFeedback, shareFeedback } from "./feedback"
 import { withViewings, type Fixture } from "./fixtures"
+import { makeRaiseLocksmith, type LocksmithRequest } from "./locksmith"
 import { issueLink } from "./links"
 import { publicViewingGet, publicViewingRespond } from "./public"
 import { checkoutMaintenanceKeys, returnMaintenanceKeys } from "./keys"
-import { desk, getViewing, listFollowUps, listingSummary } from "./queries"
+import { desk, getViewing, listDiary, listFollowUps, listingSummary } from "./queries"
 
 const vacant: Access = {
   occupantType: "vacant",
@@ -411,6 +412,181 @@ describe.skipIf(!hasDatabase)("viewing workflow", () => {
             assert.lengthOf(yield* queue, 0)
           }),
         ),
+    )
+    test.effect(
+      "keeps loss permanent across repair failures, scopes intake and never dispatches",
+      () =>
+        withViewings((f) =>
+          Effect.gen(function* () {
+            const { actor } = f
+            const v = yield* book(actor, {
+              ...booking(f, 6),
+              access: { ...vacant, accessMethod: "office_keys", keySetId: f.keySetId },
+            })
+            const target = { viewingId: v.id, keySetId: f.keySetId }
+            const calls: LocksmithRequest[] = []
+            const repair = makeRaiseLocksmith((_, request) =>
+              Effect.sync(() => {
+                calls.push(request)
+                return { issueId: request.sourceId, workOrderId: null }
+              }),
+            )
+            yield* Effect.flip(repair(actor, target))
+            yield* confirm(f, v.id)
+            yield* custody(actor, { ...target, expectedReturnAt: time(10) }, "checkout")
+            yield* custody(actor, { ...target, incidentNotes: "Private detail" }, "lost")
+            yield* Effect.flip(repair({ ...actor, branchIds: [] }, target))
+            yield* Effect.flip(
+              repair({ ...actor, role: "negotiator", permissions: ["read:viewings"] }, target),
+            )
+            yield* Effect.flip(
+              repair({ ...actor, role: "negotiator", permissions: ["write:keys"] }, target),
+            )
+            yield* Effect.flip(
+              repair({ ...actor, organisationId: OrganisationId.make("other") }, target),
+            )
+            yield* Effect.flip(repair(actor, { ...target, keySetId: "other" }))
+            const other = yield* book(actor, booking(f, 15))
+            yield* Effect.flip(repair(actor, { ...target, viewingId: other.id }))
+            assert.isEmpty(calls)
+            const fail = makeRaiseLocksmith(() => Effect.fail("Disconnected"))
+            yield* Effect.flip(fail(actor, target))
+            yield* Effect.flip(
+              makeRaiseLocksmith(() =>
+                Effect.succeed({ issueId: "issue", workOrderId: "unauthorised" }),
+              )(actor, target),
+            )
+            const keys = (yield* desk(actor, {})).keys
+            assert.equal(keys[0]?.status, "lost")
+            assert.equal(keys[0]?.incidentViewingId, v.id)
+            const [a, b] = yield* Effect.all([repair(actor, target), repair(actor, target)], {
+              concurrency: 2,
+            })
+            assert.deepEqual(a, b)
+            assert.deepEqual(calls[0], {
+              branchId: f.branchId,
+              propertyId: f.propertyId,
+              blockId: null,
+              source: "viewing",
+              sourceId: "lost-key:" + f.keySetId,
+              title: "Replace locks after lost viewing keys",
+              description: "Arrange an emergency locksmith to replace the affected locks.",
+              priority: "emergency",
+              hazard: "structural_security",
+            })
+          }),
+        ),
+    )
+    test.effect(
+      "binds a key return to the checkout slot and holder and retires corrected no-show tasks",
+      () =>
+        withViewings((f) =>
+          Effect.gen(function* () {
+            const db = yield* Database,
+              { actor } = f
+            const a = yield* book(actor, {
+              ...booking(f, -3),
+              viewingMode: "block_slot",
+              siteEndAt: time(-1),
+              access: { ...vacant, accessMethod: "office_keys", keySetId: f.keySetId },
+            })
+            const b = yield* book(actor, {
+              applicantPartyId: f.tenant,
+              listingId: f.sale.id,
+              siteVisitId: a.diaryEventId,
+              startAt: time(-1.99),
+              endAt: time(-1.5),
+              backdated: true,
+            })
+            const key = { viewingId: a.id, keySetId: f.keySetId, expectedReturnAt: time(1) }
+            yield* confirm(f, a.id)
+            yield* custody(actor, key, "checkout")
+            yield* Effect.flip(
+              custody({ ...actor, userId: UserId.make(f.valuerId) }, key, "checkin"),
+            )
+            yield* Effect.flip(custody(actor, { ...key, viewingId: b.id }, "checkin"))
+            const missed = yield* attendance(actor, key, false)
+            assert.equal(missed.outcome, "no_show")
+            assert.equal(missed.noShowCount, 1)
+            assert.isEmpty(yield* listFollowUps(actor, {}))
+            const tasks = db.query.tasks.findMany({
+              where: { organisationId: f.organisationId, kind: "viewing_no_show", status: "open" },
+            })
+            assert.lengthOf(yield* tasks, 1)
+            yield* custody(actor, key, "checkin")
+            yield* Effect.flip(
+              updateViewing(actor, { ...key, correctionReason: "Delayed", version: a.version }),
+            )
+            yield* updateViewing(actor, { ...key, correctionReason: "Delayed" })
+            assert.isEmpty(yield* tasks)
+            assert.lengthOf(yield* listFollowUps(actor, {}), 1)
+            assert.equal((yield* attendance(actor, key, true)).noShowCount, 0)
+            const day = londonDate(new Date(a.startAt))
+            assert.isTrue(
+              (yield* listDiary(actor, { fromDate: day, toDate: day })).some((v) => v.id === a.id),
+            )
+            yield* Effect.flip(listDiary(actor, { branchId: "other", fromDate: day, toDate: day }))
+          }),
+        ),
+    )
+    test.effect("escalates a second refusal after a tenant requests a new time", () =>
+      withViewings((f) =>
+        Effect.gen(function* () {
+          const db = yield* Database,
+            { actor } = f
+          yield* f.occupy
+          const v = yield* book(actor, {
+            ...booking(f, 48),
+            access: { ...vacant, occupantType: "tenants", accessMethod: "meet_tenant" },
+          })
+          const target = { viewingId: v.id }
+          const notice = confirmParty(actor, {
+            ...target,
+            action: "serve_occupant_notice",
+            noticeChannel: "hand_delivered",
+            evidence: "Receipt",
+          })
+          yield* notice
+          yield* confirmParty(actor, {
+            ...target,
+            action: "request_reschedule",
+            partyId: f.tenant,
+            evidence: "Next week",
+          })
+          const review = db.query.tasks.findMany({
+            where: {
+              organisationId: f.organisationId,
+              kind: "viewing_access",
+              dedupeKey: "viewing_access:" + f.tenancyId,
+            },
+          })
+          assert.isEmpty(yield* review)
+          yield* reschedule(actor, {
+            ...target,
+            newStartAt: time(168),
+            newEndAt: time(169),
+            rescheduleReason: "Agreed time",
+          })
+          yield* notice
+          yield* confirmParty(actor, { ...target, action: "refuse_access", partyId: f.tenant })
+          assert.lengthOf(yield* review, 1)
+          const other = BranchId.make("br_y_" + f.organisationId)
+          yield* db
+            .insert(branches)
+            .values({
+              id: other,
+              organisationId: f.organisationId,
+              name: "Other",
+              phone: "020 7946 0000",
+              email: "other@example.test",
+            })
+          yield* db.update(tenancies).set({ branchId: other }).where(eq(tenancies.id, f.tenancyId))
+          yield* Effect.flip(getViewing(actor, target))
+          yield* Effect.flip(
+            issueLink(actor, { ...target, role: "tenant", partyId: f.tenant, revoke: true }),
+          )
+        }),
+      ),
     )
     test.effect("scopes block capacity, cancellation and shared diary event", () =>
       withViewings((f) =>

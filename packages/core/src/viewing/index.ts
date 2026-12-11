@@ -24,4 +24,5 @@ export {
 } from "./queries"
 export { recordFeedback, shareFeedback, convertToOffer, VIEWING_JOBS } from "./feedback"
 export { publicViewingGet, publicViewingRespond } from "./public"
+export { makeRaiseLocksmith, type LocksmithRequest } from "./locksmith"
 export { issueLink } from "./links"

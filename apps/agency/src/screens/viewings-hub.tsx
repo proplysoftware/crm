@@ -1,5 +1,5 @@
 import { useDeferredValue, useState } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery } from "@tanstack/react-query"
 import { CalendarPlusIcon, KeyRoundIcon } from "lucide-react"
 import { VIEWING_LIMITS, type Viewing, type KeySummary } from "@proply/contracts/viewing"
 import { Button } from "@proply/ui/components/button"
@@ -67,6 +67,11 @@ const time = (iso: string) =>
 
 export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: Scope) {
   const { workspace } = useStaffAccess()
+  const repair = useMutation({
+    mutationFn: (target: { viewingId: string; keySetId: string }) =>
+      rpc.agency((c) => c.ViewingRaiseLocksmith(target)),
+    retry: false,
+  })
   const embedded = !!propertyId
   const [mode, setMode] = useState<Mode>(start)
   const [search, setSearch] = useState("")
@@ -78,7 +83,6 @@ export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: 
   const [fromDate, from] = useState(londonToday)
   const [toDate, to] = useState(() => shiftIsoDate(londonToday(), VIEWING_LIMITS.diaryDays - 1))
   const [overdue, includeOverdue] = useState(true)
-  const [activeVisit, setActiveVisit] = useState("")
   const filter = useDeferredValue(search.trim())
   const scope = branch ? { branchId: branch } : {}
   const searchBy = listingId || filter
@@ -128,11 +132,11 @@ export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: 
   )
   const staff = (id: string) =>
     workspace?.staff.find((p) => p.userId === id)?.name ?? "Staff member"
-  const navigate = (targetListingId: string, viewingId = "", visitId = "") => {
+  const navigate = (targetListingId: string, viewingId = "") => {
     choose(targetListingId)
     setSearch(targetListingId)
     select(viewingId)
-    setActiveVisit(visitId)
+
     setMode("listing")
   }
   const open = (action: Action, viewing?: Viewing) => {
@@ -141,14 +145,13 @@ export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: 
   const close = (result?: Receipt) => {
     if (result?.selected) {
       select(result.selected)
-      setActiveVisit("")
     }
     setCommand(null)
   }
   const onCalendar = mode === "diary" || mode === "follow"
   const list = mode === "diary" ? diary : mode === "follow" ? queue : visits
   const rows = list.data ?? []
-  const v = rows.find((row) => row.id === selected || row.diaryEventId === activeVisit) ?? rows[0]
+  const v = rows.find((row) => row.id === selected) ?? rows[0]
   const key = sets.find((k) => k.id === v?.access.keySetId)
   const active = v && !["cancelled", "attended", "no_show"].includes(v.status)
   const canConfirm =
@@ -209,7 +212,7 @@ export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: 
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => navigate(property.id, "", k.diaryEventId ?? "")}
+                    onClick={() => navigate(k.listingId ?? property.id, k.viewingId ?? "")}
                   >
                     Open listing
                   </Button>
@@ -344,7 +347,6 @@ export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: 
                       setSearch(e.target.value)
                       choose("")
                       select("")
-                      setActiveVisit("")
                     }}
                   />
                 </Field>
@@ -356,11 +358,10 @@ export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: 
                     value: l.id,
                     label: label(l.kind) + " — " + l.address + " (" + label(l.status) + ")",
                   }))}
-                  value={id}
+                  value={currentListingId}
                   onValueChange={(id) => {
                     choose(id)
                     select("")
-                    setActiveVisit("")
                   }}
                 />
               )}
@@ -506,7 +507,6 @@ export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: 
                           if (onCalendar) navigate(row.listingId, row.id)
                           else {
                             select(row.id)
-                            setActiveVisit("")
                           }
                         }}
                       >
@@ -544,7 +544,6 @@ export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: 
                 size="xs"
                 onClick={() => {
                   select(v.parentViewingId ?? "")
-                  setActiveVisit("")
                 }}
               >
                 Previous viewing
@@ -655,7 +654,10 @@ export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: 
                 tone={key.status === "lost" ? "destructive" : "neutral"}
               />
               {key.status === "checked_in" && v.status === "confirmed" && action("checkout")}
-              {key.diaryEventId === v.diaryEventId && (
+              {key.viewingId === v.id && v.status === "no_show" && (
+                <ErrorAlert title="Return the checked-out keys" variant="warning" />
+              )}
+              {key.viewingId === v.id && key.holderUserId === workspace?.me.userId && (
                 <>
                   {action("checkin")}
                   {action("lost")}
@@ -663,6 +665,32 @@ export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: 
               )}
             </div>
           )}
+          {sets
+            .filter((k) => k.incidentViewingId === v.id && k.status === "lost")
+            .map((k) => {
+              const current = repair.variables?.keySetId === k.id
+              return (
+                <SettingsSection
+                  key={k.id}
+                  title={"Lost keys — " + k.tag}
+                  description="Contact the property owners and all adult occupiers immediately. Raising a repair records an emergency issue without dispatching a contractor."
+                >
+                  {current && repair.isSuccess ? (
+                    <SettingsFact label="Locksmith repair" value={repair.data.issueId} />
+                  ) : (
+                    <Button
+                      type="button"
+                      disabled={repair.isPending}
+                      loading={current && repair.isPending}
+                      onClick={() => repair.mutate({ viewingId: v.id, keySetId: k.id })}
+                    >
+                      Raise locksmith repair
+                    </Button>
+                  )}
+                  {current && repair.isError && <ErrorAlert {...failure(repair.error)} />}
+                </SettingsSection>
+              )
+            })}
           {v.qualification && (
             <details className="text-sm">
               <summary className="cursor-pointer">Applicant requirements</summary>

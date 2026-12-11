@@ -105,11 +105,19 @@ export const desk = Effect.fn("Viewing.desk")(function* (
     }),
   )
   const keys = yield* db
-    .select({ key: keySets, active: keyCheckouts })
+    .select({ key: keySets, active: keyCheckouts, listingId: viewings.listingId })
     .from(keySets)
     .leftJoin(
       keyCheckouts,
       and(eq(keyCheckouts.keySetId, keySets.id), isNull(keyCheckouts.closedAt)),
+    )
+    .leftJoin(
+      viewings,
+      and(
+        eq(viewings.id, keyCheckouts.viewingId),
+        eq(viewings.organisationId, actor.organisationId),
+        eq(viewings.branchId, keySets.branchId),
+      ),
     )
     .where(
       and(
@@ -125,12 +133,14 @@ export const desk = Effect.fn("Viewing.desk")(function* (
     .pipe(Effect.orDie)
   return {
     listings: choices,
-    keys: yield* Effect.forEach(keys, ({ key, active }) =>
+    keys: yield* Effect.forEach(keys, ({ key, active, listingId }) =>
       stored(KeySummary, {
         ...key,
         holderUserId: active?.holderUserId ?? null,
         expectedReturnAt: toIsoOrNull(active?.expectedReturnAt ?? null),
         diaryEventId: active?.diaryEventId ?? null,
+        viewingId: active?.viewingId ?? null,
+        listingId,
       }),
     ),
   }

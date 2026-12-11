@@ -1,6 +1,7 @@
 import type { RpcGroup } from "effect/rpc"
 import type { ViewingRpcs, PublicViewingRpcs } from "@proply/contracts/viewing"
 import * as V from "@proply/core/viewing"
+import { raiseLocksmith } from "../../viewing-repairs"
 import { withActor } from "../shared"
 
 export const viewingHandlers = {
@@ -25,6 +26,7 @@ export const viewingHandlers = {
   ViewingRegisterKey: (i) => withActor((a) => V.registerKey(a, i)),
   ViewingCheckout: (i) => withActor((a) => V.custody(a, i, "checkout")),
   ViewingCheckin: (i) => withActor((a) => V.custody(a, i, "checkin")),
+  ViewingRaiseLocksmith: (i) => withActor((a) => raiseLocksmith(a, i)),
   ViewingMarkLost: (i) => withActor((a) => V.custody(a, i, "lost")),
   ViewingIssueLink: (i) => withActor((a) => V.issueLink(a, i)),
 } satisfies RpcGroup.HandlersFrom<RpcGroup.Rpcs<typeof ViewingRpcs>>

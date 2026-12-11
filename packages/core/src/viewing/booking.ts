@@ -63,6 +63,7 @@ import {
   requireAccess,
   requirePending,
   resolveOccupancy,
+  resolveTask,
   type Row,
   siblings,
   stored,
@@ -318,6 +319,8 @@ export const registerKey = (actor: StaffActor, input: typeof RegisterKey.Type) =
         holderUserId: null,
         expectedReturnAt: null,
         diaryEventId: null,
+        viewingId: null,
+        listingId: null,
       })
     }),
   )
@@ -527,6 +530,10 @@ const createBooking = Effect.fn("Viewing.create")(function* (
   )
   if (input.enquiryId) yield* event(actor, state.v, "enquiry.converted", input.enquiryId)
   yield* requests(state, !input.siteVisitId)
+  if (parent?.status === "no_show") {
+    yield* resolveTask(m, "viewing_no_show:" + parent.id, "Follow-on viewing booked")
+    yield* event(actor, parent, "viewing.follow_on_booked", id)
+  }
   if (parent?.status === "attended") {
     yield* updateRow(parent.id, { outcome: "further_viewing" })
     yield* event(actor, parent, "viewing.follow_on_booked", id)
@@ -597,6 +604,14 @@ const move = Effect.fn("Viewing.move")(function* (
     !!input.acknowledgeOverlaps,
     d.id,
   )
+  if (s.rescheduleRequest || s.occupantAccessRefused) {
+    if (!rescheduling || +d.startAt === +window.startAt)
+      return yield* blocked(
+        "NEW_TIME_REQUIRED",
+        "Choose another visit time before resetting access.",
+      )
+    yield* resolveTask(m, "viewing_access:" + s.id, "Visit rescheduled")
+  }
   const delta = window.startAt.getTime() - d.startAt.getTime()
   yield* db
     .update(diaryEvents)
@@ -707,6 +722,7 @@ export const updateViewing = (actor: StaffActor, input: typeof Update.Type) =>
               "FEEDBACK_RECORDED",
               "Feedback has already been recorded for this visit.",
             )
+          if (v.noShowAt) yield* resolveTask(m, "viewing_no_show:" + v.id, input.correctionReason)
           yield* updateRow(v.id, {
             ...timing,
             noShowAt: null,

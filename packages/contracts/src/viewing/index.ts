@@ -34,6 +34,7 @@ export class ViewingRpcs extends RpcGroup.make(
   staff("ViewingRegisterKey", M.RegisterKey, M.KeySummary),
   staff("ViewingCheckout", M.Custody, M.Viewing),
   staff("ViewingCheckin", M.Custody, M.Viewing),
+  staff("ViewingRaiseLocksmith", M.Locksmith, M.RepairReceipt),
   staff("ViewingMarkLost", M.Custody, M.Viewing),
   staff("ViewingIssueLink", M.IssueLink, M.LinkResult),
 ).middleware(StaffSession) {}

@@ -1,7 +1,16 @@
 import { Effect } from "effect"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import type { Attendance, Cancel, Confirm, Custody } from "@proply/contracts/viewing"
-import { and, count, Database, diaryEvents, eq, gte, viewingSiteVisits } from "@proply/db"
+import {
+  and,
+  count,
+  Database,
+  diaryEvents,
+  eq,
+  fileNotes,
+  gte,
+  viewingSiteVisits,
+} from "@proply/db"
 import { blocked, invalid, isTerminal, parseInstant, shortNotice } from "./domain"
 import { changeCustody } from "./keys"
 import { notify, requests, revoke } from "./links"
@@ -151,6 +160,11 @@ const refusal = Effect.fn("Viewing.refusal")(function* (
 ) {
   const { m, d, s, v } = state
   const db = yield* Database
+  if (s.occupantAccessRefused)
+    return yield* blocked(
+      "TENANT_ACCESS_REFUSED",
+      "Reschedule the visit before recording a new response.",
+    )
   if (!s.tenancyId) return yield* invalid("There is no tenant access request.")
   yield* saveVisit(s.id, {
     occupantConfirmedAt: null,
@@ -207,22 +221,35 @@ const refusal = Effect.fn("Viewing.refusal")(function* (
   }
   const [total] = yield* db
     .select({ n: count() })
-    .from(viewingSiteVisits)
+    .from(fileNotes)
     .where(
       and(
-        eq(viewingSiteVisits.tenancyId, s.tenancyId),
-        eq(viewingSiteVisits.occupantAccessRefused, true),
-        gte(viewingSiteVisits.createdAt, new Date(+m.at - C.refusalHistoryMs)),
+        eq(fileNotes.organisationId, m.organisationId),
+        eq(fileNotes.entityType, "tenancy"),
+        eq(fileNotes.entityId, s.tenancyId),
+        eq(fileNotes.kind, "tenant_refused_access"),
+        gte(fileNotes.createdAt, new Date(+m.at - C.refusalHistoryMs)),
       ),
     )
     .pipe(Effect.orDie)
-  if ((total?.n ?? 0) >= C.refusalThreshold) {
+  if (
+    (total?.n ?? 0) >= C.refusalThreshold &&
+    (m.kind === "sale" || m.listing.status === "let_marketing")
+  ) {
     const managers = yield* db.query.staffMemberships
-      .findMany({ where: { organisationId: m.organisationId, role: { in: ["manager", "admin"] } } })
+      .findMany({
+        where: {
+          organisationId: m.organisationId,
+          role: { in: ["property_manager", "manager", "admin"] },
+        },
+      })
       .pipe(Effect.orDie)
     yield* task(
       m,
-      managers.find((r) => r.branchIds.includes(m.branchId))?.userId ?? null,
+      managers.find((r) => r.role === "property_manager" && r.branchIds.includes(m.branchId))
+        ?.userId ??
+        managers.find((r) => r.branchIds.includes(m.branchId))?.userId ??
+        null,
       "viewing_access",
       "Review repeated tenant access refusals",
       s.tenancyId,
