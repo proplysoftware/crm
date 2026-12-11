@@ -2,7 +2,7 @@ import { assert, describe, layer } from "@effect/vitest"
 import { Clock, Effect, Schema } from "effect"
 import { PDFDocument } from "pdf-lib"
 import { OrganisationId, type StaffActor } from "@proply/contracts/appraisal"
-import { PayoutDesk, type PayoutCommand } from "@proply/contracts/payouts"
+import { LedgerEvent, PayoutDesk, type PayoutCommand } from "@proply/contracts/payouts"
 import {
   Database,
   eq,
@@ -391,6 +391,10 @@ describe.skipIf(!hasDatabase)("property disbursements", () =>
                 emailVerified: true,
               })
               .pipe(Effect.orDie)
+            assert.equal(
+              (yield* view()).payees.find((p) => p.id === owner)?.portalCandidate,
+              portal,
+            )
             yield* act({
               _tag: "grantPortalAccess",
               partyId: owner,
@@ -440,6 +444,37 @@ describe.skipIf(!hasDatabase)("property disbursements", () =>
               const ack = makeId()
               const completed = yield* act(confirm, ack)
               assert.deepEqual(yield* act(confirm, ack), completed)
+              const sweep = command["_tag"] === "createFeeSweepRun"
+              const receipts = yield* db.query.bankPayments
+                .findMany({
+                  where: {
+                    branchId,
+                    organisationId,
+                    journalEntryId: { in: [...completed.related] },
+                  },
+                })
+                .pipe(Effect.orDie)
+              const [event] = yield* db.query.outboxEvents
+                .findMany({
+                  where: {
+                    branchId,
+                    organisationId,
+                    entityId: runId,
+                    topic: sweep
+                      ? "accounts.fee_sweep.completed"
+                      : "accounts.payment_run.completed",
+                  },
+                })
+                .pipe(Effect.orDie)
+              const report = Schema.decodeUnknownSync(LedgerEvent)(event?.payload)
+              assert.sameMembers(
+                [...(report.bankPaymentIds ?? [])],
+                receipts.map((p) => p.id),
+              )
+              const posted = (yield* view()).runs.find((r) => r.id === runId)
+              assert.equal(posted?.movementCount, receipts.length)
+              assert.equal(posted?.reconciledCount, 0)
+              if (sweep) assert.lengthOf(receipts, 2)
             })
             yield* process(payment, "BANK ONE", true)
             const remaining = yield* db.query.lettingInvoices
@@ -507,6 +542,18 @@ describe.skipIf(!hasDatabase)("property disbursements", () =>
               .where(eq(user.id, portal))
               .pipe(Effect.orDie)
             assert.equal((yield* myStatementPdf(portal, statementId)).sha256, pdf.sha256)
+            yield* db
+              .update(parties)
+              .set({ email: "updated." + organisationId + "@example.test" })
+              .where(eq(parties.id, owner))
+              .pipe(Effect.orDie)
+            assert.isEmpty(yield* myStatements(portal))
+            assert.equal((yield* view()).payees.find((p) => p.id === owner)?.portalCandidate, null)
+            yield* db
+              .update(parties)
+              .set({ email: "olive." + organisationId + "@example.test" })
+              .where(eq(parties.id, owner))
+              .pipe(Effect.orDie)
             const position = yield* ledger.bank(actor, { branchId, bank: "client_account" })
             if (!position.bankAccountId) return yield* Effect.die("No client bank")
             const payments = yield* db.query.bankPayments
@@ -537,6 +584,14 @@ describe.skipIf(!hasDatabase)("property disbursements", () =>
             )
             yield* reconcileStatement(actor, reconcile)
             assert.isTrue((yield* statement()).reconciled)
+            const runs = (yield* view()).runs
+            assert.isTrue(
+              runs.every(
+                (r) =>
+                  r.movementCount > 0 &&
+                  r.reconciledCount === (r.rail === "fee_sweep" ? 1 : r.movementCount),
+              ),
+            )
             assert.isTrue(
               yield* Effect.isFailure(
                 getClosingStatus(actor, { ...property, tenancyId: "ten_invalid" }),

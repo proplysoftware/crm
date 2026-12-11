@@ -8,7 +8,7 @@ import { failure, missing } from "./domain"
 import { archiveFiles } from "./files"
 import { unpaidCosts } from "./funds"
 import { createRun } from "./runs"
-import { cutoffPassed, workingCutoff } from "./schedule"
+import { cutoffPassed, scheduledCutoff } from "./schedule"
 import { type Desk, type ScheduleRow, getPlan, lockedContext, task } from "./shared"
 import { generateStatement, review } from "./statements"
 
@@ -73,10 +73,13 @@ export const draftDue = (plan: ScheduleRow, feed: Calendar | null) =>
         if (due > ctx.today) return 0
         cutoff = ctx.today
       } else {
-        const dates = feed?.[region].events.map((event) => event.date)
-        if (!dates?.some((day) => day.slice(0, 4) === due.slice(0, 4)))
-          return yield* calendarUnavailable()
-        cutoff = workingCutoff(due, new Set(dates))
+        const date = scheduledCutoff(
+          due,
+          region,
+          feed?.[region].events.map((event) => event.date) ?? null,
+        )
+        if (!date) return yield* calendarUnavailable()
+        cutoff = date
         if (!cutoffPassed(cutoff, cadence, ctx.at)) return 0
       }
       const result = yield* generateStatement(

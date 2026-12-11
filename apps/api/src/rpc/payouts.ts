@@ -1,7 +1,7 @@
 import { Effect, Layer } from "effect"
 import { RpcServer } from "effect/rpc"
 import { AuthenticatedUser } from "@proply/contracts/appraisal"
-import { PayoutRpcs, OwnerPayoutRpcs } from "@proply/contracts/payouts"
+import { PayoutError, PayoutRpcs, OwnerPayoutRpcs } from "@proply/contracts/payouts"
 import { StaffSessionLive, SignedInSessionLive } from "@proply/core/platform"
 import {
   payoutDesk,
@@ -16,7 +16,17 @@ import { withActor } from "./shared"
 
 const staff = PayoutRpcs.toLayer({
   PayoutDesk: ({ branchId }) => withActor((actor) => payoutDesk(actor, branchId)),
-  PayoutAction: (input) => withActor((actor) => payoutAction(actor, input)),
+  PayoutAction: (input, { headers }) =>
+    withActor((actor) =>
+      input.key === headers["idempotency-key"]
+        ? payoutAction(actor, input)
+        : Effect.fail(
+            new PayoutError({
+              code: "IDEMPOTENCY_CONFLICT",
+              message: "Supply a matching Idempotency-Key.",
+            }),
+          ),
+    ),
   PayoutFile: (input) => withActor((actor) => payoutFile(actor, input)),
 })
 const owners = OwnerPayoutRpcs.toLayer({

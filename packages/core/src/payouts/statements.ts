@@ -412,7 +412,7 @@ const advance = Effect.fn("Payout.advance")(function* (
   if (final || plan.cadence === "move_in_only") due = null
   else if (due && plan.cadence !== "on_receipt") {
     do {
-      due = nextDue(due, plan.cadence)
+      due = nextDue(due, plan.cadence, plan.firstDue)
     } while (due && due <= cutoff)
   }
   yield* ctx.db
@@ -561,12 +561,12 @@ export const review = Effect.fn("Payout.review")(function* (ctx: Desk, input: Re
   if (input["_tag"] === "recordClearedTopUp") {
     if (!row.topUp || row.hold !== "negative_balance" || x.available >= 0n || cycle.lockedAt)
       return yield* conflict("An outstanding funds request is required.")
-    const reference = topUpRef(id)
+    const requestReference = topUpRef(id)
     if (
       input.amount > row.topUp ||
       input.amount > -x.available ||
       input.paymentDate > ctx.today ||
-      input.bankMovementId === reference
+      input.bankMovementId === requestReference
     )
       return yield* invalid("Check the outstanding amount, clearing date and bank transaction ID.")
     const current = yield* assess(ctx, plan, row.cutoff, cycle.final, true)
@@ -587,7 +587,7 @@ export const review = Effect.fn("Payout.review")(function* (ctx: Desk, input: Re
       branchId: ctx.scope.branchId,
       kind: "landlord_receipt",
       idempotencyKey: "wf10:topup:" + fingerprint(input.bankMovementId),
-      reference,
+      reference: requestReference,
       paymentDate: input.paymentDate,
       amountPence: input.amount,
     })

@@ -316,6 +316,8 @@ const runView = Schema.Struct({
   checker: nullable(id),
   senior: Schema.Boolean,
   automatic: Schema.Boolean,
+  movementCount: Schema.Int,
+  reconciledCount: Schema.Int,
   total: amount,
   sha256: nullable(hash),
   createdAt: Schema.String,
@@ -362,6 +364,7 @@ export const PayoutDesk = Schema.Struct({
       maker: nullable(id),
       earlyRelease: nullable(Schema.Struct({ request: nullable(releaseRequest) })),
       portalUser: nullable(id),
+      portalCandidate: nullable(id),
       isOwner: Schema.Boolean,
     }),
   ),
@@ -392,6 +395,7 @@ export const LedgerEvent = Schema.Struct({
   related: Schema.optionalKey(Schema.Array(id)),
   sha256: Schema.optionalKey(hash),
   bankPaymentId: Schema.optionalKey(id),
+  bankPaymentIds: Schema.optionalKey(Schema.Array(id)),
 })
 export type LedgerEvent = typeof LedgerEvent.Type
 export class PayoutError extends Schema.TaggedError<PayoutError>()("PayoutError", {

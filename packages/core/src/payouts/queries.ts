@@ -11,6 +11,7 @@ import {
   isNotNull,
   instructions,
   properties,
+  parties,
   payoutPayees,
   payoutStatements,
   sql,
@@ -24,8 +25,19 @@ import { missing } from "./domain"
 import { bankKey, loadFile, readProof } from "./files"
 import { exportFile } from "./runs"
 import { taxReports } from "./tax"
-import { managedVacancy, ownersAt } from "./setup"
+import { managedVacancy, ownersAt, portalMatches, sameContact, verifiedContact } from "./setup"
 import { topUpRef, contextFor, decodeSnapshot, invalidStored, type Statement } from "./shared"
+
+const groupBy = <T>(rows: readonly T[], keyOf: (row: T) => string) => {
+  const groups = new Map<string, T[]>()
+  for (const row of rows) {
+    const key = keyOf(row)
+    const group = groups.get(key)
+    if (group) group.push(row)
+    else groups.set(key, [row])
+  }
+  return groups
+}
 
 const present = Effect.fn("Payout.present")(function* (row: Statement) {
   const snapshot = yield* decodeSnapshot(row)
@@ -200,6 +212,7 @@ export const payoutDesk = Effect.fn("Payout.desk")(function* (
       .pipe(Effect.orDie)).map((o) => o.partyId),
   )
   const bankingEnabled = !!(yield* bankKey)
+  const candidates = yield* portalMatches(ctx)
   const payees = yield* Effect.forEach(recipients, (r) =>
     Effect.gen(function* () {
       const bank = bankById.get(r.bankId ?? "")
@@ -215,7 +228,8 @@ export const payoutDesk = Effect.fn("Payout.desk")(function* (
       return {
         id: r.partyId,
         name: r.name,
-        portalUser: r.portalUser,
+        portalUser: actor.role === "accounts" ? null : r.portalUser,
+        portalCandidate: owners.has(r.partyId) ? (candidates.get(r.partyId) ?? null) : null,
         isOwner: owners.has(r.partyId),
         earlyRelease: proof?.match === "exact_match" ? { request: proof.release ?? null } : null,
         bankId: r.bankId,
@@ -230,36 +244,51 @@ export const payoutDesk = Effect.fn("Payout.desk")(function* (
     .findMany({ where: scope, orderBy: { createdAt: "desc" } })
     .pipe(Effect.orDie)
   const entries = yield* db.query.payoutItems.findMany({ where: scope }).pipe(Effect.orDie)
-  const runs = batches.map((run) => ({
-    id: run.id,
-    rail: run.rail,
-    status: run.status,
-    total: run.total,
-    maker: run.maker,
-    checker: run.checker,
-    senior: run.senior,
-    automatic: run.maker === C.scheduledMaker,
-    sha256: run.sha256,
-    createdAt: run.createdAt.toISOString(),
-    items: entries
-      .filter((i) => i.runId === run.id)
-      .map((i) => ({
-        name: i.name,
-        amount: i.amount,
-        reference: i.reference,
-        lastFour: bankById.get(i.bankId ?? "")?.lastFour ?? null,
-      })),
-  }))
   const records = yield* db.query.payoutStatements
     .findMany({ where: { ...scope, status: { ne: "deleted" } }, orderBy: { createdAt: "desc" } })
     .pipe(Effect.orDie)
   const payments = yield* db.query.bankPayments
     .findMany({
-      where: { ...scope, kind: "landlord_payout", reconciliationId: { isNotNull: true } },
-      columns: { journalEntryId: true },
+      where: {
+        ...scope,
+        kind: { in: ["landlord_payout", "contractor_payout", "agency_fee_transfer"] },
+      },
+      columns: { journalEntryId: true, reconciliationId: true, kind: true },
     })
     .pipe(Effect.orDie)
-  const reconciled = new Set(payments.map((p) => p.journalEntryId))
+  const reconciled = new Set(
+    payments
+      .filter((p) => p.kind === "landlord_payout" && !!p.reconciliationId)
+      .map((p) => p.journalEntryId),
+  )
+  const byEntry = groupBy(payments, (p) => p.journalEntryId)
+  const byRun = groupBy(entries, (i) => i.runId)
+  const runs = batches.map((run) => {
+    const items = byRun.get(run.id) ?? []
+    const movements = items.flatMap((item) =>
+      item.entryId ? (byEntry.get(item.entryId) ?? []) : [],
+    )
+    return {
+      movementCount: movements.length,
+      reconciledCount: movements.filter((m) => m.reconciliationId !== null).length,
+      id: run.id,
+      rail: run.rail,
+      status: run.status,
+      total: run.total,
+      maker: run.maker,
+      checker: run.checker,
+      senior: run.senior,
+      automatic: run.maker === C.scheduledMaker,
+      sha256: run.sha256,
+      createdAt: run.createdAt.toISOString(),
+      items: items.map((i) => ({
+        name: i.name,
+        amount: i.amount,
+        reference: i.reference,
+        lastFour: bankById.get(i.bankId ?? "")?.lastFour ?? null,
+      })),
+    }
+  })
   const byId = new Map(entries.map((e) => [e.id, e]))
   const statements = yield* Effect.forEach(records, (row) =>
     Effect.gen(function* () {
@@ -353,14 +382,8 @@ const linked = Effect.fn("Payout.linked")(function* (userId: string, id?: string
         eq(payoutPayees.branchId, payoutStatements.branchId),
       ),
     )
-    .innerJoin(
-      user,
-      and(
-        eq(user.id, payoutPayees.portalUser),
-        eq(user.emailVerified, true),
-        sql`lower(${user.email})=lower(${payoutPayees.email})`,
-      ),
-    )
+    .innerJoin(parties, sameContact)
+    .innerJoin(user, and(eq(user.id, payoutPayees.portalUser), verifiedContact))
     .where(
       and(
         eq(user.id, userId),

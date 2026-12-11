@@ -9,7 +9,7 @@ import {
   type Beneficiary,
 } from "./domain"
 import { nrlPeriod } from "./tax"
-import { nextDue, workingCutoff, cutoffPassed } from "./schedule"
+import { nextDue, workingCutoff, cutoffPassed, scheduledCutoff } from "./schedule"
 
 const owner: Beneficiary = {
   partyId: "a",
@@ -98,6 +98,16 @@ describe("landlord settlement", () => {
   })
 })
 describe("London calendar", () => {
+  it("keeps a fixed 28th after a non-leap February", () => {
+    expect(nextDue("2026-02-28", "monthly_eom", "2026-01-28")).toBe("2026-03-28")
+    expect(nextDue("2026-02-28", "monthly_eom", "2026-01-31")).toBe("2026-03-31")
+  })
+  it("uses published regional dates when offline and refuses uncovered years", () => {
+    expect(scheduledCutoff("2026-08-31", "england-and-wales", null)).toBe("2026-08-28")
+    expect(scheduledCutoff("2026-08-31", "scotland", null)).toBe("2026-08-31")
+    expect(scheduledCutoff("2039-01-10", "northern-ireland", null)).toBeNull()
+    expect(scheduledCutoff("2026-08-31", "scotland", ["2026-08-31"])).toBe("2026-08-28")
+  })
   it("keeps the nominal date stable across DST, weekends, holidays and February", () => {
     expect(Schema.is(BusinessDate)("2026-02-29")).toBe(false)
     expect(nextDue("2026-01-31", "monthly_eom")).toBe("2026-02-28")

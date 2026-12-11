@@ -19,6 +19,7 @@ import {
   payoutStatements,
   sql,
   tenancies,
+  user,
   verifications,
 } from "@proply/db"
 import { requireRole } from "../platform"
@@ -662,27 +663,52 @@ export const setLimit = Effect.fn("Payout.setLimit")(function* (
   yield* signal(ctx, "accounts.approval_limit.changed", { id: input.userId, amount: input.limit })
   return result(input.userId)
 })
+export const sameContact = and(
+  eq(parties.id, payoutPayees.partyId),
+  eq(parties.organisationId, payoutPayees.organisationId),
+  sql`lower(${parties.email})=lower(${payoutPayees.email})`,
+)
+export const verifiedContact = and(
+  eq(user.emailVerified, true),
+  sql`lower(${user.email})=lower(${payoutPayees.email})`,
+)
+export const portalMatches = Effect.fn("Payout.portalMatches")(function* (
+  ctx: Desk,
+  partyId?: string,
+) {
+  const matches = new Map<string, string | null>()
+  if (ctx.actor.role !== "manager" && ctx.actor.role !== "admin") return matches
+  const rows = yield* ctx.db
+    .select({ partyId: payoutPayees.partyId, userId: user.id })
+    .from(payoutPayees)
+    .innerJoin(parties, sameContact)
+    .innerJoin(user, verifiedContact)
+    .where(
+      and(
+        eq(payoutPayees.organisationId, ctx.scope.organisationId),
+        eq(payoutPayees.branchId, ctx.scope.branchId),
+        partyId ? eq(payoutPayees.partyId, partyId) : undefined,
+      ),
+    )
+    .pipe(Effect.orDie)
+  for (const row of rows) matches.set(row.partyId, matches.has(row.partyId) ? null : row.userId)
+  return matches
+})
+
 export const grantPortal = Effect.fn("Payout.grantPortal")(function* (
   ctx: Desk,
   input: Command<"grantPortalAccess">,
 ) {
   yield* requireRole(ctx.actor, ["admin", "manager"])
-  const payee = yield* payeeFor(ctx, input.partyId)
   const owner = yield* ctx.db.query.payoutOwners
     .findFirst({ where: { ...ctx.scope, partyId: input.partyId } })
     .pipe(Effect.orDie)
   if (!owner) return yield* missing()
-  if (input.userId) {
-    const user = yield* ctx.db.query.user
-      .findFirst({ where: { id: input.userId } })
-      .pipe(Effect.orDie)
-    if (
-      !user?.emailVerified ||
-      !payee.email ||
-      user.email.toLowerCase() !== payee.email.toLowerCase()
-    )
-      return yield* invalid("Choose a verified user with the same trusted email as the owner.")
-  }
+  if (
+    input.userId &&
+    (yield* portalMatches(ctx, input.partyId)).get(input.partyId) !== input.userId
+  )
+    return yield* invalid("Choose a verified user with the same trusted email as the owner.")
   yield* ctx.db
     .update(payoutPayees)
     .set({ portalUser: input.userId })

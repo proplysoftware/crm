@@ -119,7 +119,10 @@ export function LandlordPayoutsScreen() {
     refetchOnWindowFocus: true,
   })
   const action = useMutation({
-    mutationFn: (request: PayoutRequest) => rpc.payouts((client) => client.PayoutAction(request)),
+    mutationFn: (request: PayoutRequest) =>
+      rpc.payouts((client) =>
+        client.PayoutAction(request, { headers: { "idempotency-key": request.key } }),
+      ),
     gcTime: 0,
     retry: false,
     onSuccess: async (_, request) => {
@@ -678,6 +681,17 @@ export function LandlordPayoutsScreen() {
                       {label(run.status)}
                     </Badge>
                     {run.senior && <Badge variant="warning">Two administrators required</Badge>}
+                    {run.status === "completed" && (
+                      <Badge
+                        variant={
+                          run.movementCount > 0 && run.reconciledCount === run.movementCount
+                            ? "success"
+                            : "warning"
+                        }
+                      >
+                        {run.reconciledCount} of {run.movementCount} bank movements reconciled
+                      </Badge>
+                    )}
                   </CardTitle>
                   <CardDescription>{time(run.createdAt)}</CardDescription>
                   <CardAction className="font-semibold text-xl tabular-nums">
@@ -1249,32 +1263,33 @@ export function LandlordPayoutsScreen() {
                         (form) => ({
                           _tag: "grantPortalAccess",
                           partyId: p.id,
-                          userId: field(form, "user") || null,
+                          userId: p.portalUser ? null : p.portalCandidate,
                           evidence: field(form, "evidence"),
                         }),
-                        "Update statement access?",
+                        p.portalUser ? "Revoke statement access?" : "Grant statement access?",
                         p.name + ". Verify the portal identity first.",
                       )}
                     >
                       <Label className="grid">
-                        Verified portal user ID
-                        <Input
-                          name="user"
-                          required={!p.portalUser}
-                          defaultValue={p.portalUser ?? ""}
-                        />
-                      </Label>
-                      <Label className="grid">
                         Identity evidence
                         <Input name="evidence" maxLength={300} required />
                       </Label>
-                      <Button type="submit" variant="outline" disabled={busy}>
-                        Update access
+                      <Button
+                        type="submit"
+                        variant="outline"
+                        disabled={busy || (!p.portalUser && !p.portalCandidate)}
+                      >
+                        {p.portalUser ? "Revoke access" : "Grant access"}
                       </Button>
                     </form>
                     <p className="mt-2 text-muted-foreground">
-                      The email must match the owner’s verified account. Clear the ID to revoke
-                      access.
+                      {p.portalUser
+                        ? p.portalUser === p.portalCandidate
+                          ? "The verified account has access to this owner's statements."
+                          : "Access is blocked. Check the owner’s email and revoke the old link."
+                        : p.portalCandidate
+                          ? "A verified account matches the owner’s trusted email. Confirm their identity before granting access."
+                          : "No verified account matches the owner’s trusted email."}
                     </p>
                   </details>
                 )}

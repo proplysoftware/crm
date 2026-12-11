@@ -461,6 +461,15 @@ const complete = Effect.fn("Payout.complete")(function* (
     .pipe(Effect.orDie)
   if (duplicate) return yield* conflict("That bank acknowledgement is already recorded.")
   const entries: string[] = []
+  const bankPaymentIds: string[] = []
+  const client = yield* ctx.ledger.bank(ctx.actor, {
+    branchId: ctx.scope.branchId,
+    bank: "client_account",
+  })
+  const office =
+    run.rail === "fee_sweep"
+      ? yield* ctx.ledger.bank(ctx.actor, { branchId: ctx.scope.branchId, bank: "office_account" })
+      : null
   for (const item of items) {
     const row = rows.find((r) => r.id === item.statementId)
     if (!row || item.entryId) return yield* invalidStored()
@@ -472,20 +481,36 @@ const complete = Effect.fn("Payout.complete")(function* (
       .set({ entryId: entry.id })
       .where(eq(payoutItems.id, item.id))
       .pipe(Effect.orDie)
+    const movements = yield* ctx.db.query.bankPayments
+      .findMany({
+        where: {
+          ...ctx.scope,
+          propertyId: item.propertyId,
+          journalEntryId: entry.id,
+          kind:
+            item.kind === "fee"
+              ? "agency_fee_transfer"
+              : item.kind === "contractor"
+                ? "contractor_payout"
+                : "landlord_payout",
+          amountPence: item.amount,
+        },
+        columns: { id: true, bankAccountId: true, direction: true },
+      })
+      .pipe(Effect.orDie)
+    const debit = movements.find(
+      (p) => p.bankAccountId === client.bankAccountId && p.direction === "out",
+    )
+    const credit = movements.find(
+      (p) => p.bankAccountId === office?.bankAccountId && p.direction === "in",
+    )
+    if (
+      !debit ||
+      (item.kind === "fee" ? !credit || movements.length !== 2 : movements.length !== 1)
+    )
+      return yield* invalidStored()
+    bankPaymentIds.push(...movements.map((p) => p.id))
     if (item.kind === "landlord") {
-      const bank = yield* ctx.db.query.bankPayments
-        .findFirst({
-          where: {
-            ...ctx.scope,
-            propertyId: item.propertyId,
-            journalEntryId: entry.id,
-            kind: "landlord_payout",
-            direction: "out",
-          },
-          columns: { id: true, amountPence: true },
-        })
-        .pipe(Effect.orDie)
-      if (!bank || bank.amountPence !== item.amount) return yield* invalidStored()
       yield* ctx.db
         .update(payoutStatements)
         .set({ status: "paid", paymentId: item.id, settledAt: ctx.at })
@@ -496,7 +521,7 @@ const complete = Effect.fn("Payout.complete")(function* (
         amount: item.amount,
         partyId: row.ownerId,
         related: [item.id, entry.id],
-        bankPaymentId: bank.id,
+        bankPaymentId: debit.id,
       })
       yield* dispatchStatement(ctx, row, !!item.replacementFor)
     }
@@ -509,7 +534,7 @@ const complete = Effect.fn("Payout.complete")(function* (
   yield* signal(
     ctx,
     run.rail === "fee_sweep" ? "accounts.fee_sweep.completed" : "accounts.payment_run.completed",
-    { id: run.id, amount: run.total, related: entries, reason: bankReference },
+    { id: run.id, amount: run.total, related: entries, bankPaymentIds, reason: bankReference },
   )
   return result(run.id, entries)
 })
