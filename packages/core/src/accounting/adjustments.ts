@@ -4,6 +4,8 @@ import {
   Charge,
   Debt,
   MaintenanceAdjustment,
+  MaintenanceReversal,
+  RentGrace,
   MaintenanceInvoice,
   MaintenanceDispute,
   RentChange,
@@ -11,10 +13,11 @@ import {
   SalesDue,
 } from "@proply/contracts/accounting"
 import type { StaffActor } from "@proply/contracts/appraisal"
-import { Database, eq, lettingInvoices } from "@proply/db"
+import { Database, demandPricing, and, eq, inArray, lt, ne, sql, lettingInvoices } from "@proply/db"
 import {
   adjustment,
   clearedFee,
+  reconcilePricing,
   creditFee,
   type Invoice,
   feeLines,
@@ -24,9 +27,10 @@ import {
   raiseCharge,
   setBalance,
 } from "./invoices"
-import { cash, credit, debit, halfUp, invert, nonzero, post } from "./ledger"
+import { cash, credit, debit, halfUp, invert, mirror, nonzero, post } from "./ledger"
 import {
   access,
+  atomic,
   checkBranch,
   denied,
   emit,
@@ -527,9 +531,10 @@ const surplus = Effect.fn(function* (
   amount: bigint,
   entry: string,
   sourceId: string,
+  reprice = false,
 ) {
   const location = { propertyId: bill.propertyId, tenancyId: bill.tenancyId }
-  if (amount > 0n) yield* reduceFees(ctx, bill, amount, sourceId)
+  if (amount > 0n && !reprice) yield* reduceFees(ctx, bill, amount, sourceId)
   yield* adjustment(ctx, {
     ...location,
     invoiceId: bill.id,
@@ -585,7 +590,30 @@ const rentAdjustment = Effect.fn(function* (ctx: Context, change: RentChange) {
           .findMany({ where: { invoiceId: bill.id, kind: "rent_change" } })
           .pipe(Effect.orDie)
         const diff = target - bill.totalPence - previous.reduce((n, r) => n + r.amountPence, 0n)
-        if (!diff) continue
+        const priced =
+          change.previousFeePence + change.previousVatPence + change.feePence + change.vatPence > 0n
+        const revise = Effect.gen(function* () {
+          if (!priced) return
+          const scale = (n: bigint) =>
+            change.newRentPence > 0n ? halfUp(n * target, change.newRentPence) : 0n
+          const pricing = {
+            invoiceId: bill.id,
+            revisionId: change.revisionId,
+            effectivePence: target,
+            feePence: scale(change.feePence),
+            vatPence: scale(change.vatPence),
+          }
+          yield* db
+            .insert(demandPricing)
+            .values(pricing)
+            .onConflictDoUpdate({ target: demandPricing.invoiceId, set: pricing })
+            .pipe(Effect.orDie)
+          yield* reconcilePricing(ctx, pricing, change.revisionId)
+        })
+        if (!diff) {
+          yield* revise
+          continue
+        }
         const description = "Rent adjustment for " + bill.invoiceNumber
         let entry: string
         if (diff > 0n) {
@@ -608,8 +636,9 @@ const rentAdjustment = Effect.fn(function* (ctx: Context, change: RentChange) {
             ]),
           })
           if (applied) {
-            yield* surplus(ctx, bill, -applied, entry, change.revisionId)
-            yield* clearedFee(ctx, { ...bill, balancePence: available }, applied, entry)
+            yield* surplus(ctx, bill, -applied, entry, change.revisionId, priced)
+            if (!priced)
+              yield* clearedFee(ctx, { ...bill, balancePence: available }, applied, entry)
           }
           if (open)
             yield* issue(
@@ -660,8 +689,9 @@ const rentAdjustment = Effect.fn(function* (ctx: Context, change: RentChange) {
               credit("suspense", extra, "unallocated_receipt"),
             ]),
           })
-          if (extra) yield* surplus(ctx, bill, extra, entry, change.revisionId)
+          if (extra) yield* surplus(ctx, bill, extra, entry, change.revisionId, priced)
         }
+        yield* revise
         yield* adjustment(ctx, {
           ...location,
           invoiceId: bill.id,
@@ -724,5 +754,110 @@ export const applyAbatement = (actor: StaffActor, input: typeof Abatement.Type) 
       })
       if (extra) yield* surplus(ctx, bill, extra, entry, bill.id)
       return entry
+    }),
+  )
+
+export const extendRentGrace = (input: typeof RentGrace.Type) =>
+  atomic(
+    Effect.gen(function* () {
+      if (!Schema.is(RentGrace)(input)) return yield* fail("Check the rent grace interval.")
+      const ctx = { ...scope(input), userId: null }
+      const t = yield* tenancy(ctx, input.tenancyId)
+      if (["terminated", "cancelled"].includes(t.status))
+        return yield* locked("This tenancy is closed.")
+      const rows = yield* (yield* Database)
+        .update(lettingInvoices)
+        .set({
+          showInArrearsAfterDays: sql`greatest(${lettingInvoices.showInArrearsAfterDays},${input.days})`,
+        })
+        .where(
+          and(
+            eq(lettingInvoices.tenancyId, t.id),
+            eq(lettingInvoices.organisationId, ctx.organisationId),
+            eq(lettingInvoices.branchId, ctx.branchId),
+            eq(lettingInvoices.kind, "rent_demand"),
+            eq(lettingInvoices.dueDate, input.dueDate),
+            ne(lettingInvoices.status, "cancelled"),
+            lt(lettingInvoices.showInArrearsAfterDays, input.days),
+          ),
+        )
+        .returning({ id: lettingInvoices.id })
+        .pipe(Effect.orDie)
+      for (const row of rows)
+        yield* emit(ctx, "ledger", row.id, "accounts.rent.grace_extended", String(input.days))
+      return { count: rows.length }
+    }),
+  )
+
+export const reverseMaintenanceInvoice = (
+  actor: StaffActor,
+  input: typeof MaintenanceReversal.Type,
+) =>
+  financial(actor, MaintenanceReversal, input, "reverseMaintenance", (ctx) =>
+    Effect.gen(function* () {
+      if (!manager(actor)) return yield* denied()
+      const db = yield* Database
+      const bill = yield* invoice(ctx, input.invoiceId)
+      if (
+        bill.kind !== "contractor_invoice" ||
+        !bill.supplierReference ||
+        bill.linkedId !== input.workOrderId
+      )
+        return yield* missing("Supplier invoice")
+      if (bill.tenancyId) yield* tenancy(ctx, bill.tenancyId)
+      if (bill.propertyId) yield* propertyLock(ctx, bill.propertyId)
+      const linked = yield* db
+        .select()
+        .from(lettingInvoices)
+        .where(
+          and(
+            eq(lettingInvoices.organisationId, ctx.organisationId),
+            eq(lettingInvoices.branchId, ctx.branchId),
+            eq(lettingInvoices.linkedId, bill.id),
+            inArray(lettingInvoices.kind, ["tenant_invoice", "landlord_invoice"]),
+          ),
+        )
+        .for("update")
+        .pipe(Effect.orDie)
+      const group = [bill, ...linked]
+      const ids = group.map((i) => i.id)
+      const claimed = yield* db.query.statementItems
+        .findFirst({ where: { invoiceId: { in: ids }, statementId: { isNotNull: true } } })
+        .pipe(Effect.orDie)
+      const adjusted = yield* db.query.accountingAdjustments
+        .findFirst({ where: { invoiceId: { in: ids }, kind: { ne: "supplier_evidence" } } })
+        .pipe(Effect.orDie)
+      if (
+        claimed ||
+        adjusted ||
+        group.some(
+          (i) => i.status !== "unpaid" || i.balancePence !== i.totalPence || i.excludeFromArrears,
+        )
+      )
+        return yield* locked("Review settled, disputed, adjusted or claimed costs before reversal.")
+      const entries = new Map<string, string>()
+      for (const i of group) {
+        let entry = entries.get(i.journalEntryId)
+        if (!entry) {
+          entry = yield* mirror(ctx, i.journalEntryId, input.reason)
+          entries.set(i.journalEntryId, entry)
+        }
+        yield* adjustment(ctx, {
+          kind: "supplier_reversal",
+          sourceId: input.workOrderId,
+          invoiceId: i.id,
+          propertyId: i.propertyId,
+          tenancyId: i.tenancyId,
+          journalEntryId: entry,
+          amountPence: i.totalPence,
+        })
+        yield* emit(ctx, "ledger", i.id, "accounts.charge.cancelled", input.reason)
+      }
+      yield* db
+        .update(lettingInvoices)
+        .set({ status: "cancelled", balancePence: 0n })
+        .where(inArray(lettingInvoices.id, ids))
+        .pipe(Effect.orDie)
+      return bill.id
     }),
   )

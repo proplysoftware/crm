@@ -14,11 +14,13 @@ import {
   inArray,
   isNull,
   properties,
+  parties,
   tenancies,
   billingAccounts,
   sql,
 } from "@proply/db"
 import { addLondonDays, londonDayStart } from "../appraisal/domain/dates"
+import { FINANCE } from "./config"
 import { now } from "../platform"
 import { outstandingRent } from "./invoices"
 import { bankId, total } from "./ledger"
@@ -192,6 +194,7 @@ export const listStatementItems = (actor: StaffActor, input: PropertyInput) =>
             eq(statementItems.branchId, input.branchId),
             eq(statementItems.organisationId, ctx.organisationId),
             isNull(statementItems.statementId),
+            sql`not exists(select 1 from accounting_adjustments a where a.invoice_id=${statementItems.invoiceId} and a.kind='supplier_reversal')`,
           ),
         )
         .orderBy(statementItems.createdAt)
@@ -207,6 +210,7 @@ export const listStatementItems = (actor: StaffActor, input: PropertyInput) =>
         const demand = byId.get(bill?.pairedDemandId ?? "")
         return {
           id: move.id,
+          description: bill?.description ?? null,
           kind: Schema.decodeUnknownSync(ItemKind)(move.kind),
           tenancyId: move.tenancyId,
           propertyId: input.propertyId,
@@ -248,6 +252,14 @@ export const claimStatementItems = (actor: StaffActor, input: Claim) =>
         selected.some((i) => i.statementId && i.statementId !== input.statementId)
       )
         return yield* locked("These items have already been claimed or are unavailable.")
+      const invoiceIds = selected.flatMap((i) => (i.invoiceId ? [i.invoiceId] : []))
+      if (
+        invoiceIds.length &&
+        (yield* db.query.accountingAdjustments
+          .findFirst({ where: { invoiceId: { in: invoiceIds }, kind: "supplier_reversal" } })
+          .pipe(Effect.orDie))
+      )
+        return yield* locked("A supplier charge was reversed. Refresh the statement.")
       const free = selected.filter((i) => !i.statementId)
       if (!free.length) return
       yield* db
@@ -302,6 +314,21 @@ export const accountsView = (actor: StaffActor, branchId: string) =>
       const bills = yield* db.query.lettingInvoices
         .findMany({ where, orderBy: { dueDate: "desc", invoiceNumber: "desc" } })
         .pipe(Effect.orDie)
+      const partyIds = new Set(bills.flatMap((b) => (b.partyId ? [b.partyId] : [])))
+      const recipients = partyIds.size
+        ? yield* db
+            .select({ id: parties.id, email: parties.email })
+            .from(parties)
+            .where(
+              and(
+                eq(parties.organisationId, ctx.organisationId),
+                inArray(parties.id, [...partyIds]),
+              ),
+            )
+            .pipe(Effect.orDie)
+        : []
+      const emails = new Map(recipients.map((p) => [p.id, p.email]))
+      const statementDates = new Map(reconciliations.map((r) => [r.id, r.statementDate]))
       const payments = yield* db.query.bankPayments
         .findMany({ where, orderBy: { paymentDate: "desc", createdAt: "desc" } })
         .pipe(Effect.orDie)
@@ -341,10 +368,12 @@ export const accountsView = (actor: StaffActor, branchId: string) =>
       return yield* Schema.decodeUnknownEffect(Schema.toType(AccountsView))({
         today: yield* today,
         connected: true,
+        horizon: addLondonDays(yield* today, FINANCE.billingHorizon),
         banks: balances,
         trial,
         tenancies: terms.map(({ t, config, address }) => ({
           tenancyId: t.id,
+          version: t.version,
           propertyId: t.propertyId,
           tenantId: t.leadTenantId,
           landlordId: t.landlordPartyId,
@@ -358,16 +387,22 @@ export const accountsView = (actor: StaffActor, branchId: string) =>
           serviceLevel: t.serviceLevel,
           status: t.status,
           feeBps: config?.feeBps ?? 0,
+          fixedFeePence: t.managementFeeType === "fixed" ? t.managementFeeValue : null,
           autoBill: config?.autoBill ?? false,
           vatRegistered: config?.vatRegistered ?? false,
         })),
-        invoices: bills.map((b) => ({ ...b, informationServed: !!b.informationServedAt })),
+        invoices: bills.map((b) => ({
+          ...b,
+          email: emails.get(b.partyId ?? "") ?? null,
+          informationServed: !!b.informationServedAt,
+        })),
         payments: payments.map((p) => {
           const parts = byPayment.get(p.id) ?? []
           return {
             ...p,
             bank: bankById(p.bankAccountId),
             reconciled: !!p.reconciliationId,
+            statementDate: statementDates.get(p.reconciliationId ?? "") ?? null,
             reversed: reversed.has(p.id),
             locked: parts.some((a) => a.claim !== null),
             allocations: parts.map((a) => a.allocation),

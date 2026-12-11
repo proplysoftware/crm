@@ -16,6 +16,7 @@ import { queueMessages } from "../appraisal/services/messages"
 import { References, Tasks, now } from "../platform"
 import { holidays } from "./bank-holidays"
 import { GOVERNANCE as G } from "./config"
+import { workStatus } from "./requests"
 import { creditFee } from "./invoices"
 import { cash, debit, post } from "./ledger"
 import { reportPdf } from "./pdf"
@@ -388,6 +389,10 @@ export const listComplaints = Effect.fn(function* (actor: StaffActor, branchId: 
         })
         .pipe(Effect.orDie)
     : []
+  const work = yield* workStatus(
+    ctx,
+    events.filter((e) => e.action === "remedial_work").map((e) => e.id),
+  )
   return yield* Schema.decodeUnknownEffect(Schema.toType(CasesView))({
     today: yield* today,
     policy: yield* policy(branchId),
@@ -396,7 +401,7 @@ export const listComplaints = Effect.fn(function* (actor: StaffActor, branchId: 
       receivedAt: c.receivedAt.toISOString(),
       events: events
         .filter((e) => e.complaintId === c.id)
-        .map((e) => ({ ...e, createdAt: e.createdAt.toISOString() })),
+        .map((e) => ({ ...e, work: work.get(e.id) ?? null, createdAt: e.createdAt.toISOString() })),
     })),
   }).pipe(Effect.mapError(() => locked("Invalid complaint record.")))
 })
@@ -432,6 +437,13 @@ export const complaintPack = Effect.fn(function* (
       e.createdAt + " " + (e.actorId ?? "System"),
       e.action,
       e.detail,
+      ...(e.work
+        ? [
+            e.work.resultId
+              ? "Maintenance record " + e.work.resultId
+              : "Awaiting a maintenance record",
+          ]
+        : []),
       ...(e.amountPence ? [e.amountPence + " pence"] : []),
     ]),
   ])

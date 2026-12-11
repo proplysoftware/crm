@@ -1,0 +1,533 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "8d2059e1-0eb2-44a6-8fbb-58ece60585ec",
+  "prevIds": [
+    "ba1cb26e-d953-4037-8f61-4de43fc66a16"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "accounting_demand_pricing"
+      ],
+      "writes": [
+        "s|tbl|public.accounting_demand_pricing",
+        "n|tbl|public.accounting_demand_pricing",
+        "e|tbl|public.accounting_demand_pricing",
+        "n|rel|public.accounting_demand_pricing",
+        "n|type|public.accounting_demand_pricing",
+        "n|rel|public.accounting_demand_pricing_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "accounting_invoice_links"
+      ],
+      "writes": [
+        "s|tbl|public.accounting_invoice_links",
+        "n|tbl|public.accounting_invoice_links",
+        "e|tbl|public.accounting_invoice_links",
+        "n|rel|public.accounting_invoice_links",
+        "n|type|public.accounting_invoice_links",
+        "n|rel|public.accounting_invoice_links_pkey",
+        "n|rel|public.accounting_invoice_links_token_hash_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "accounting_invoice_links",
+        "accounting_invoice_links_invoice_id_index"
+      ],
+      "writes": [
+        "s|idx|public.accounting_invoice_links_invoice_id_index",
+        "n|idx|public.accounting_invoice_links_invoice_id_index",
+        "e|idx|public.accounting_invoice_links_invoice_id_index",
+        "n|rel|public.accounting_invoice_links_invoice_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.accounting_invoice_links",
+        "n|sch|public",
+        "n|col|public.accounting_invoice_links.invoice_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "accounting_demand_pricing"
+      ],
+      "writes": [
+        "s|fk|public.accounting_demand_pricing.accounting_demand_pricing_invoice_id_letting_invoices_id_fkey",
+        "n|fk|public.accounting_demand_pricing.accounting_demand_pricing_invoice_id_letting_invoices_id_fkey",
+        "e|fk|public.accounting_demand_pricing.accounting_demand_pricing_invoice_id_letting_invoices_id_fkey",
+        "n|con|public.accounting_demand_pricing.accounting_demand_pricing_invoice_id_letting_invoices_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.accounting_demand_pricing",
+        "n|sch|public",
+        "n|tbl|public.letting_invoices",
+        "n|sch|public",
+        "n|col|public.accounting_demand_pricing.invoice_id",
+        "n|col|public.letting_invoices.id",
+        "e|uniqueness|public.letting_invoices.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "accounting_invoice_links"
+      ],
+      "writes": [
+        "s|fk|public.accounting_invoice_links.accounting_invoice_links_branch_id_branches_id_fkey",
+        "n|fk|public.accounting_invoice_links.accounting_invoice_links_branch_id_branches_id_fkey",
+        "e|fk|public.accounting_invoice_links.accounting_invoice_links_branch_id_branches_id_fkey",
+        "n|con|public.accounting_invoice_links.accounting_invoice_links_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.accounting_invoice_links",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.accounting_invoice_links.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "accounting_invoice_links"
+      ],
+      "writes": [
+        "s|fk|public.accounting_invoice_links.accounting_invoice_links_invoice_id_letting_invoices_id_fkey",
+        "n|fk|public.accounting_invoice_links.accounting_invoice_links_invoice_id_letting_invoices_id_fkey",
+        "e|fk|public.accounting_invoice_links.accounting_invoice_links_invoice_id_letting_invoices_id_fkey",
+        "n|con|public.accounting_invoice_links.accounting_invoice_links_invoice_id_letting_invoices_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.accounting_invoice_links",
+        "n|sch|public",
+        "n|tbl|public.letting_invoices",
+        "n|sch|public",
+        "n|col|public.accounting_invoice_links.invoice_id",
+        "n|col|public.letting_invoices.id",
+        "e|uniqueness|public.letting_invoices.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "accounting_demand_pricing",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "accounting_invoice_links",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_demand_pricing",
+        "name": "invoice_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_demand_pricing",
+        "name": "revision_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_demand_pricing",
+        "name": "effective_pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_demand_pricing",
+        "name": "fee_pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_demand_pricing",
+        "name": "vat_pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_invoice_links",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_invoice_links",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_invoice_links",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_invoice_links",
+        "name": "invoice_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_invoice_links",
+        "name": "token_hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_invoice_links",
+        "name": "storage_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_invoice_links",
+        "name": "sha256",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_invoice_links",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_invoice_links",
+        "name": "expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_invoice_links",
+        "name": "revoked_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_invoice_links",
+        "name": "accounting_invoice_links_invoice_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "invoice_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_demand_pricing",
+        "name": "accounting_demand_pricing_invoice_id_letting_invoices_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "invoice_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "letting_invoices",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_invoice_links",
+        "name": "accounting_invoice_links_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_invoice_links",
+        "name": "accounting_invoice_links_invoice_id_letting_invoices_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "invoice_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "letting_invoices",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_demand_pricing",
+        "name": "accounting_demand_pricing_pkey",
+        "columns": [
+          "invoice_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_invoice_links",
+        "name": "accounting_invoice_links_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_invoice_links",
+        "name": "accounting_invoice_links_token_hash_key",
+        "nameExplicit": false,
+        "columns": [
+          "token_hash"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounting_demand_pricing",
+        "name": "demand_pricing_nonnegative",
+        "value": "\"effective_pence\">=0 and \"fee_pence\">=0 and \"vat_pence\">=0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

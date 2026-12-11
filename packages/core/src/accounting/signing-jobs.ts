@@ -11,6 +11,7 @@ import {
   or,
   workflowRequests,
 } from "@proply/db"
+import { queueMessages } from "../appraisal/services/messages"
 import { instructionRecordSigned } from "../appraisal/services/instructions"
 import { Ids, now, toStaffActor } from "../platform"
 import { SIGNING, FINANCE } from "./config"
@@ -52,6 +53,34 @@ export const processEnvelope = (row: Job) =>
           .set({ ...result, lastAttemptAt: time, failure: null })
           .where(eq(esignEnvelopes.id, env.id))
           .pipe(Effect.orDie)
+        const members = yield* db.query.staffMemberships
+          .findMany({ where: { organisationId: ctx.organisationId } })
+          .pipe(Effect.orDie)
+        const ids = members
+          .filter(
+            (m) =>
+              m.branchIds.includes(ctx.branchId) &&
+              (m.userId === doc.createdBy || ["admin", "manager"].includes(m.role)),
+          )
+          .map((m) => m.userId)
+        const recipients = ids.length
+          ? yield* db.query.user.findMany({ where: { id: { in: ids } } }).pipe(Effect.orDie)
+          : []
+        yield* queueMessages(
+          recipients.map((u) => ({ email: u.email, phone: null })),
+          ["email"],
+          {
+            organisationId: ctx.organisationId,
+            template: "accounts_notice",
+            relatedEntity: "esign_envelope",
+            relatedId: env.id,
+            subject: "Signed document ready",
+            body:
+              "Open Documents and search for envelope " +
+              env.id +
+              " to download the signed copy and certificate.",
+          },
+        )
         yield* emit(ctx, "document", env.id, "esign.envelope.completed", result.postSignSha256)
       }
       if (doc.category.endsWith("_instruction_agreement")) {

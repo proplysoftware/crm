@@ -1,5 +1,12 @@
 import { Effect } from "effect"
-import { Allocate, Receipt, Refund, Reverse, type Split } from "@proply/contracts/accounting"
+import {
+  Allocate,
+  PostedReceipt,
+  type Receipt,
+  Refund,
+  Reverse,
+  type Split,
+} from "@proply/contracts/accounting"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import {
   and,
@@ -19,7 +26,16 @@ import {
 import { reconcileRentReceipt } from "../arrears/sweep"
 import { addLondonDays } from "../appraisal/domain/dates"
 import { LETTINGS } from "../lettings/config"
-import { adjustment, clearedFee, invoice, item, setBalance, type Invoice } from "./invoices"
+import {
+  adjustment,
+  clearedFee,
+  reconcilePricing,
+  creditFee,
+  invoice,
+  item,
+  setBalance,
+  type Invoice,
+} from "./invoices"
 import { cash, credit, debit, mirror, post } from "./ledger"
 import {
   denied,
@@ -55,7 +71,7 @@ export const payment = Effect.fn(function* (ctx: Scope, paymentId: string, forRe
   if (
     !row ||
     !["rent_receipt", "deposit_receipt", "landlord_receipt"].includes(row.kind) ||
-    !row.tenancyId
+    (!row.tenancyId && !(forReversal && row.kind === "landlord_receipt" && row.propertyId))
   )
     return yield* missing("Receipt")
   if (
@@ -112,6 +128,7 @@ export const allocate = Effect.fn("Accounts.allocate")(function* (
 ) {
   const db = yield* Database
   const row = yield* payment(ctx, paymentId)
+  if (!row.tenancyId) return yield* missing("Tenancy")
   const t = yield* tenancy(ctx, row.tenancyId)
   const deposit = row.kind === "deposit_receipt"
   if (row.kind === "landlord_receipt")
@@ -279,12 +296,87 @@ export const record = Effect.fn("Accounts.record")(function* (ctx: Context, inpu
   yield* emit(ctx, "ledger", paymentId, "accounts.receipt.recorded")
   return paymentId
 })
-export const recordReceipt = (actor: StaffActor, input: Receipt) =>
-  financial(actor, Receipt, input, "receive", (ctx) => record(ctx, input))
+export const recordReceipt = (actor: StaffActor, input: typeof PostedReceipt.Type) =>
+  financial(actor, PostedReceipt, input, "receive", (ctx) =>
+    Effect.gen(function* () {
+      if (input.tenancyId !== null) return yield* record(ctx, input)
+      if (input.paymentDate > (yield* today))
+        return yield* fail("Only cleared payments can be recorded.")
+      const paymentId = id()
+      const location = { propertyId: input.propertyId, tenancyId: null }
+      yield* post(ctx, {
+        ...location,
+        paymentId,
+        sourceId: paymentId,
+        sourceType: input.kind,
+        entryDate: input.paymentDate,
+        description: input.reference,
+        lines: [
+          cash("client_account", input.amountPence),
+          credit("landlord_payable", input.amountPence),
+        ],
+      })
+      yield* item(ctx, {
+        ...location,
+        id: paymentId,
+        kind: "landlord_receipt",
+        amountPence: input.amountPence,
+        vatPence: 0n,
+        date: input.paymentDate,
+      })
+      yield* emit(ctx, "ledger", paymentId, "accounts.receipt.recorded")
+      return paymentId
+    }),
+  )
 export const allocatePayment = (actor: StaffActor, input: typeof Allocate.Type) =>
   financial(actor, Allocate, input, "allocate", (ctx) =>
     allocate(ctx, input.paymentId, input.allocations),
   )
+const offsetRentCredit = Effect.fn(function* (
+  ctx: Context,
+  bill: Invoice,
+  amount: bigint,
+  sourceId: string,
+) {
+  if (bill.kind !== "rent_demand") return 0n
+  const db = yield* Database
+  const root = bill.linkedId ? yield* invoice(ctx, bill.linkedId) : bill
+  const credits = yield* db.query.accountingAdjustments
+    .findMany({ where: { ...scope(ctx), invoiceId: root.id, kind: "rent_surplus" } })
+    .pipe(Effect.orDie)
+  const available = credits.reduce((n, r) => n + r.amountPence, 0n)
+  if (available <= 0n) return 0n
+  const used = amount < available ? amount : available
+  const location = { propertyId: root.propertyId, tenancyId: root.tenancyId }
+  const journalEntryId = yield* post(ctx, {
+    ...location,
+    sourceType: "rent_credit",
+    sourceId,
+    description: "Reverse credit for " + root.invoiceNumber,
+    entryDate: yield* today,
+    lines: [
+      debit("suspense", used, "unallocated_receipt"),
+      credit("tenant_receivable", used, undefined, bill.partyId ?? undefined),
+    ],
+  })
+  yield* adjustment(ctx, {
+    ...location,
+    invoiceId: root.id,
+    kind: "rent_surplus",
+    sourceId,
+    amountPence: -used,
+    journalEntryId,
+  })
+  yield* item(ctx, {
+    ...location,
+    id: journalEntryId,
+    invoiceId: root.id,
+    kind: "adjustment",
+    amountPence: used,
+    vatPence: 0n,
+  })
+  return used
+})
 export const reverseReceipt = (actor: StaffActor, input: typeof Reverse.Type) =>
   financial(actor, Reverse, input, "reverse", (ctx) =>
     Effect.gen(function* () {
@@ -306,7 +398,8 @@ export const reverseReceipt = (actor: StaffActor, input: typeof Reverse.Type) =>
         if (bill.protectedAt)
           return yield* locked("Resolve the protected deposit before reversing the receipt.")
         const reversal = yield* mirror(ctx, a.journalEntryId, input.reason)
-        yield* setBalance(bill, bill.balancePence + a.amountPence)
+        const offset = yield* offsetRentCredit(ctx, bill, a.amountPence, a.id)
+        yield* setBalance(bill, bill.balancePence + a.amountPence - offset)
         const move = yield* db.query.statementItems
           .findFirst({ where: { id: a.id } })
           .pipe(Effect.orDie)
@@ -319,12 +412,33 @@ export const reverseReceipt = (actor: StaffActor, input: typeof Reverse.Type) =>
             amountPence: -move.amountPence,
             vatPence: 0n,
           })
+        if (bill.kind === "rent_demand") {
+          const pricing = yield* db.query.demandPricing
+            .findFirst({ where: { invoiceId: bill.linkedId ?? bill.id } })
+            .pipe(Effect.orDie)
+          if (pricing) {
+            yield* reconcilePricing(ctx, pricing, reversal)
+            continue
+          }
+        }
         const fee = yield* db.query.lettingInvoices
           .findFirst({ where: { ...scope(ctx), linkedId: a.id, kind: "landlord_invoice" } })
           .pipe(Effect.orDie)
         if (fee) {
-          if (fee.balancePence !== fee.totalPence)
-            return yield* locked("Reverse the fee sweep before reversing its receipt.")
+          if (fee.balancePence !== fee.totalPence) {
+            const waivers = yield* db.query.accountingAdjustments
+              .findMany({ where: { invoiceId: fee.id, kind: "fee_waiver" } })
+              .pipe(Effect.orDie)
+            const amount = fee.totalPence - waivers.reduce((n, r) => n + r.amountPence, 0n)
+            if (amount > 0n)
+              yield* creditFee(ctx, {
+                invoiceId: fee.id,
+                sourceId: a.id,
+                amountPence: amount,
+                reason: input.reason,
+              })
+            continue
+          }
           const creditId = yield* mirror(ctx, fee.journalEntryId, input.reason)
           yield* db
             .update(lettingInvoices)
@@ -364,7 +478,7 @@ export const refund = (actor: StaffActor, input: typeof Refund.Type) =>
       if (!manager(actor)) return yield* denied()
       const db = yield* Database
       const row = yield* payment(ctx, input.paymentId)
-      if (row.unallocatedPence < input.amountPence)
+      if (!row.tenancyId || row.unallocatedPence < input.amountPence)
         return yield* fail("Refund exceeds remaining credit.")
       const deposit = row.kind === "deposit_receipt"
       const location = { tenancyId: row.tenancyId, propertyId: row.propertyId }
