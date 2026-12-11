@@ -123,6 +123,8 @@ export function buildAgencyNavGroups(
           count: counts.lettings,
         },
         { id: "lettings-applicants", label: "Applicants", icon: UserSearchIcon },
+        { id: "lettings-offers", label: "Offers", icon: HandCoinsIcon },
+        { id: "lettings-applications", label: "Applications", icon: FileCheckIcon },
       ],
     },
     {

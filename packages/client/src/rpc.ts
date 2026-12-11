@@ -9,7 +9,10 @@ import {
   WorkspaceSetupRpcs,
 } from "@proply/contracts/appraisal"
 
-export type AgencyClient = RpcClient.FromGroup<typeof AgencyAppraisalRpcs, RpcClientError>
+import { LettingsRpcs } from "@proply/contracts/lettings"
+
+const AgencyRpcs = AgencyAppraisalRpcs.merge(LettingsRpcs)
+export type AgencyClient = RpcClient.FromGroup<typeof AgencyRpcs, RpcClientError>
 export type SetupClient = RpcClient.FromGroup<typeof WorkspaceSetupRpcs, RpcClientError>
 export type PublicClient = RpcClient.FromGroup<typeof PublicAppraisalRpcs, RpcClientError>
 
@@ -32,7 +35,7 @@ export interface RpcRunners {
 
 export const makeRpcRunners = (apiOrigin: string): RpcRunners => {
   const agencyRuntime = ManagedRuntime.make(
-    Layer.effect(Agency, RpcClient.make(AgencyAppraisalRpcs)).pipe(
+    Layer.effect(Agency, RpcClient.make(AgencyRpcs)).pipe(
       Layer.provide(protocol(`${apiOrigin}/rpc/agency`)),
     ),
   )
