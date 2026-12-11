@@ -19,7 +19,15 @@ import {
 import { reconcileRentReceipt } from "../arrears/sweep"
 import { addLondonDays } from "../appraisal/domain/dates"
 import { LETTINGS } from "../lettings/config"
-import { adjustment, clearedFee, invoice, item, setBalance, type Invoice } from "./invoices"
+import {
+  adjustment,
+  clearedFee,
+  creditFee,
+  invoice,
+  item,
+  setBalance,
+  type Invoice,
+} from "./invoices"
 import { cash, credit, debit, mirror, post } from "./ledger"
 import {
   denied,
@@ -323,8 +331,20 @@ export const reverseReceipt = (actor: StaffActor, input: typeof Reverse.Type) =>
           .findFirst({ where: { ...scope(ctx), linkedId: a.id, kind: "landlord_invoice" } })
           .pipe(Effect.orDie)
         if (fee) {
-          if (fee.balancePence !== fee.totalPence)
-            return yield* locked("Reverse the fee sweep before reversing its receipt.")
+          if (fee.balancePence !== fee.totalPence) {
+            const waivers = yield* db.query.accountingAdjustments
+              .findMany({ where: { invoiceId: fee.id, kind: "fee_waiver" } })
+              .pipe(Effect.orDie)
+            const amount = fee.totalPence - waivers.reduce((n, r) => n + r.amountPence, 0n)
+            if (amount > 0n)
+              yield* creditFee(ctx, {
+                invoiceId: fee.id,
+                sourceId: a.id,
+                amountPence: amount,
+                reason: input.reason,
+              })
+            continue
+          }
           const creditId = yield* mirror(ctx, fee.journalEntryId, input.reason)
           yield* db
             .update(lettingInvoices)

@@ -144,6 +144,65 @@ describe.skipIf(!hasDatabase)("tenant accounts", () =>
         ),
     )
     test.effect(
+      "posts a contra and returns a swept fee without reopening the original bank payment",
+      () =>
+        withBooks(({ actor, tenancyId, branchId, propertyId }) =>
+          Effect.gen(function* () {
+            const common = { tenancyId, branchId }
+            yield* configureBilling(actor, {
+              ...common,
+              idempotencyKey: "cfg",
+              autoBill: false,
+              feeBps: 1000,
+              vatRegistered: true,
+            })
+            yield* createCharge(actor, {
+              ...common,
+              kind: "rent_demand",
+              amountPence: 100000n,
+              dueDate: date,
+              idempotencyKey: "rent",
+              description: "Rent",
+              vat: "exempt",
+              inclusive: true,
+            })
+            const receipt = yield* recordReceipt(actor, {
+              ...common,
+              kind: "rent_receipt",
+              amountPence: 100000n,
+              reference: "Rent",
+              paymentDate: date,
+              idempotencyKey: "r",
+            })
+            const fee = (yield* accountsView(actor, branchId)).invoices.find(
+              (b) => b.kind === "landlord_invoice",
+            )
+            yield* postJournal(actor, {
+              ...common,
+              propertyId,
+              sourceType: "agency_fee_transfer",
+              sourceId: fee?.id ?? "",
+              entryDate: date,
+              description: "Sweep",
+              idempotencyKey: "sweep",
+              lines: [cash("client_account", -12000n), cash("office_account", 12000n)],
+            })
+            const request = {
+              branchId,
+              idempotencyKey: "contra",
+              paymentId: receipt.id,
+              reason: "Returned",
+            }
+            const result = yield* reverseReceipt(actor, request)
+            assert.deepEqual(yield* reverseReceipt(actor, request), result)
+            assert.isTrue(
+              (yield* accountsView(actor, branchId)).banks.every((b) => b.balance === 0n),
+            )
+            assert.equal((yield* outstandingRent(actor, common))[0]?.balancePence, 100000n)
+          }),
+        ),
+    )
+    test.effect(
       "keeps deposits and unpaid accruals out of available cash and reserves disputed tranches",
       () =>
         withBooks(({ actor, branchId, tenancyId, propertyId }) =>

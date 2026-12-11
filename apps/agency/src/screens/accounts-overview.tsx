@@ -1,542 +1,719 @@
+import { useState } from "react"
 import {
-  ArrowDownLeftIcon,
-  ArrowUpRightIcon,
-  Building2Icon,
-  CheckCircle2Icon,
-  LandmarkIcon,
-  LockIcon,
-  RefreshCwIcon,
-  RotateCcwIcon,
-  ScaleIcon,
-  ShieldCheckIcon,
-  TriangleAlertIcon,
-} from "lucide-react"
-import type React from "react"
-import { useMemo, useState } from "react"
+  Bank,
+  FinancialCommand,
+  Vat,
+  Protect,
+  type AccountsView,
+  type Split,
+} from "@proply/contracts/accounting"
+import {
+  ActionForm,
+  ActionPanel,
+  CheckField,
+  ChoiceField,
+  TextField,
+  NoteField,
+} from "@proply/ui/components/action-form"
+import { AppraisalOptionSelect } from "@proply/ui/components/appraisal-option-select"
 import { Badge } from "@proply/ui/components/badge"
-import { Button } from "@proply/ui/components/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@proply/ui/components/card"
-import { MiniSheet, type SheetRow } from "@proply/ui/components/mini-sheet"
-import { Money } from "@proply/ui/components/money"
-import { Odometer } from "@proply/ui/components/odometer"
 import { PageHeader } from "@proply/ui/components/page-header"
-import { RadialGauge } from "@proply/ui/components/radial-gauge"
-import { SplitCard } from "@proply/ui/components/split-card"
-import { Tabs, TabsList, TabsPanel, TabsTab } from "@proply/ui/components/tabs"
-import { toastManager } from "@proply/ui/components/toast"
 import {
-  ACCOUNTS_CONFIG,
-  ACCOUNTS_CYCLE_LABEL,
-  ACCOUNTS_TODAY_ISO,
-  CLIENT_MONEY_SPLIT_PERIODS,
-  CMP_VARIANCE_BANDS,
-  formatGbp,
-  formatGbpFromPence,
-  formatGbpWhole,
-  INITIAL_TRIAL_BALANCE_ROWS,
-  MONEY_ACCOUNTS,
-  MONEY_BILLS,
-  MONEY_BUDGETS,
-  MONEY_TRANSACTIONS,
-  OPEN_BANKING_FEEDS,
-  RENT_COLLECTION_BANDS,
-  SEGREGATED_BANK_ACCOUNTS,
-  TRIAL_BALANCE_COLUMNS,
-  type BankFeedEntry,
-} from "../data/accounts"
+  Table,
+  TableHeader,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableCell,
+  TableFooter,
+} from "@proply/ui/components/table"
+import { Tabs, TabsList, TabsTab, TabsPanel } from "@proply/ui/components/tabs"
+import {
+  accounts,
+  field,
+  money,
+  decimal,
+  options,
+  pence,
+  title,
+  useDesk,
+  validate,
+} from "./accounting-desk"
 
-const GBP_ODOMETER_FORMAT: Intl.NumberFormatOptions = {
-  style: "currency",
-  currency: "GBP",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
+const billTypes = ["rent_demand", "tenant_invoice", "landlord_invoice", "deposit_invoice"] as const
+const receipts = ["rent_receipt", "landlord_receipt", "deposit_receipt"] as const
+const allocationTypes = ["rent_demand", "late_interest", "tenant_invoice"]
+const signed = (p: AccountsView["payments"][number]) =>
+  p.direction === "in" ? p.amountPence : -p.amountPence
+const splits = (form: FormData) => {
+  const rows: Split[] = []
+  form.forEach((value, k) => {
+    if (k.startsWith("split:") && value)
+      rows.push({ invoiceId: k.slice("split:".length), amountPence: pence(String(value)) })
+  })
+  return rows
 }
-
-const FEED_STATUS_META: Record<
-  BankFeedEntry["status"],
-  { label: string; variant: "success" | "warning" | "error" }
-> = {
-  cleared_matched: { label: "Cleared & Matched", variant: "success" },
-  pending_suspense: { label: "24h Suspense Hold", variant: "warning" },
-  bacs_returned: { label: "ARUDD Returned", variant: "error" },
-}
-
-export interface AccountsOverviewScreenProps {
-  branchId?: string
-}
-
-export function AccountsOverviewScreen({
-  branchId = "all",
-}: AccountsOverviewScreenProps): React.ReactElement {
-  const [trialRows, setTrialRows] = useState<SheetRow[]>(INITIAL_TRIAL_BALANCE_ROWS)
-  const [sheetResetKey, setSheetResetKey] = useState(0)
-  const [reconLocked, setReconLocked] = useState(true)
-  const [lastPolledAt, setLastPolledAt] = useState("08:42 GMT")
-  const [feedFilter, setFeedFilter] = useState<"all" | "inbound" | "attention">("all")
-
-  const trialTotals = useMemo(() => {
-    let debit = 0
-    let credit = 0
-    for (const row of trialRows) {
-      const d = row.debit
-      const c = row.credit
-      if (typeof d === "number" && Number.isFinite(d)) debit += d
-      if (typeof c === "number" && Number.isFinite(c)) credit += c
-    }
-    const variance =
-      Math.round((debit - credit) * ACCOUNTS_CONFIG.pencePerPound) / ACCOUNTS_CONFIG.pencePerPound
-    return {
-      debit,
-      credit,
-      variance,
-      absVariance: Math.abs(variance),
-      balanced: Math.abs(variance) < 0.005,
-    }
-  }, [trialRows])
-
-  const clientAccount = SEGREGATED_BANK_ACCOUNTS[0]
-  const depositAccount = SEGREGATED_BANK_ACCOUNTS[1]
-  const officeAccount = SEGREGATED_BANK_ACCOUNTS[2]
-
-  const clearedClientPounds = (clientAccount?.clearedPence ?? 0) / ACCOUNTS_CONFIG.pencePerPound
-  const depositsHeldPounds = (depositAccount?.balancePence ?? 0) / ACCOUNTS_CONFIG.pencePerPound
-  const officeCommissionPounds = (officeAccount?.balancePence ?? 0) / ACCOUNTS_CONFIG.pencePerPound
-
-  const filteredFeeds = useMemo(() => {
-    if (feedFilter === "inbound") {
-      return OPEN_BANKING_FEEDS.filter((item) => item.status === "cleared_matched")
-    }
-    if (feedFilter === "attention") {
-      return OPEN_BANKING_FEEDS.filter((item) => item.status !== "cleared_matched")
-    }
-    return OPEN_BANKING_FEEDS
-  }, [feedFilter])
-
-  const handlePollBankFeed = () => {
-    const stamp = "09:04 GMT"
-    setLastPolledAt(stamp)
-    toastManager.add({
-      title: "Open Banking AISP feed synced",
-      description: `All 3 segregated accounts refreshed at ${stamp} with zero reconciliation drift.`,
-      type: "success",
-    })
+const amountField = {
+  label: "Amount (£)",
+  name: "amount",
+  inputMode: "decimal",
+  placeholder: "0.00",
+} as const
+export function AccountsOverviewScreen({ branchId: initial }: { branchId?: string }) {
+  const { view, branchId, branches, select, status, user, save } = useDesk(
+    "ledger",
+    initial,
+    (id) => accounts((c) => c.AccountsView({ branchId: id })),
+  )
+  const manager = user?.role === "admin" || user?.role === "manager"
+  const [selected, setSelected] = useState<string | null>(null)
+  const [bank, setBank] = useState<Bank>("client_account")
+  const [matches, setMatches] = useState<readonly string[]>([])
+  const [closing, setClosing] = useState("")
+  const [receiptKind, setKind] = useState<(typeof receipts)[number]>("rent_receipt")
+  const [manual, setManual] = useState(false)
+  const tenancy = view?.tenancies.find((t) => t.tenancyId === selected) ?? view?.tenancies[0]
+  const tenancyId = tenancy?.tenancyId
+  const bills = view?.invoices ?? []
+  const positions = view?.banks.find((b) => b.bank === bank)
+  const available = view?.payments.filter((p) => p.bank === bank && !p.reconciled) ?? []
+  const checked = available.filter((p) => matches.includes(p.id))
+  const expected = checked.reduce((sum, row) => sum + signed(row), positions?.closing ?? 0n)
+  const difference = /^-?\d+(?:\.\d{1,2})?$/.test(closing) ? pence(closing) - expected : null
+  const totals = view?.trial.reduce(
+    (n, r) => ({ debit: n.debit + r.debit, credit: n.credit + r.credit }),
+    { debit: 0n, credit: 0n },
+  )
+  const submit = (payload: unknown) => {
+    const command = validate(FinancialCommand, payload)
+    return save(() => accounts((c) => c.AccountsPost({ command }), command.input.idempotencyKey))
   }
-
-  const handleToggleReconLock = () => {
-    if (!trialTotals.balanced) {
-      toastManager.add({
-        title: "CMP reconciliation lock blocked",
-        description: `Trial balance variance is ${formatGbp(trialTotals.absVariance)}. Restore £0.00 variance before locking.`,
-        type: "error",
-      })
-      return
-    }
-    setReconLocked((prev) => !prev)
-    toastManager.add({
-      title: reconLocked ? "Daily reconciliation unlocked" : "CMP daily reconciliation sealed",
-      description: reconLocked
-        ? "Journal adjustments reopened for accounts review."
-        : "Immutable £0.00 variance seal recorded in Module 13 audit log.",
-      type: reconLocked ? "warning" : "success",
-    })
+  const reset = () => {
+    setMatches([])
+    setClosing("")
   }
-
-  const handleResetTrialBalance = () => {
-    setTrialRows(INITIAL_TRIAL_BALANCE_ROWS)
-    setSheetResetKey((k) => k + 1)
-    toastManager.add({
-      title: "Trial balance restored",
-      description: "Double-entry ledger reset to verified £0.00 balanced snapshot.",
-      type: "info",
-    })
-  }
-
+  const allocationFields = (id: string | null, kind: string) =>
+    bills
+      .filter(
+        (b) =>
+          b.tenancyId === id &&
+          b.balancePence > 0n &&
+          (kind === "deposit_receipt"
+            ? b.kind === "deposit_invoice"
+            : allocationTypes.includes(b.kind)),
+      )
+      .map((b) => (
+        <TextField
+          key={b.id}
+          {...amountField}
+          name={"split:" + b.id}
+          label={b.invoiceNumber + " " + b.description + " (" + money(b.balancePence) + " due)"}
+          required={false}
+        />
+      ))
   return (
-    <div className="flex min-h-full flex-col gap-6 p-6">
+    <div className="flex min-h-full min-w-0 flex-col gap-5 p-5 sm:p-6">
       <PageHeader
+        title="Client accounts"
+        description="Record cleared money, review balances and match bank statements."
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button onClick={handlePollBankFeed} size="sm" variant="outline">
-              <RefreshCwIcon />
-              Sync Open Banking AISP
-            </Button>
-            <Button
-              onClick={handleToggleReconLock}
-              size="sm"
-              variant={reconLocked ? "secondary" : "default"}
-            >
-              <LockIcon />
-              {reconLocked ? "CMP Recon Sealed" : "Seal £0.00 Recon"}
-            </Button>
-          </div>
-        }
-        badge={
-          <Badge size="sm" variant="success">
-            <ShieldCheckIcon />
-            ARLA CMP Ring-Fenced
-          </Badge>
-        }
-        description={`Module 13 double-entry UK client accounting, segregated trust balances, Open Banking AISP/PISP & Virtual IBAN clearing (${ACCOUNTS_CYCLE_LABEL}${branchId !== "all" ? ` / ${branchId}` : ""}).`}
-        title="Client Accounting & Ledger Overview"
-      />
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <Card className="max-w-none">
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between gap-2">
-              <CardDescription>Cleared Client Money (ARLA CMP)</CardDescription>
-              <Badge size="sm" variant="success">
-                Sort 20-45-18
-              </Badge>
-            </div>
-            <CardTitle className="pt-1 text-3xl tracking-tight">
-              <Odometer
-                format={GBP_ODOMETER_FORMAT}
-                locale="en-GB"
-                startOnView={false}
-                value={clearedClientPounds}
-              />
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground text-xs">
-            <span>
-              Uncleared cheques / pending: {formatGbpFromPence(clientAccount?.unclearedPence ?? 0)}
-            </span>
-            <span className="font-mono">Ends {clientAccount?.accountMask ?? "4821"}</span>
-          </CardContent>
-        </Card>
-
-        <Card className="max-w-none">
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between gap-2">
-              <CardDescription>Custodial Deposits Held</CardDescription>
-              <Badge size="sm" variant="info">
-                Excluded from payouts
-              </Badge>
-            </div>
-            <CardTitle className="pt-1 text-3xl tracking-tight">
-              <Odometer
-                format={GBP_ODOMETER_FORMAT}
-                locale="en-GB"
-                startOnView={false}
-                value={depositsHeldPounds}
-              />
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground text-xs">
-            <span>TDS, DPS & MyDeposits ring-fenced</span>
-            <span className="font-mono">Ends {depositAccount?.accountMask ?? "7740"}</span>
-          </CardContent>
-        </Card>
-
-        <Card className="max-w-none">
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between gap-2">
-              <CardDescription>Agency Office Commission</CardDescription>
-              <Badge size="sm" variant="secondary">
-                Post-finalization only
-              </Badge>
-            </div>
-            <CardTitle className="pt-1 text-3xl tracking-tight">
-              <Odometer
-                format={GBP_ODOMETER_FORMAT}
-                locale="en-GB"
-                startOnView={false}
-                value={officeCommissionPounds}
-              />
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground text-xs">
-            <span>Output VAT control reserved: £13,040.00</span>
-            <span className="font-mono">Ends {officeAccount?.accountMask ?? "9104"}</span>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <RadialGauge
-          action={
-            <Badge size="sm" variant="success">
-              {ACCOUNTS_CYCLE_LABEL}
-            </Badge>
-          }
-          bands={RENT_COLLECTION_BANDS}
-          caption="Cleared rent demands vs billed portfolio"
-          className="max-w-none"
-          label="Rent Collection Rate"
-          max={100}
-          min={0}
-          target={ACCOUNTS_CONFIG.rentCollectionTargetPct}
-          unit="%"
-          value={96}
-        >
-          <div className="grid grid-cols-2 gap-2 rounded-xl border bg-muted/40 p-3 text-xs">
-            <div className="flex flex-col gap-0.5">
-              <span className="text-muted-foreground">Cleared this cycle</span>
-              <span className="font-semibold tabular-nums">£281,450.00</span>
-            </div>
-            <div className="flex flex-col gap-0.5">
-              <span className="text-muted-foreground">Live rent arrears</span>
-              <span className="font-semibold tabular-nums">£17,875.00</span>
-            </div>
-          </div>
-        </RadialGauge>
-
-        <RadialGauge
-          action={
-            <Badge size="sm" variant={trialTotals.balanced ? "success" : "error"}>
-              {trialTotals.balanced ? "Zero Drift" : "Drift Alert"}
-            </Badge>
-          }
-          bands={CMP_VARIANCE_BANDS}
-          caption={`ARLA CMP Bank Recon (${lastPolledAt})`}
-          className="max-w-none"
-          label="CMP Bank Recon Variance"
-          max={100}
-          min={0}
-          target={0}
-          unit="£"
-          value={Math.min(100, trialTotals.absVariance)}
-        >
-          <div className="grid grid-cols-2 gap-2 rounded-xl border bg-muted/40 p-3 text-xs">
-            <div className="flex flex-col gap-0.5">
-              <span className="text-muted-foreground">Bank statement</span>
-              <span className="font-semibold tabular-nums">{formatGbp(trialTotals.debit)}</span>
-            </div>
-            <div className="flex flex-col gap-0.5">
-              <span className="text-muted-foreground">Ledger control</span>
-              <span className="font-semibold tabular-nums">{formatGbp(trialTotals.credit)}</span>
-            </div>
-          </div>
-        </RadialGauge>
-
-        <SplitCard
-          className="max-w-none"
-          defaultPeriod="dec"
-          format={formatGbpWhole}
-          good="up"
-          maxRows={5}
-          periods={CLIENT_MONEY_SPLIT_PERIODS}
-          title="Client Money Allocation"
-        />
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.15fr_1fr]">
-        <Card className="max-w-none">
-          <CardHeader>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <CardTitle>Segregated UK Bank Accounts</CardTitle>
-                <CardDescription>
-                  Strict Propertymark / ARLA trust separation bound to LegalEntity
-                </CardDescription>
-              </div>
-              <Badge size="sm" variant="outline">
-                Synced {lastPolledAt}
-              </Badge>
-            </div>
-          </CardHeader>
-          <CardContent className="grid gap-3">
-            {SEGREGATED_BANK_ACCOUNTS.map((acct) => (
-              <div
-                className="flex flex-col gap-2 rounded-xl border bg-muted/30 p-3.5 sm:flex-row sm:items-center sm:justify-between"
-                key={acct.id}
-              >
-                <div className="flex min-w-0 items-start gap-3">
-                  <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg border bg-card text-foreground">
-                    {acct.type === "office_account" ? (
-                      <Building2Icon className="size-4" />
-                    ) : (
-                      <LandmarkIcon className="size-4" />
-                    )}
-                  </span>
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium text-sm">{acct.name}</span>
-                      <Badge size="sm" variant={acct.cmpRingFenced ? "success" : "secondary"}>
-                        {acct.cmpRingFenced ? "CMP Protected" : "Office Account"}
-                      </Badge>
-                    </div>
-                    <p className="text-muted-foreground text-xs">{acct.legalEntity}</p>
-                    <div className="flex flex-wrap items-center gap-3 font-mono text-muted-foreground text-xs">
-                      <span>Sort {acct.sortCode}</span>
-                      <span>Acct ends {acct.accountMask}</span>
-                      <span>{acct.railSummary}</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="flex shrink-0 flex-col items-end gap-0.5 tabular-nums">
-                  <span className="font-semibold text-base">
-                    {formatGbpFromPence(acct.balancePence)}
-                  </span>
-                  <span className="text-muted-foreground text-xs">
-                    Cleared {formatGbpFromPence(acct.clearedPence)}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-
-        <Card className="max-w-none">
-          <CardHeader>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <CardTitle>Open Banking AISP/PISP & Virtual IBAN Feed</CardTitle>
-                <CardDescription>
-                  Automated rent receipt clearing feeding WF-10 cutoffs and WF-11 chasing gates
-                </CardDescription>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <Tabs
-              onValueChange={(value) => setFeedFilter(value as "all" | "inbound" | "attention")}
-              value={feedFilter}
-            >
-              <TabsList size="sm">
-                <TabsTab value="all">All Rails ({OPEN_BANKING_FEEDS.length})</TabsTab>
-                <TabsTab value="inbound">Matched</TabsTab>
-                <TabsTab value="attention">Suspense / Return</TabsTab>
-              </TabsList>
-              <TabsPanel className="mt-3 space-y-2.5" value={feedFilter}>
-                {filteredFeeds.map((entry) => {
-                  const statusMeta = FEED_STATUS_META[entry.status]
-                  return (
-                    <div
-                      className="flex items-start justify-between gap-3 rounded-xl border bg-background p-3 text-sm"
-                      key={entry.id}
-                    >
-                      <div className="flex min-w-0 items-start gap-2.5">
-                        <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
-                          {entry.direction === "inbound" ? (
-                            <ArrowDownLeftIcon className="size-3.5" />
-                          ) : (
-                            <ArrowUpRightIcon className="size-3.5" />
-                          )}
-                        </span>
-                        <div className="min-w-0 space-y-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-medium">{entry.counterparty}</span>
-                            <Badge size="sm" variant="outline">
-                              {entry.rail}
-                            </Badge>
-                          </div>
-                          <p className="text-muted-foreground text-xs">{entry.propertyAddress}</p>
-                          <div className="flex flex-wrap items-center gap-2 text-muted-foreground text-xs">
-                            <span className="font-mono">{entry.reference}</span>
-                            <span>{entry.receivedAt}</span>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex shrink-0 flex-col items-end gap-1">
-                        <span className="font-semibold tabular-nums">
-                          {formatGbpFromPence(entry.amountPence)}
-                        </span>
-                        <Badge size="sm" variant={statusMeta.variant}>
-                          {statusMeta.label}
-                        </Badge>
-                      </div>
-                    </div>
-                  )
-                })}
-              </TabsPanel>
-            </Tabs>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card className="max-w-none">
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <ScaleIcon className="size-4 text-muted-foreground" />
-                Double-Entry Trial Balance & Control Ledger
-              </CardTitle>
-              <CardDescription>
-                Canonical Module 13 system accounts enforcing SUM(debit) === SUM(credit).
-                Double-click any amount to test live reconciliation guard.
-              </CardDescription>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge size="lg" variant={trialTotals.balanced ? "success" : "error"}>
-                {trialTotals.balanced ? <CheckCircle2Icon /> : <TriangleAlertIcon />}
-                {trialTotals.balanced
-                  ? `Balanced ${formatGbp(trialTotals.debit)} (Variance £0.00)`
-                  : `Out of balance by ${formatGbp(trialTotals.absVariance)}`}
-              </Badge>
-              <Button onClick={handleResetTrialBalance} size="sm" variant="outline">
-                <RotateCcwIcon />
-                Reset Ledger
-              </Button>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="grid grid-cols-1 gap-3 rounded-xl border bg-muted/30 p-3 text-xs sm:grid-cols-3">
-            <div className="flex items-center justify-between sm:flex-col sm:items-start">
-              <span className="text-muted-foreground">Total Debits</span>
-              <span className="font-semibold text-sm tabular-nums">
-                {formatGbp(trialTotals.debit)}
-              </span>
-            </div>
-            <div className="flex items-center justify-between sm:flex-col sm:items-start">
-              <span className="text-muted-foreground">Total Credits</span>
-              <span className="font-semibold text-sm tabular-nums">
-                {formatGbp(trialTotals.credit)}
-              </span>
-            </div>
-            <div className="flex items-center justify-between sm:flex-col sm:items-start">
-              <span className="text-muted-foreground">CMP Trial Variance</span>
-              <span className="font-semibold text-sm tabular-nums">
-                {formatGbp(trialTotals.variance)}
-              </span>
-            </div>
-          </div>
-          <MiniSheet
-            className="max-w-none"
-            columns={TRIAL_BALANCE_COLUMNS}
-            key={sheetResetKey}
-            locale="en-GB"
-            onRowsChange={setTrialRows}
-            rows={trialRows}
+          <AppraisalOptionSelect
+            aria-label="Branch"
+            value={branchId}
+            options={branches}
+            onValueChange={(b) => {
+              reset()
+              select(b)
+            }}
           />
-        </CardContent>
-      </Card>
-
-      <div className="space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="font-heading font-semibold text-base tracking-tight">
-              Interactive Segregated Cash & Scheduled Obligations Workspace
-            </h2>
-            <p className="text-muted-foreground text-xs">
-              Inspect account balances, Virtual IBAN receipts, upcoming BACS and HMRC remittances
-              across all three UK accounts.
-            </p>
+        }
+      />
+      {status && <p role="status">{status}</p>}
+      {view && (
+        <div key={branchId} className="grid min-w-0 gap-6">
+          <div className="grid gap-3 lg:grid-cols-3">
+            {view.banks.map((b) => (
+              <section key={b.bank} className="space-y-2 rounded-xl border bg-card p-4 shadow-xs">
+                <div className="flex items-center justify-between gap-3 text-sm font-medium">
+                  {title(b.bank)}
+                  <Badge variant="outline">
+                    {view.payments.filter((p) => p.bank === b.bank && !p.reconciled).length}{" "}
+                    unmatched
+                  </Badge>
+                </div>
+                <p className="text-2xl font-semibold tracking-tight tabular-nums">
+                  {money(b.balance)}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {b.lastDate
+                    ? "Last close " + b.lastDate + " at " + money(b.closing)
+                    : "No statement closed"}
+                </p>
+              </section>
+            ))}
           </div>
-          <Badge size="sm" variant="outline">
-            GBP Ledger Mirror
-          </Badge>
+          <Tabs defaultValue="billing" className="min-w-0">
+            <div className="overflow-x-auto">
+              <TabsList>
+                <TabsTab value="billing">Billing</TabsTab>
+                <TabsTab value="payments">Payments</TabsTab>
+                <TabsTab value="banks">Reconcile</TabsTab>
+                <TabsTab value="trial">Trial balance</TabsTab>
+              </TabsList>
+            </div>
+            <TabsPanel value="billing" className="mt-5 grid gap-4">
+              {tenancy ? (
+                <div key={tenancy.tenancyId} className="grid gap-4">
+                  <ChoiceField
+                    name="tenancy"
+                    label="Tenancy"
+                    selected={tenancy.tenancyId}
+                    onSelect={setSelected}
+                    options={view.tenancies.map((t) => ({
+                      value: t.tenancyId,
+                      label: t.reference + " — " + t.address,
+                    }))}
+                  />
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+                    <Badge variant="secondary">{title(tenancy.status)}</Badge>
+                    <span>
+                      {money(tenancy.rentPence)} every {tenancy.count}{" "}
+                      {tenancy.frequency === "monthly" ? "month" : "week"}
+                      {tenancy.count === 1 ? "" : "s"}
+                    </span>
+                    <span>Next due {tenancy.nextDue ?? "unscheduled"}</span>
+                    <span>Retention {money(tenancy.retentionPence)}</span>
+                  </div>
+                  {manager && (
+                    <ActionPanel title="Billing settings">
+                      <ActionForm
+                        label="Save terms"
+                        onSubmit={(f, k) =>
+                          submit({
+                            action: "billing",
+                            input: {
+                              idempotencyKey: k,
+                              branchId,
+                              tenancyId,
+                              feeBps:
+                                tenancy.fixedFeePence === null
+                                  ? Number(pence(field(f, "fee")))
+                                  : tenancy.feeBps,
+                              autoBill: f.has("auto"),
+                              vatRegistered: f.has("vat"),
+                            },
+                          })
+                        }
+                      >
+                        {tenancy.fixedFeePence !== null ? (
+                          <p>Fixed fee {money(tenancy.fixedFeePence)} per interval</p>
+                        ) : (
+                          <TextField
+                            name="fee"
+                            inputMode="decimal"
+                            label="Management fee (%)"
+                            defaultValue={decimal(BigInt(tenancy.feeBps))}
+                          />
+                        )}
+                        <CheckField
+                          name="vat"
+                          label="Agency is VAT registered"
+                          defaultChecked={tenancy.vatRegistered}
+                        />
+                        <CheckField
+                          name="auto"
+                          label="Generate scheduled rent demands"
+                          defaultChecked={tenancy.autoBill}
+                        />
+                      </ActionForm>
+                    </ActionPanel>
+                  )}
+                  <ActionPanel title="Raise an invoice">
+                    <ActionForm
+                      label="Post invoice"
+                      onSubmit={(f, k) =>
+                        submit({
+                          action: "charge",
+                          input: {
+                            idempotencyKey: k,
+                            branchId,
+                            tenancyId,
+                            kind: field(f, "kind"),
+                            dueDate: field(f, "date"),
+                            description: field(f, "description"),
+                            amountPence: pence(field(f, "amount")),
+                            vat: field(f, "vat"),
+                            inclusive: f.has("inclusive"),
+                            excludeFromArrears: f.has("exclude"),
+                            ...(field(f, "days")
+                              ? { showInArrearsAfterDays: Number(field(f, "days")) }
+                              : {}),
+                          },
+                        })
+                      }
+                    >
+                      <ChoiceField name="kind" options={options(billTypes)} label="Invoice type" />
+                      <TextField
+                        name="date"
+                        type="date"
+                        label="Due date"
+                        defaultValue={tenancy.nextDue ?? view.today}
+                      />
+                      <TextField name="description" label="Description" />
+                      <TextField {...amountField} />
+                      <ChoiceField
+                        name="vat"
+                        options={options(Vat.literals)}
+                        initial="exempt"
+                        label="VAT treatment"
+                      />
+                      <CheckField name="inclusive" label="Amount includes VAT" defaultChecked />
+                      <TextField
+                        name="days"
+                        label="Days before showing in arrears"
+                        required={false}
+                        placeholder="Use default"
+                        type="number"
+                        min={0}
+                      />
+                      <CheckField name="exclude" label="Exclude from arrears" />
+                    </ActionForm>
+                  </ActionPanel>
+                  <ActionPanel title="Record a cleared payment">
+                    <ActionForm
+                      label="Record payment"
+                      onSubmit={(f, k) =>
+                        submit({
+                          action: "receive",
+                          input: {
+                            idempotencyKey: k,
+                            branchId,
+                            tenancyId,
+                            kind: receiptKind,
+                            paymentDate: field(f, "date"),
+                            amountPence: pence(field(f, "amount")),
+                            reference: field(f, "reference"),
+                            ...(manual && receiptKind !== "landlord_receipt"
+                              ? { allocations: splits(f) }
+                              : {}),
+                          },
+                        })
+                      }
+                    >
+                      <ChoiceField
+                        name="kind"
+                        label="Payment type"
+                        options={options(receipts)}
+                        selected={receiptKind}
+                        onSelect={setKind}
+                      />
+                      <TextField
+                        name="date"
+                        type="date"
+                        label="Cleared date"
+                        defaultValue={view.today}
+                        max={view.today}
+                      />
+                      <TextField name="reference" label="Bank reference" />
+                      <TextField {...amountField} />
+                      {receiptKind !== "landlord_receipt" && (
+                        <>
+                          <CheckField
+                            name="manual"
+                            label="Enter allocations manually"
+                            checked={manual}
+                            onCheckedChange={setManual}
+                          />
+                          <p className="text-xs text-muted-foreground">
+                            {manual
+                              ? "Leave fields blank to keep credit on account."
+                              : "Automatic allocation starts with the oldest rent, then interest and charges. Deposit receipts settle deposits only."}
+                          </p>
+                          {manual && allocationFields(tenancy.tenancyId, receiptKind)}
+                        </>
+                      )}
+                    </ActionForm>
+                  </ActionPanel>
+                </div>
+              ) : (
+                <p className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">
+                  No open tenancies for this branch.
+                </p>
+              )}
+              <h2 className="font-semibold">Branch invoices</h2>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    {[
+                      "Number",
+                      "Description",
+                      "Due",
+                      "Gross",
+                      "VAT",
+                      "Balance",
+                      "Status",
+                      "Action",
+                    ].map((h) => (
+                      <TableHead key={h}>{h}</TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {bills.map((b) => (
+                    <TableRow key={b.id}>
+                      <TableCell>
+                        <span className="font-medium">{b.invoiceNumber}</span>
+                        <p className="text-xs text-muted-foreground">
+                          {view.tenancies.find((t) => t.tenancyId === b.tenancyId)?.reference}
+                        </p>
+                      </TableCell>
+                      <TableCell>
+                        {b.description}
+                        <p className="text-xs text-muted-foreground">{title(b.kind)}</p>
+                        <details className="text-xs text-muted-foreground">
+                          <summary className="cursor-pointer">Invoice ID</summary>
+                          {b.id}
+                        </details>
+                      </TableCell>
+                      <TableCell>{b.dueDate}</TableCell>
+                      <TableCell>{money(b.totalPence)}</TableCell>
+                      <TableCell>{money(b.vatPence)}</TableCell>
+                      <TableCell className="font-medium">{money(b.balancePence)}</TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={
+                            b.status === "paid"
+                              ? "success"
+                              : b.balancePence && b.dueDate < view.today
+                                ? "warning"
+                                : "outline"
+                          }
+                        >
+                          {title(b.status)}
+                        </Badge>
+                        {b.tdpReference && <p className="text-xs">{b.tdpReference}</p>}
+                      </TableCell>
+                      <TableCell>
+                        {b.status === "unpaid" && billTypes.some((k) => k === b.kind) && (
+                          <ActionPanel title="Cancel">
+                            <ActionForm
+                              compact
+                              destructive
+                              label="Cancel invoice"
+                              onSubmit={(f, k) =>
+                                submit({
+                                  action: "cancel",
+                                  input: {
+                                    idempotencyKey: k,
+                                    branchId,
+                                    invoiceId: b.id,
+                                    reason: field(f, "reason"),
+                                  },
+                                })
+                              }
+                            >
+                              <NoteField name="reason" label="Reason" />
+                            </ActionForm>
+                          </ActionPanel>
+                        )}
+                        {b.kind === "deposit_invoice" &&
+                          b.status === "paid" &&
+                          !b.informationServed && (
+                            <ActionPanel title={b.tdpReference ? "Confirm service" : "Protect"}>
+                              <ActionForm
+                                compact
+                                label="Save protection"
+                                onSubmit={(f, k) =>
+                                  submit({
+                                    action: "protect",
+                                    input: {
+                                      idempotencyKey: k,
+                                      branchId,
+                                      invoiceId: b.id,
+                                      scheme: field(f, "scheme"),
+                                      reference: field(f, "reference"),
+                                      insured: f.has("insured"),
+                                      informationServed: f.has("info"),
+                                    },
+                                  })
+                                }
+                              >
+                                <ChoiceField
+                                  name="scheme"
+                                  label="Scheme"
+                                  options={Protect.fields.scheme.literals.map((value) => ({
+                                    value,
+                                    label: value,
+                                  }))}
+                                  initial={b.tdpScheme ?? undefined}
+                                />
+                                <TextField
+                                  name="reference"
+                                  label="Scheme reference"
+                                  defaultValue={b.tdpReference ?? ""}
+                                />
+                                <CheckField
+                                  name="insured"
+                                  label="Insured scheme"
+                                  defaultChecked={!!b.insured}
+                                />
+                                <CheckField
+                                  name="info"
+                                  label="Prescribed information served"
+                                  defaultChecked={!!b.tdpReference}
+                                />
+                              </ActionForm>
+                            </ActionPanel>
+                          )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              {!bills.length && <p className="text-sm text-muted-foreground">No invoices yet.</p>}
+            </TabsPanel>
+            <TabsPanel value="payments" className="mt-5 grid gap-3">
+              {!view.payments.length && (
+                <p className="text-sm text-muted-foreground">No bank movements yet.</p>
+              )}
+              {view.payments.map((p) => (
+                <article className="grid gap-3 rounded-xl border bg-card p-4 text-sm" key={p.id}>
+                  <header className="flex flex-wrap items-center gap-3">
+                    <span>{p.paymentDate}</span>
+                    <strong>{p.reference}</strong>
+                    <Badge variant="outline">{title(p.kind)}</Badge>
+                    <span>{title(p.bank)}</span>
+                    <span className="ml-auto font-semibold tabular-nums">{money(signed(p))}</span>
+                  </header>
+                  <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+                    {p.reconciled && <Badge variant="success">Reconciled</Badge>}
+                    {p.locked && <Badge variant="secondary">On statement</Badge>}
+                    {p.reversed ? (
+                      <Badge variant="warning">Reversed</Badge>
+                    ) : (
+                      <>
+                        {p.allocations.map((a) => (
+                          <span key={a.invoiceId}>
+                            {bills.find((b) => b.id === a.invoiceId)?.invoiceNumber}{" "}
+                            {money(a.amountPence)}
+                          </span>
+                        ))}
+                        {p.unallocatedPence > 0n && (
+                          <Badge variant="warning">Unallocated {money(p.unallocatedPence)}</Badge>
+                        )}
+                      </>
+                    )}
+                  </div>
+                  {!p.reversed && receipts.some((k) => k === p.kind) && (
+                    <div className="grid items-start gap-3 lg:grid-cols-3">
+                      {p.unallocatedPence > 0n && !p.reconciled && !p.locked && (
+                        <>
+                          <ActionPanel title="Allocate">
+                            <ActionForm
+                              label="Apply allocations"
+                              onSubmit={(f, k) =>
+                                submit({
+                                  action: "allocate",
+                                  input: {
+                                    idempotencyKey: k,
+                                    branchId,
+                                    paymentId: p.id,
+                                    allocations: splits(f),
+                                  },
+                                })
+                              }
+                            >
+                              {allocationFields(p.tenancyId, p.kind)}
+                            </ActionForm>
+                          </ActionPanel>
+                          {manager && (
+                            <ActionPanel title="Refund">
+                              <ActionForm
+                                label="Record refund"
+                                onSubmit={(f, k) =>
+                                  submit({
+                                    action: "refund",
+                                    input: {
+                                      idempotencyKey: k,
+                                      branchId,
+                                      paymentId: p.id,
+                                      amountPence: pence(field(f, "amount")),
+                                      reason: field(f, "reason"),
+                                    },
+                                  })
+                                }
+                              >
+                                <TextField {...amountField} />
+                                <NoteField label="Reason" name="reason" />
+                              </ActionForm>
+                            </ActionPanel>
+                          )}
+                        </>
+                      )}
+                      {manager && (
+                        <ActionPanel title="Reverse">
+                          <ActionForm
+                            label="Post reversal"
+                            destructive
+                            onSubmit={(f, k) =>
+                              submit({
+                                action: "reverse",
+                                input: {
+                                  idempotencyKey: k,
+                                  branchId,
+                                  paymentId: p.id,
+                                  reason: field(f, "reason"),
+                                },
+                              })
+                            }
+                          >
+                            <NoteField name="reason" label="Reason for the reversing entry" />
+                          </ActionForm>
+                        </ActionPanel>
+                      )}
+                    </div>
+                  )}
+                </article>
+              ))}
+            </TabsPanel>
+            <TabsPanel value="banks" className="mt-5 grid gap-5">
+              <ChoiceField
+                name="bank"
+                label="Account"
+                options={options(Bank.literals)}
+                selected={bank}
+                onSelect={(b) => {
+                  setBank(b)
+                  reset()
+                }}
+              />
+              <ActionForm
+                key={bank}
+                label="Close statement"
+                onSubmit={async (f, k) => {
+                  await submit({
+                    action: "reconcile",
+                    input: {
+                      idempotencyKey: k,
+                      branchId,
+                      bank,
+                      statementDate: field(f, "date"),
+                      closingPence: pence(closing),
+                      paymentIds: checked.map((p) => p.id),
+                      zeroMovement: f.has("zero"),
+                    },
+                  })
+                  reset()
+                }}
+              >
+                <TextField
+                  label="Statement date"
+                  type="date"
+                  name="date"
+                  defaultValue={view.today}
+                  max={view.today}
+                />
+                <TextField
+                  label="Closing balance (£)"
+                  name="closing"
+                  inputMode="decimal"
+                  value={closing}
+                  onChange={(e) => setClosing(e.target.value)}
+                />
+                <div className="col-span-full divide-y rounded-lg border px-4">
+                  {available.map((p) => (
+                    <div
+                      key={p.id}
+                      className="flex items-center justify-between gap-2 py-3 text-sm"
+                    >
+                      <CheckField
+                        name="match"
+                        label={p.paymentDate + " " + p.reference}
+                        checked={matches.includes(p.id)}
+                        onCheckedChange={(on) =>
+                          setMatches((ids) =>
+                            on ? [...ids, p.id] : ids.filter((id) => id !== p.id),
+                          )
+                        }
+                      />
+                      <span className="tabular-nums">{money(signed(p))}</span>
+                    </div>
+                  ))}
+                </div>
+                {!checked.length && (
+                  <CheckField name="zero" label="Confirm zero movement on the statement" required />
+                )}
+                <div className="col-span-full flex flex-wrap gap-4 rounded-lg bg-muted p-4 text-sm">
+                  <span>Opening {money(positions?.closing ?? 0n)}</span>
+                  <span>Selected close {money(expected)}</span>
+                  <strong>Difference {difference === null ? "—" : money(difference)}</strong>
+                </div>
+                <CheckField
+                  name="confirm"
+                  label="I checked these movements against the bank statement"
+                  required
+                />
+              </ActionForm>
+              <h2 className="font-semibold">Closed statements</h2>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    {["Date", "Opening", "Closing", "Payments"].map((h) => (
+                      <TableHead key={h}>{h}</TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {view.reconciliations
+                    .filter((r) => r.bank === bank)
+                    .map((r) => (
+                      <TableRow key={r.date}>
+                        <TableCell>{r.date}</TableCell>
+                        <TableCell>{money(r.opening)}</TableCell>
+                        <TableCell>{money(r.closing)}</TableCell>
+                        <TableCell>{r.count}</TableCell>
+                      </TableRow>
+                    ))}
+                </TableBody>
+              </Table>
+            </TabsPanel>
+            <TabsPanel value="trial" className="mt-5 grid gap-4">
+              <p className="text-sm text-muted-foreground">
+                All posted journals for this branch, including reversals.
+              </p>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Account</TableHead>
+                    <TableHead>Debit</TableHead>
+                    <TableHead>Credit</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {view.trial.map((r) => (
+                    <TableRow key={r.account}>
+                      <TableCell>{title(r.account)}</TableCell>
+                      <TableCell>{money(r.debit)}</TableCell>
+                      <TableCell>{money(r.credit)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+                {totals && (
+                  <TableFooter>
+                    <TableRow>
+                      <TableCell>
+                        {totals.debit === totals.credit ? "Balanced" : "Out of balance"}
+                      </TableCell>
+                      <TableCell>{money(totals.debit)}</TableCell>
+                      <TableCell>{money(totals.credit)}</TableCell>
+                    </TableRow>
+                  </TableFooter>
+                )}
+              </Table>
+            </TabsPanel>
+          </Tabs>
         </div>
-        <Money
-          accounts={MONEY_ACCOUNTS}
-          bills={MONEY_BILLS}
-          budgets={MONEY_BUDGETS}
-          className="max-w-none h-[680px] rounded-2xl border shadow-xs/5"
-          productName="Proply Client Money"
-          today={ACCOUNTS_TODAY_ISO}
-          transactions={MONEY_TRANSACTIONS}
-          userName="Charlotte Davies"
-        />
-      </div>
+      )}
     </div>
   )
 }

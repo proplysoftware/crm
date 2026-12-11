@@ -1,8 +1,9 @@
 import { ARREARS_JOBS } from "@proply/core/arrears"
 import { Cause, Effect, Exit, Fiber, Layer, Option, Schedule, Schema } from "effect"
 
+import { ACCOUNTING_JOBS, VaultLive } from "@proply/core/accounting"
 import { JOBS, WORKER } from "@proply/core/appraisal"
-import { APPRAISAL_JOBS } from "@proply/core/appraisal/services/jobs"
+import { APPRAISAL_JOBS, type JobDefinition } from "@proply/core/appraisal/services/jobs"
 import { IntegrationsLive } from "@proply/core/integrations"
 import { now, PlatformLive } from "@proply/core/platform"
 import { Database, DatabaseLive } from "@proply/db"
@@ -11,7 +12,7 @@ const LockRows = Schema.Array(Schema.Struct({ locked: Schema.Boolean }))
 
 const WorkerLive = PlatformLive.pipe(
   Layer.provideMerge(IntegrationsLive),
-  Layer.provideMerge(DatabaseLive),
+  Layer.provideMerge(Layer.mergeAll(DatabaseLive, VaultLive)),
 )
 
 const withAdvisoryLock = <A, E, R>(name: string, effect: Effect.Effect<A, E, R>) =>
@@ -42,8 +43,13 @@ const withAdvisoryLock = <A, E, R>(name: string, effect: Effect.Effect<A, E, R>)
 
 const lastRunAt = new Map<string, number>()
 
+const jobs: ReadonlyArray<JobDefinition<unknown, Layer.Success<typeof WorkerLive>>> = [
+  ...APPRAISAL_JOBS,
+  ...ACCOUNTING_JOBS,
+  ...ARREARS_JOBS,
+]
 const tick = Effect.gen(function* () {
-  for (const job of [...APPRAISAL_JOBS, ...ARREARS_JOBS]) {
+  for (const job of jobs) {
     const at = (yield* now).getTime()
     const last = lastRunAt.get(job.name)
     if (last !== undefined && at - last < job.intervalMs) continue
