@@ -132,6 +132,81 @@ const setup = Effect.fn(function* (b: Books, delay = 2) {
 })
 describe.skipIf(!hasDatabase)("arrears on the tenancy master and ledger", () =>
   layer(ScenarioServices(), { excludeTestServices: true })("collections", (test) => {
+    test.effect("keeps a pending rent letter when an unrelated recharge is paid and reversed", () =>
+      withBooks((b) =>
+        Effect.gen(function* () {
+          const x = yield* setup(b)
+          yield* x.check(first)
+          yield* x.run(first)
+          const before = yield* x.get()
+          assert.equal(before.deliveries[0]?.status, "pending")
+          const payment = yield* recordReceipt(b.actor, {
+            branchId: b.branchId,
+            tenancyId: b.tenancyId,
+            kind: "rent_receipt",
+            paymentDate: first,
+            reference: "Replacement key",
+            amountPence: 3000n,
+            idempotencyKey: "recharge",
+            allocations: [{ invoiceId: x.extra.id, amountPence: 3000n }],
+          })
+          assert.deepEqual((yield* x.get()).deliveries, before.deliveries)
+          yield* reverseReceipt(b.actor, {
+            branchId: b.branchId,
+            paymentId: payment.id,
+            reason: "Bounced",
+            idempotencyKey: "bounce",
+          })
+          assert.deepEqual((yield* x.get()).deliveries, before.deliveries)
+        }),
+      ),
+    )
+    test.effect("rejects fixed rent collection charges through residential billing", () =>
+      withBooks((b) =>
+        Effect.gen(function* () {
+          const x = yield* setup(b)
+          const charge = {
+            branchId: b.branchId,
+            tenancyId: b.tenancyId,
+            kind: "tenant_invoice",
+            dueDate: due,
+            amountPence: 2500n,
+            vat: "exempt",
+            inclusive: true,
+          } as const
+          for (const [index, description] of [
+            "Late rent admin fee",
+            "Reminder letter fee",
+            "Arrears chase fee",
+            "Late-payment penalty",
+            "Collection fee for rent arrears",
+            "Rent arrears interest",
+          ].entries()) {
+            const error = yield* Effect.flip(
+              createCharge(b.actor, { ...charge, description, idempotencyKey: "penalty-" + index }),
+            )
+            assert.equal(error.code, "TFA_PROHIBITED_LATE_FEE")
+            assert.equal(error.status, 422)
+          }
+          assert.equal((yield* x.get()).summary.principalPence, 100001n)
+          yield* createCharge(b.actor, {
+            ...charge,
+            description: "Replacement key",
+            idempotencyKey: "key",
+          })
+          yield* (yield* Database)
+            .update(tenancies)
+            .set({ tenancyType: "company_let" })
+            .where(eq(tenancies.id, b.tenancyId))
+            .pipe(Effect.orDie)
+          yield* createCharge(b.actor, {
+            ...charge,
+            description: "Contractual late payment fee",
+            idempotencyKey: "commercial",
+          })
+        }),
+      ),
+    )
     test.effect(
       "honours an active non-credit decant hold, including branch scope and resumption",
       () =>
@@ -163,6 +238,89 @@ describe.skipIf(!hasDatabase)("arrears on the tenancy master and ledger", () =>
             assert.equal((yield* x.get()).summary.stage, 1)
           }),
         ),
+    )
+    test.effect("replaces pending joint letters when a sharer leaves before posting", () =>
+      withBooks((b) =>
+        Effect.gen(function* () {
+          const x = yield* setup(b)
+          const db = yield* Database
+          const sharer = b.lead + "_sharer"
+          yield* db
+            .insert(parties)
+            .values({
+              id: sharer,
+              organisationId: b.organisationId,
+              kind: "person",
+              displayName: "Former sharer",
+            })
+            .pipe(Effect.orDie)
+          yield* db
+            .insert(tenancyParties)
+            .values({
+              tenancyId: b.tenancyId,
+              partyId: sharer,
+              role: "tenant",
+              dateOfBirth: "1999-11-01",
+            })
+            .pipe(Effect.orDie)
+          yield* x.check(first)
+          yield* x.run(first)
+          const before = (yield* x.get()).deliveries
+          assert.equal(before.length, 2)
+          assert.isTrue(before.every((d) => d.body.includes("Former sharer")))
+          yield* db
+            .update(tenancyParties)
+            .set({ movedOutDate: first })
+            .where(eq(tenancyParties.partyId, sharer))
+            .pipe(Effect.orDie)
+          yield* x.run(first)
+          yield* x.run(first)
+          const after = (yield* x.get()).deliveries
+          assert.equal(after.filter((d) => d.status === "cancelled").length, 2)
+          const replacements = after.filter((d) => d.status === "pending")
+          assert.equal(replacements.length, 1)
+          assert.equal(replacements[0]?.partyId, b.lead)
+          assert.isFalse(replacements[0]?.body.includes("Former sharer"))
+          yield* x.post(first)
+        }),
+      ),
+    )
+    test.effect("requires the fallback letter when a tenant has no mobile number", () =>
+      withBooks((b) =>
+        Effect.gen(function* () {
+          const x = yield* setup(b)
+          const db = yield* Database
+          yield* db
+            .update(parties)
+            .set({ email: "tenant@example.test", phone: null })
+            .where(eq(parties.id, b.lead))
+            .pipe(Effect.orDie)
+          const mail = OutboundMessaging.of({
+            ...OutboundMessaging.disabled,
+            mode: "smtp",
+            isEmailEnabled: true,
+          })
+          yield* x.check(first)
+          yield* x.run(first).pipe(Effect.provideService(OutboundMessaging, mail))
+          const email = (yield* x.get()).deliveries.find((d) => d.channel === "email")
+          if (!email) return yield* Effect.die("Missing email")
+          yield* db
+            .update(arrearsDeliveries)
+            .set({ status: "sent", deliveredAt: date(first), receipt: "received" })
+            .where(eq(arrearsDeliveries.id, email.id))
+            .pipe(Effect.orDie)
+          const next = "2026-06-10"
+          yield* x.check(next)
+          yield* x.run(next)
+          const after = yield* x.get(next)
+          assert.equal(after.summary.stage, 1)
+          assert.equal(
+            after.deliveries.filter((d) => d.status === "pending" && d.channel === "post").length,
+            1,
+          )
+          yield* x.post(next)
+        }),
+      ),
     )
     for (const outcome of ["sent", "missing", "payment", "interrupted"] as const)
       test.effect("handles email " + outcome + " without duplicate dispatch", () =>

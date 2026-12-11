@@ -16,6 +16,26 @@ import { LETTINGS } from "../lettings/config"
 import { ARREARS_CONFIG as C } from "./arrears-config"
 import { afterWorkingDays, covered, days, workingDay, workingDays } from "./calendar"
 
+export function prohibitedRentFee(tenancyType: string, kind: string, description: string) {
+  if (
+    tenancyType === "company_let" ||
+    !["rent_demand", "tenant_invoice", "deposit_invoice"].includes(kind)
+  )
+    return false
+  const line = description
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+  return (
+    /\b(late fees?|late charges?|late interest|rent interest|interest on rent)\b/.test(line) ||
+    (/\b(late rent|late payment|overdue rent|arrears|rent (chase|chasing|reminder|collection)|reminder letter|letter chasing|payment reminder)\b/.test(
+      line,
+    ) &&
+      /\b(fees?|charges?|costs?|penalty|penalties|interest|admin|administration)\b/.test(line))
+  )
+}
+
 export const defaultPolicy: Policy = {
   region: "england_wales",
   interestBasis: "disabled",

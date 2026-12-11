@@ -110,6 +110,12 @@ const stamp = (review: Review, person: Party, purpose: string) => {
     s.plans.at(-1)?.status,
     person.id,
     person.name,
+    person.role,
+    purpose === "stage" || purpose === "breach"
+      ? tenants(p, today)
+          .toSorted((a, b) => a.id.localeCompare(b.id))
+          .map((t) => [t.id, t.name])
+      : null,
     p.reference,
     p.paymentReference,
     p.address,
@@ -273,6 +279,15 @@ export const confirmPost = Effect.fn("Arrears.confirmPost")(function* (
   yield* event(review.account, review.account.id, userId, "arrears.letter.posted", evidence)
   yield* stakeholder(review, posted)
 })
+const hasMobile = (person: Party) => !!person.phone && /^\+?[\d ]{7,18}$/.test(person.phone)
+const canEmail = (review: Review, person: Party) =>
+  !!person.email &&
+  /^[^\s@,;<>]+@[^\s@,;<>]+$/.test(person.email) &&
+  !review.account.policy.blockedEmails.includes(person.id)
+const requiresPost = (review: Review, person: Party, stage: boolean) =>
+  !canEmail(review, person) || !hasMobile(person) || (stage && review.account.state.stage === 4)
+const countsForStage = (review: Review, person: Party, row: Row) =>
+  row.channel === "post" || (row.channel === "email" && !requiresPost(review, person, true))
 export const lastStageDelivery = Effect.fn("Arrears.lastDelivery")(function* (review: Review) {
   const { account, position: p, today } = review
   const db = yield* Database
@@ -291,6 +306,7 @@ export const lastStageDelivery = Effect.fn("Arrears.lastDelivery")(function* (re
       .filter(
         (x) =>
           x.partyId === person.id &&
+          countsForStage(review, person, x) &&
           x.dedupeKey.startsWith(account.state.cycleId + ":" + account.state.stage + ":") &&
           x.deliveredAt,
       )
@@ -324,6 +340,15 @@ export const queue = Effect.fn("Arrears.queue")(function* (
         })
         .pipe(Effect.orDie)
     : []
+  const obsolete = prior
+    .filter((x) => x.status === "pending" && !eligible(review, x))
+    .map((x) => x.id)
+  if (obsolete.length)
+    yield* db
+      .update(arrearsDeliveries)
+      .set({ status: "cancelled" })
+      .where(and(inArray(arrearsDeliveries.id, obsolete), eq(arrearsDeliveries.status, "pending")))
+      .pipe(Effect.orDie)
   const people = beneficiaries(
     p,
     policy,
@@ -335,28 +360,25 @@ export const queue = Effect.fn("Arrears.queue")(function* (
   )
   for (const person of people) {
     const history = prior.filter(
-      (x) => x.partyId === person.id && x.dedupeKey.startsWith(s.cycleId + ":" + s.stage + ":"),
+      (x) =>
+        !obsolete.includes(x.id) &&
+        x.partyId === person.id &&
+        x.dedupeKey.startsWith(s.cycleId + ":" + s.stage + ":"),
     )
-    if (history.some((x) => x.status !== "failed")) continue
+    if (history.some((x) => x.status !== "failed" && countsForStage(review, person, x))) continue
     const letter = compose(review, person, purpose)
     const channels: Delivery["channel"][] = []
-    const email =
-      messaging.mode === "smtp" &&
-      messaging.isEmailEnabled &&
-      person.email &&
-      /^[^\s@,;<>]+@[^\s@,;<>]+$/.test(person.email) &&
-      !policy.blockedEmails.includes(person.id)
-    const mobile = person.phone && /^\+?[\d ]{7,18}$/.test(person.phone)
+    const email = messaging.mode === "smtp" && messaging.isEmailEnabled && canEmail(review, person)
     if (email && !history.length) channels.push("email")
     if (
       !history.length &&
       sms &&
-      mobile &&
+      hasMobile(person) &&
       person.role !== "landlord" &&
       person.role !== "guarantor"
     )
       channels.push("sms")
-    if (history.length || !email || !mobile || (stage && s.stage === 4)) channels.push("post")
+    if (history.length || !email || requiresPost(review, person, stage)) channels.push("post")
     for (const channel of channels) {
       const dedupeKey = [s.cycleId, s.stage, purpose, key, person.id, channel].join(":")
       const [created] = yield* db
