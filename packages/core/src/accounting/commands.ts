@@ -5,9 +5,17 @@ import { configureBilling, createCharge, cancelCharge } from "./invoices"
 import { recordReceipt, allocatePayment, reverseReceipt, refund } from "./receipts"
 import { remitDeposit } from "./deposits"
 import { reconcileStatement } from "./bank"
+import { generateDemands, collectBalances } from "./batch"
+import { emailInvoice } from "./invoice-delivery"
 import { fail } from "./shared"
 export const financialCommand = Effect.fn(function* (actor: StaffActor, cmd: FinancialCommand) {
   switch (cmd.action) {
+    case "demands":
+      return yield* generateDemands(actor, cmd.input)
+    case "receive_batch":
+      return yield* collectBalances(actor, cmd.input)
+    case "email_invoice":
+      return yield* emailInvoice(actor, cmd.input)
     case "billing":
       return yield* configureBilling(actor, cmd.input)
     case "charge":

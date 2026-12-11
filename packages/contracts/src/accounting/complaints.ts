@@ -1,5 +1,6 @@
 import { Schema } from "effect"
 import { Amount, Day, Name, Notes, Positive, Request } from "./money"
+import { WorkStatus } from "./documents"
 export const Region = Schema.Literals(["england_wales", "scotland", "northern_ireland"])
 export type Region = typeof Region.Type
 export const ComplaintCategory = Schema.Literals([
@@ -123,6 +124,7 @@ export const CaseFile = Schema.Struct({
       amountPence: Amount,
       createdAt: Name,
       actorId: Schema.NullOr(Name),
+      work: WorkStatus,
     }),
   ),
 })

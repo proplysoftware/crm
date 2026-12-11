@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./query": "./src/query.ts",
     "./realtime": "./src/realtime.ts",
+    "./accounting": "./src/accounting.ts",
     "./rpc": "./src/rpc.ts"
   },
   "scripts": {

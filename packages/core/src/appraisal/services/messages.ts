@@ -47,6 +47,7 @@ export type MessageTemplate =
   | "instruction_declined"
   | "signing_invite"
   | "signed_copy"
+  | "invoice_link"
   | "complaint_notice"
   | "accounts_notice"
 
@@ -152,7 +153,7 @@ export const dispatchQueuedMessages = Effect.fn("Messages.dispatch")(function* (
     yield* db
       .update(outboundMessages)
       .set(
-        message.relatedEntity === "esign_signer"
+        message.relatedEntity === "esign_signer" || message.template === "invoice_link"
           ? { ...changes, body: "Private link removed" }
           : changes,
       )

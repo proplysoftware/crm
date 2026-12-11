@@ -49,7 +49,6 @@ import { signOut } from "../lib/auth"
 import { useStaffAccess } from "./instructions/shared/queries"
 import { CommandSearch } from "./command-search"
 import { CommsHubScreen } from "./comms-hub"
-import { ComplaintDetailScreen } from "./complaint-detail"
 import { ComplaintsScreen } from "./complaints"
 import { ComplianceDetailScreen } from "./compliance-detail"
 import { ComplianceScreen } from "./compliance"
@@ -322,8 +321,7 @@ function breadcrumbsFromPath(
   }
   const complaintId = detailIdAfter(pathname, "/complaints/")
   if (complaintId) {
-    const match = workflows.complaints.find((item) => item.id === complaintId)
-    return ["Complaints", match?.reference ?? "Not found"]
+    return ["Complaints", "Case record"]
   }
 
   if (pathname.startsWith("/sales/pipeline")) return ["Sales", "Valuation pipeline"]
@@ -1047,32 +1045,22 @@ export function TaskDetailRouteView({ taskId }: { taskId: string }) {
   )
 }
 
-export function ComplaintsRouteView() {
+export function ComplaintsRouteView({ complaintId }: { complaintId?: string } = {}) {
   const navigate = useNavigate()
   const { branchId } = useAgencyState()
   return (
     <ComplaintsScreen
       branchId={branchId}
-      onOpenComplaint={(complaintId) =>
-        void navigate({ to: "/complaints/$complaintId", params: { complaintId } })
-      }
-      onOpenProperty={(propertyId) =>
-        void navigate({ to: "/properties/$propertyId", params: { propertyId } })
+      complaintId={complaintId}
+      key={complaintId}
+      onBack={() => void navigate({ to: "/complaints" })}
+      onOpenComplaint={(id) =>
+        void navigate({ to: "/complaints/$complaintId", params: { complaintId: id } })
       }
     />
   )
 }
 
 export function ComplaintDetailRouteView({ complaintId }: { complaintId: string }) {
-  const navigate = useNavigate()
-  return (
-    <ComplaintDetailScreen
-      complaintId={complaintId}
-      key={complaintId}
-      onBack={() => void navigate({ to: "/complaints" })}
-      onOpenProperty={(propertyId) =>
-        void navigate({ to: "/properties/$propertyId", params: { propertyId } })
-      }
-    />
-  )
+  return <ComplaintsRouteView complaintId={complaintId} />
 }

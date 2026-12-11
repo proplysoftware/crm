@@ -8,7 +8,6 @@ import {
   useState,
 } from "react"
 
-import { type ComplaintRecord, INITIAL_COMPLAINTS } from "../data/complaints"
 import { type ComplianceRecord, INITIAL_COMPLIANCE_RECORDS } from "../data/compliance"
 import { type ContractorRecord, INITIAL_CONTRACTORS } from "../data/contractors"
 import {
@@ -45,8 +44,6 @@ export interface AgencyWorkflowsContextValue {
   setTasks: Dispatch<SetStateAction<TaskItem[]>>
   followUps: EventFollowUpItem[]
   setFollowUps: Dispatch<SetStateAction<EventFollowUpItem[]>>
-  complaints: ComplaintRecord[]
-  setComplaints: Dispatch<SetStateAction<ComplaintRecord[]>>
 }
 
 const AgencyWorkflowsContext = createContext<AgencyWorkflowsContextValue | null>(null)
@@ -66,7 +63,6 @@ export function AgencyWorkflowsProvider({ children }: { children: ReactNode }): 
   const [people, setPeople] = useState<PersonRecord[]>(INITIAL_PEOPLE)
   const [tasks, setTasks] = useState<TaskItem[]>(INITIAL_TASKS)
   const [followUps, setFollowUps] = useState<EventFollowUpItem[]>(INITIAL_FOLLOW_UPS)
-  const [complaints, setComplaints] = useState<ComplaintRecord[]>(INITIAL_COMPLAINTS)
 
   return (
     <AgencyWorkflowsContext.Provider
@@ -89,8 +85,6 @@ export function AgencyWorkflowsProvider({ children }: { children: ReactNode }): 
         setTasks,
         followUps,
         setFollowUps,
-        complaints,
-        setComplaints,
       }}
     >
       {children}

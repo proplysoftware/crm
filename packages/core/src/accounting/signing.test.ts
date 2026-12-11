@@ -1,12 +1,16 @@
 import { assert, describe, layer } from "@effect/vitest"
 import { Effect, Layer } from "effect"
 import { PDFDocument } from "pdf-lib"
-import { Database } from "@proply/db"
+import { Database, eq, parties, user } from "@proply/db"
 import { Storage } from "@proply/storage"
 import type { EnvelopeDraft } from "@proply/contracts/accounting"
 import { OutboundMessaging } from "../integrations"
 import { ScenarioServices } from "../appraisal/services/test-scenarios"
 import { hasDatabase } from "../appraisal/services/test-fixtures"
+import { generateDemands, collectBalances } from "./batch"
+import { invoiceFile, emailInvoice, publicInvoice } from "./invoice-delivery"
+import { recordReceipt } from "./receipts"
+import { accountsView } from "./bank"
 import { withBooks } from "./fixtures"
 import { reportPdf } from "./pdf"
 import { decideSigning, envelopeCommand, envelopeFile, openSigning, publicCopy } from "./signing"
@@ -57,10 +61,91 @@ describe.skipIf(!hasDatabase)("signing", () =>
     { excludeTestServices: true },
   )("envelopes", (test) => {
     test.effect(
+      "applies an advance once, revokes stale private copies and rolls back stale collections",
+      () =>
+        withBooks(({ actor, branchId, organisationId, tenancyId, lead }) =>
+          Effect.gen(function* () {
+            const db = yield* Database
+            const email = "lee@example.test"
+            yield* db.update(parties).set({ email }).where(eq(parties.id, lead)).pipe(Effect.orDie)
+            const paymentDate = "2026-01-01"
+            yield* recordReceipt(actor, {
+              branchId,
+              tenancyId,
+              kind: "rent_receipt",
+              amountPence: 2000n,
+              paymentDate,
+              reference: "advance",
+              allocations: [],
+              idempotencyKey: "advance",
+            })
+            const version = (yield* accountsView(actor, branchId)).tenancies[0]?.version ?? 0
+            const demands = {
+              branchId,
+              idempotencyKey: "issue",
+              periods: [{ tenancyId, dueDate: paymentDate, version }],
+            }
+            const issued = yield* generateDemands(actor, demands)
+            assert.deepEqual(yield* generateDemands(actor, demands), issued)
+            assert.equal(
+              (yield* Effect.flip(generateDemands(actor, { ...demands, idempotencyKey: "stale" })))
+                .status,
+              409,
+            )
+            const current = () =>
+              accountsView(actor, branchId).pipe(
+                Effect.map((v) => v.invoices.find((b) => b.kind === "rent_demand")),
+              )
+            const bill = yield* current()
+            assert.equal(bill?.balancePence, 98001n)
+            assert.equal(bill?.email, email)
+            const invoiceId = bill?.id ?? ""
+            const file = yield* invoiceFile(actor, branchId, invoiceId)
+            assert.equal(file.title, bill?.invoiceNumber)
+            const request = { branchId, invoiceId, idempotencyKey: "mail", email }
+            assert.equal(
+              (yield* Effect.flip(emailInvoice(actor, { ...request, email: "wrong@example.test" })))
+                .status,
+              404,
+            )
+            const mailed = yield* emailInvoice(actor, request)
+            assert.deepEqual(yield* emailInvoice(actor, request), mailed)
+            const links = yield* invited(organisationId, "invoice_link")
+            assert.equal(links.length, 1)
+            const token = links[0]?.token ?? ""
+            const sent = yield* publicInvoice(token)
+            assert.equal((yield* publicInvoice(token)).sha256, sent.sha256)
+            assert.equal(
+              (yield* Effect.promise(() => PDFDocument.load(sent.pdf))).getPageCount(),
+              1,
+            )
+            yield* emailInvoice(actor, { ...request, idempotencyKey: "resend" })
+            assert.equal((yield* Effect.flip(publicInvoice(token))).status, 410)
+            const split = { invoiceId, amountPence: 98001n }
+            const collection = {
+              branchId,
+              paymentDate,
+              reference: "cleared",
+              idempotencyKey: "collect",
+              balances: [split],
+            }
+            yield* Effect.flip(collectBalances(actor, { ...collection, balances: [split, split] }))
+            assert.equal((yield* current())?.balancePence, 98001n)
+            const collected = yield* collectBalances(actor, collection)
+            assert.deepEqual(yield* collectBalances(actor, collection), collected)
+            assert.equal((yield* current())?.balancePence, 0n)
+          }),
+        ),
+    )
+    test.effect(
       "gates each group, checks the frozen hash and issues a single signed copy per recipient",
       () =>
         withBooks(({ actor, branchId, organisationId }) =>
           Effect.gen(function* () {
+            yield* (yield* Database)
+              .insert(user)
+              .values({ id: actor.userId, name: "Agent", email: actor.userId + "@example.test" })
+              .pipe(Effect.orDie)
             const { id } = yield* envelopeCommand(actor, {
               action: "create",
               draft: yield* draft(),
@@ -98,6 +183,7 @@ describe.skipIf(!hasDatabase)("signing", () =>
             const job = { id, organisationId, branchId }
             assert.equal(yield* processEnvelope(job), 1)
             assert.equal(yield* processEnvelope(job), 0)
+            assert.lengthOf(yield* invited(organisationId, "accounts_notice"), 1)
             const copies = yield* invited(organisationId, "signed_copy")
             assert.equal(copies.length, 2)
             const signed = yield* publicCopy(copies[0]?.token ?? "")
