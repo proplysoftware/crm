@@ -1,8 +1,18 @@
 import { LETTINGS } from "./config"
 import { Effect, Schema } from "effect"
-import { NotFound, type StaffActor } from "@proply/contracts/appraisal"
-import { LIMITS, TenancySnapshot, type RentInterval } from "@proply/contracts/lettings"
-import { and, Database, eq, inArray, isNull, parties, tenancies, tenancyParties } from "@proply/db"
+import { Forbidden, NotFound, type StaffActor } from "@proply/contracts/appraisal"
+import { Day, LIMITS, TenancySnapshot, type RentInterval } from "@proply/contracts/lettings"
+import {
+  and,
+  Database,
+  eq,
+  inArray,
+  isNull,
+  lte,
+  parties,
+  tenancies,
+  tenancyParties,
+} from "@proply/db"
 import { addLondonDays, addLondonMonths, londonDate } from "../appraisal/domain/dates"
 import { decodeStored, now, requireBranchAccess, requireRole, toIsoOrNull } from "../platform"
 
@@ -40,7 +50,15 @@ export interface OccupancyScope {
   readonly organisationId: string
   readonly branchId: string
   readonly propertyId: string
+  readonly visitDate?: string
 }
+const occupancyReaders: readonly string[] = [
+  "admin",
+  "manager",
+  "negotiator",
+  "valuer",
+  "property_manager",
+]
 export const listActiveOccupiers = Effect.fn("Lettings.listActiveOccupiers")(function* (
   actor: StaffActor,
   scope: OccupancyScope,
@@ -49,13 +67,23 @@ export const listActiveOccupiers = Effect.fn("Lettings.listActiveOccupiers")(fun
   if (scope.organisationId !== actor.organisationId)
     return yield* new NotFound({ entity: "property", id: scope.propertyId })
   const db = yield* Database
-  const today = londonDate(yield* now)
+  if (!occupancyReaders.includes(actor.role))
+    return yield* new Forbidden({ reason: "Occupancy access required." })
+  const property = yield* db.query.properties
+    .findFirst({ where: { id: scope.propertyId, organisationId: actor.organisationId } })
+    .pipe(Effect.orDie)
+  if (!property) return yield* new NotFound({ entity: "property", id: scope.propertyId })
+  yield* requireBranchAccess(actor, property.branchId)
+  const today = scope.visitDate ?? londonDate(yield* now)
+  if (!Schema.is(Day)(today))
+    return yield* new Forbidden({ reason: "A valid visit date is required." })
   const rows = yield* db
     .select({
       tenancyId: tenancies.id,
       party: tenancyParties,
       kind: parties.kind,
       vacate: tenancies.vacateDate,
+      branchId: tenancies.branchId,
     })
     .from(tenancies)
     .innerJoin(tenancyParties, eq(tenancyParties.tenancyId, tenancies.id))
@@ -64,7 +92,7 @@ export const listActiveOccupiers = Effect.fn("Lettings.listActiveOccupiers")(fun
       and(
         eq(tenancies.organisationId, actor.organisationId),
         eq(parties.organisationId, actor.organisationId),
-        eq(tenancies.branchId, scope.branchId),
+        lte(tenancies.startDate, today),
         eq(tenancies.propertyId, scope.propertyId),
         inArray(tenancies.status, ["active", "ending"]),
         isNull(tenancies.archivedAt),
@@ -72,8 +100,9 @@ export const listActiveOccupiers = Effect.fn("Lettings.listActiveOccupiers")(fun
     )
     .pipe(Effect.orDie)
   const occupants = new Map<string, string[]>()
-  for (const { tenancyId, party, kind, vacate } of rows) {
+  for (const { tenancyId, party, kind, vacate, branchId } of rows) {
     if (vacate && vacate < today) continue
+    yield* requireBranchAccess(actor, branchId)
     const ids = occupants.get(tenancyId) ?? []
     occupants.set(tenancyId, ids)
     if (
