@@ -169,7 +169,16 @@ export const ReceiptBatch = Schema.Struct({
   balances: batch(Split),
 })
 export const SendInvoice = Schema.Struct({ ...Request, invoiceId: Name, email: Name })
+export const PrivacyBasis = Schema.Literals(["erasure_request", "retention_expired"])
+export const AnonymiseParty = Schema.Struct({
+  ...Request,
+  partyId: Name,
+  confirmName: Name,
+  basis: PrivacyBasis,
+  reviewed: Schema.Literal(true),
+})
 export const FinancialCommand = Schema.Union([
+  Schema.Struct({ action: Schema.Literal("anonymise"), input: AnonymiseParty }),
   Schema.Struct({ action: Schema.Literal("demands"), input: DemandBatch }),
   Schema.Struct({ action: Schema.Literal("receive_batch"), input: ReceiptBatch }),
   Schema.Struct({ action: Schema.Literal("email_invoice"), input: SendInvoice }),
@@ -203,6 +212,7 @@ export const AccountsView = Schema.Struct({
   today: Day,
   connected: Schema.Boolean,
   horizon: Day,
+  pendingPurges: Schema.Int,
   tenancies: Schema.Array(
     Schema.Struct({
       ...TenancySource.fields,
@@ -222,6 +232,7 @@ export const AccountsView = Schema.Struct({
     Schema.Struct({
       id: Name,
       invoiceNumber: Name,
+      partyId: nullable(Name),
       email: nullable(Schema.String),
       kind: Name,
       tenancyId: nullable(Name),

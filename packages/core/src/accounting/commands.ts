@@ -7,9 +7,12 @@ import { remitDeposit } from "./deposits"
 import { reconcileStatement } from "./bank"
 import { generateDemands, collectBalances } from "./batch"
 import { emailInvoice } from "./invoice-delivery"
+import { anonymiseParty } from "./privacy"
 import { fail } from "./shared"
 export const financialCommand = Effect.fn(function* (actor: StaffActor, cmd: FinancialCommand) {
   switch (cmd.action) {
+    case "anonymise":
+      return yield* anonymiseParty(actor, cmd.input)
     case "demands":
       return yield* generateDemands(actor, cmd.input)
     case "receive_batch":

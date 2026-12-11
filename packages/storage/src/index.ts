@@ -1,10 +1,16 @@
-import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3"
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3"
 import { Config, Context, Effect, Layer, Option } from "effect"
 
 export class Storage extends Context.Service<
   Storage,
   {
     readonly enabled: boolean
+    readonly remove?: (key: string) => Effect.Effect<boolean>
     readonly read?: (key: string) => Effect.Effect<Uint8Array | null>
     readonly put: (key: string, bytes: Uint8Array, contentType: string) => Effect.Effect<boolean>
   }
@@ -22,6 +28,15 @@ export class Storage extends Context.Service<
       })
       return Storage.of({
         enabled: true,
+        remove: (key) =>
+          Effect.tryPromise((signal) =>
+            client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }), {
+              abortSignal: signal,
+            }),
+          ).pipe(
+            Effect.as(true),
+            Effect.orElseSucceed(() => false),
+          ),
         read: (key) =>
           Effect.tryPromise(async (signal) => {
             const result = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }), {

@@ -4,6 +4,7 @@ import {
   FinancialCommand,
   Vat,
   Protect,
+  PrivacyBasis,
   type AccountsView,
   type Split,
 } from "@proply/contracts/accounting"
@@ -199,6 +200,7 @@ export function AccountsOverviewScreen({ branchId: initial }: { branchId?: strin
                 <TabsTab value="payments">Payments</TabsTab>
                 <TabsTab value="banks">Reconcile</TabsTab>
                 <TabsTab value="trial">Trial balance</TabsTab>
+                {user?.role === "admin" && <TabsTab value="privacy">Privacy</TabsTab>}
               </TabsList>
             </div>
             <TabsPanel value="billing" className="mt-5 grid gap-4">
@@ -526,8 +528,9 @@ export function AccountsOverviewScreen({ branchId: initial }: { branchId?: strin
                         {b.description}
                         <p className="text-xs text-muted-foreground">{title(b.kind)}</p>
                         <details className="text-xs text-muted-foreground">
-                          <summary className="cursor-pointer">Invoice ID</summary>
-                          {b.id}
+                          <summary className="cursor-pointer">Record IDs</summary>
+                          <p>Invoice {b.id}</p>
+                          {b.partyId && <p>Party {b.partyId}</p>}
                         </details>
                       </TableCell>
                       <TableCell>{b.dueDate}</TableCell>
@@ -896,6 +899,54 @@ export function AccountsOverviewScreen({ branchId: initial }: { branchId?: strin
                 </TableBody>
               </Table>
             </TabsPanel>
+            {user?.role === "admin" && (
+              <TabsPanel value="privacy" className="mt-5 grid gap-4">
+                <h2 className="font-semibold">Anonymise a former party</h2>
+                <p className="text-sm text-muted-foreground">
+                  This permanently removes the party’s contact details, tenancy date of birth and
+                  matching signer details across the organisation. The worker removes separate
+                  signature files. Sealed PDFs, case histories and financial records remain on file.
+                </p>
+                <p role="status" className="text-sm">
+                  Requests awaiting file removal in this branch {view.pendingPurges}
+                </p>
+                <ActionForm
+                  label="Anonymise party"
+                  destructive
+                  success="Request recorded"
+                  onSubmit={(f, k) =>
+                    submit({
+                      action: "anonymise",
+                      input: {
+                        branchId,
+                        partyId: field(f, "party"),
+                        confirmName: field(f, "confirm"),
+                        basis: field(f, "basis"),
+                        reviewed: f.has("reviewed"),
+                        idempotencyKey: k,
+                      },
+                    })
+                  }
+                >
+                  <TextField label="Party ID" name="party" autoComplete="off" />
+                  <TextField
+                    label="Confirm the current full name"
+                    name="confirm"
+                    autoComplete="off"
+                  />
+                  <ChoiceField
+                    name="basis"
+                    label="Basis"
+                    options={options(PrivacyBasis.literals)}
+                  />
+                  <CheckField
+                    name="reviewed"
+                    required
+                    label="I checked identity, retention requirements and outstanding cases across all branches"
+                  />
+                </ActionForm>
+              </TabsPanel>
+            )}
             <TabsPanel value="trial" className="mt-5 grid gap-4">
               <p className="text-sm text-muted-foreground">
                 All posted journals for this branch, including reversals.
