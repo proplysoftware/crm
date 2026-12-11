@@ -14,8 +14,10 @@ import {
   properties,
   propertyIntelligence,
   propertyChangeLog,
+  sql,
 } from "@proply/db"
 
+import { reprice } from "../../viewing/pricing"
 import { Audit } from "../../platform/audit"
 import { Ids } from "../../platform/ids"
 import { encodeStored } from "../../platform/stored"
@@ -72,8 +74,21 @@ const findListingRow = Effect.fn("Listings.findRow")(function* (
   listingId: string,
 ) {
   const db = yield* Database
-  const row = yield* db.query.listings
-    .findFirst({ where: { id: listingId, organisationId } })
+  const [row] = yield* db
+    .select({
+      listing: listings,
+      hold: sql<boolean>`coalesce((to_jsonb(${properties})->>'decant_hold')::boolean,false)`,
+    })
+    .from(listings)
+    .innerJoin(properties, eq(properties.id, listings.propertyId))
+    .where(
+      and(
+        eq(listings.organisationId, organisationId),
+        eq(properties.organisationId, organisationId),
+        eq(listings.id, listingId),
+      ),
+    )
+    .for("update")
     .pipe(Effect.orDie)
   if (row === undefined) return yield* new NotFound({ entity: "listing", id: listingId })
   return row
@@ -83,9 +98,9 @@ const requireListing = Effect.fn("Listings.requireListing")(function* (
   actor: StaffActor,
   listingId: string,
 ) {
-  const listing = yield* findListingRow(actor.organisationId, listingId)
+  const { listing, hold } = yield* findListingRow(actor.organisationId, listingId)
   const instruction = yield* requireInstructionRow(actor, listing.instructionId)
-  return { listing, instruction }
+  return { listing, instruction, hold }
 })
 
 export const listingGet = Effect.fn("Listings.get")(function* (
@@ -111,7 +126,12 @@ export const listingUpdateMaterialInfo = Effect.fn("Listings.updateMaterialInfo"
   const transaction = yield* Transaction
   const updated = yield* transaction.run(
     Effect.gen(function* () {
-      const { listing, instruction } = yield* requireListing(actor, input.listingId)
+      const { listing, instruction, hold } = yield* requireListing(actor, input.listingId)
+      if (hold)
+        return yield* preconditionFailed(
+          "INVALID_TRANSITION",
+          "Marketing is blocked during a decant.",
+        )
       yield* requireOpenInstruction(instruction)
       yield* requireNoHold(instruction)
       if (input.primaryPhotoMediaId !== undefined && input.primaryPhotoMediaId !== null) {
@@ -187,6 +207,7 @@ export const listingUpdateMaterialInfo = Effect.fn("Listings.updateMaterialInfo"
         entityId: listing.id,
         action: "listing.material_info_updated",
       })
+      yield* reprice(actor, instruction.branchId, saved, before, input.materialInfo)
       const topic =
         listing.pricePence === saved.pricePence ? "listing.updated" : "listing.price_changed"
       yield* emitEvent(listing.organisationId, instruction.branchId, "listing", listing.id, topic)
@@ -291,7 +312,12 @@ export const listingSetMarketState = Effect.fn("Listings.setMarketState")(functi
   const transaction = yield* Transaction
   const updated = yield* transaction.run(
     Effect.gen(function* () {
-      const { listing, instruction } = yield* requireListing(actor, input.listingId)
+      const { listing, instruction, hold } = yield* requireListing(actor, input.listingId)
+      if (hold && (input.target === "public" || input.target === "discreet"))
+        return yield* preconditionFailed(
+          "INVALID_TRANSITION",
+          "Marketing is blocked during a decant.",
+        )
       return yield* transitionListing({
         listing,
         instruction,

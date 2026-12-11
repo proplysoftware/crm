@@ -19,6 +19,8 @@ export class ViewingRpcs extends RpcGroup.make(
   staff("ViewingGetListingSummary", M.ByListing, M.Summary),
   staff("ViewingListDiary", M.DiaryFilters, S.Array(M.Viewing)),
   staff("ViewingListFollowUps", M.FollowUpFilters, S.Array(M.Viewing)),
+  staff("ViewingRecordEnquiry", M.Enquiry, S.Struct({ enquiryId: S.NonEmptyString })),
+  staff("ViewingListDemand", M.ByListing, S.Array(M.Lead)),
   staff("ViewingBook", M.Booking, M.Viewing),
   staff("ViewingBookFollowOn", M.FollowOn, M.Viewing),
   staff("ViewingUpdate", M.Update, M.Viewing),

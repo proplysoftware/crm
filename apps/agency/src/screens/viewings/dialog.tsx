@@ -138,7 +138,11 @@ export function ViewingActionDialog({ command, keys, onClose }: Props) {
     <ActionDialog
       open
       title={url ? "Private link" : titles[action]}
-      description={[v?.applicantName, listing.address, v && formatDateTime(v.startAt)]
+      description={[
+        command.lead?.displayName ?? v?.applicantName,
+        listing.address,
+        v && formatDateTime(v.startAt),
+      ]
         .filter(Boolean)
         .join(" — ")}
       onOpenChange={(open) => {
@@ -181,7 +185,7 @@ export function ViewingActionDialog({ command, keys, onClose }: Props) {
         </>
       ) : (
         <>
-          {(action === "book" || action === "add") && (
+          {!command.lead && (action === "book" || action === "add" || action === "enquiry") && (
             <>
               {input("name", "Applicant name")}
               <div className="grid gap-3 sm:grid-cols-2">
@@ -191,7 +195,11 @@ export function ViewingActionDialog({ command, keys, onClose }: Props) {
               <p className="text-xs text-muted-foreground">
                 Give an email or phone number to match an existing contact.
               </p>
-              {select("source", "Source", ["direct", "enquiry", "portal", "walk_in"])}
+              {select(
+                "source",
+                "Source",
+                action === "enquiry" ? ["enquiry", "portal"] : ["direct", "walk_in"],
+              )}
               {(f.source === "enquiry" || f.source === "portal") &&
                 input("enquiryId", "Enquiry reference")}
               {check("qualify", "Record requirements")}

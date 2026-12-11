@@ -1,7 +1,7 @@
 import { Schema as S } from "effect"
 import { Day, Months } from "../lettings/tenancy"
 import { OfferAmount, Currency, Funding, SaleDate } from "../sales/models"
-import { ListingKind, ListingStatus, ShortText } from "../appraisal"
+import { ListingKind, ListingStatus, RentFrequency, ShortText } from "../appraisal"
 
 export const VIEWING_LIMITS = {
   feedbackChars: 2000,
@@ -118,6 +118,7 @@ export const Qualification = S.Union([
     incomePence: opt(amount),
     rightToRentReady: opt(S.Boolean),
     maxRentPence: opt(amount),
+    rentFrequency: opt(RentFrequency),
   }),
 ])
 export type Qualification = typeof Qualification.Type
@@ -149,6 +150,24 @@ const schedule = {
   notifyPropertyOwner: opt(S.Boolean),
   backdated: opt(S.Boolean),
 }
+export const Enquiry = S.Struct({
+  listingId: id,
+  source: S.Literals(["enquiry", "portal"]),
+  reference: opt(id),
+  applicant: Applicant,
+  qualification: opt(Qualification),
+})
+export const Lead = S.Struct({
+  id,
+  source: S.Literals(["enquiry", "portal", "match"]),
+  displayName: S.String,
+  applicantPartyId: id,
+  reference: nullable(id),
+  requirementId: nullable(id),
+  noShowCount: S.Int,
+})
+export type Lead = typeof Lead.Type
+export const EnquiryConversion = S.Struct({ enquiryId: id, ...schedule })
 export const Booking = S.Struct({
   listingId: id,
   ...schedule,

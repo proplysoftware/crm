@@ -107,6 +107,12 @@ export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: 
     enabled: !!currentListingId && mode === "listing",
     retry: false,
   })
+  const leads = useQuery({
+    queryKey: ["viewing", "demand", currentListingId],
+    queryFn: () => rpc.agency((c) => c.ViewingListDemand({ listingId: currentListingId })),
+    enabled: !!currentListingId && mode === "listing",
+    retry: false,
+  })
   const summary = useQuery({
     queryKey: ["viewing", "summary", currentListingId],
     queryFn: () => rpc.agency((c) => c.ViewingGetListingSummary({ listingId: currentListingId })),
@@ -328,10 +334,15 @@ export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: 
             action={
               listing &&
               mode === "listing" && (
-                <Button size="sm" onClick={() => open("book")}>
-                  <CalendarPlusIcon />
-                  Book viewing
-                </Button>
+                <>
+                  <Button variant="outline" size="sm" onClick={() => open("enquiry")}>
+                    Log enquiry
+                  </Button>
+                  <Button size="sm" onClick={() => open("book")}>
+                    <CalendarPlusIcon />
+                    Book viewing
+                  </Button>
+                </>
               )
             }
           >
@@ -412,6 +423,36 @@ export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: 
             )}
           </SettingsSection>
         </>
+      )}
+      {mode === "listing" && listing && leads.isError && queryError(leads)}
+      {mode === "listing" && listing && leads.data && leads.data.length > 0 && (
+        <SettingsSection
+          title="Enquiries and new matches"
+          description="Choose the applicant to book a visit using their existing details."
+        >
+          {leads.data.map((lead) => (
+            <div
+              className="flex flex-wrap items-center justify-between gap-3 text-sm"
+              key={lead.id}
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">{lead.displayName}</span>
+                <StatusPill label={label(lead.source)} tone="info" />
+                {lead.reference && <span className="text-muted-foreground">{lead.reference}</span>}
+                {lead.noShowCount > 0 && (
+                  <StatusPill label={"Recent no-shows (" + lead.noShowCount + ")"} tone="warning" />
+                )}
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setCommand({ action: "book", listing, lead })}
+              >
+                Book viewing
+              </Button>
+            </div>
+          ))}
+        </SettingsSection>
       )}
       {mode === "listing" && listing && summary.isError && queryError(summary)}
       {mode === "listing" && listing && stats && (

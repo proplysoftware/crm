@@ -9,6 +9,7 @@ export const IdPrefix = {
   property: "prop",
   party: "pty",
   viewing: "vw",
+  viewingEnquiry: "veq",
   siteVisit: "vst",
   keySet: "ks",
   keyCheckout: "kco",

@@ -7,6 +7,7 @@ import {
   type DeskFilters,
   type DiaryFilters,
   type FollowUpFilters,
+  Lead,
   KeySummary,
   ListingChoice,
   OwnerViewingFeedbackReport,
@@ -39,6 +40,7 @@ import {
   requirements,
   tenancies,
   viewingDefaults,
+  viewingEnquiries,
   viewingFeedback,
   viewingSiteVisits,
   viewings,
@@ -367,6 +369,90 @@ export const listFollowUps = Effect.fn("Viewing.followUps")(function* (
   yield* requireAccess(actor, "read:viewings")
   return yield* list(actor, { follow: input })
 })
+const openEnquiries = (db: Database["Service"], organisationId: string, listingId: string) =>
+  db
+    .select({ e: viewingEnquiries, displayName: parties.displayName })
+    .from(viewingEnquiries)
+    .innerJoin(
+      parties,
+      and(
+        eq(parties.id, viewingEnquiries.applicantPartyId),
+        eq(parties.organisationId, organisationId),
+      ),
+    )
+    .leftJoin(
+      viewings,
+      and(eq(viewings.enquiryId, viewingEnquiries.id), eq(viewings.organisationId, organisationId)),
+    )
+    .where(
+      and(
+        eq(viewingEnquiries.organisationId, organisationId),
+        eq(viewingEnquiries.listingId, listingId),
+        isNull(viewings.id),
+      ),
+    )
+    .orderBy(asc(viewingEnquiries.createdAt))
+    .pipe(Effect.orDie)
+export const listDemand = Effect.fn("Viewing.listDemand")(function* (
+  actor: StaffActor,
+  input: typeof ByListing.Type,
+) {
+  yield* requireAccess(actor, "read:viewings")
+  const m = yield* loadMarket(actor.organisationId, input.listingId, actor, false)
+  const db = yield* Database
+  const enquiries = yield* openEnquiries(db, m.organisationId, m.listingId)
+  const matches = yield* db
+    .select({
+      id: propertyMatches.id,
+      displayName: parties.displayName,
+      applicantPartyId: parties.id,
+      requirementId: requirements.id,
+    })
+    .from(propertyMatches)
+    .innerJoin(requirements, eq(propertyMatches.requirementId, requirements.id))
+    .innerJoin(parties, eq(requirements.applicantPartyId, parties.id))
+    .where(
+      and(
+        eq(propertyMatches.organisationId, m.organisationId),
+        eq(propertyMatches.listingId, m.listingId),
+        inArray(propertyMatches.status, ["suggested", "sent"]),
+        eq(requirements.branchId, m.branchId),
+        eq(requirements.kind, m.kind === "sale" ? "buying" : "renting"),
+        eq(requirements.active, true),
+        eq(requirements.organisationId, m.organisationId),
+        eq(parties.organisationId, m.organisationId),
+      ),
+    )
+    .orderBy(asc(propertyMatches.createdAt))
+    .pipe(Effect.orDie)
+  const leads = [
+    ...enquiries
+      .filter(({ e }) => e.branchId === m.branchId)
+      .map(({ e, displayName }) => ({ ...e, displayName })),
+    ...matches.map((r) => ({ ...r, source: "match", reference: null })),
+  ]
+  if (!leads.length) return []
+  const misses = yield* db
+    .select({ id: viewings.applicantPartyId, total: count() })
+    .from(viewings)
+    .where(
+      and(
+        eq(viewings.organisationId, m.organisationId),
+        inArray(viewings.branchId, actor.branchIds),
+        inArray(
+          viewings.applicantPartyId,
+          leads.map((l) => l.applicantPartyId),
+        ),
+        gte(viewings.noShowAt, new Date(+m.at - C.noShowHistoryMs)),
+      ),
+    )
+    .groupBy(viewings.applicantPartyId)
+    .pipe(Effect.orDie)
+  const totals = new Map(misses.map((row) => [row.id, row.total]))
+  return yield* Effect.forEach(leads, (lead) =>
+    stored(Lead, { ...lead, noShowCount: totals.get(lead.applicantPartyId) ?? 0 }),
+  )
+})
 export const rollup = Effect.fn("Viewing.summary")(function* (
   organisationId: string,
   listingId: string,
@@ -398,7 +484,12 @@ export const rollup = Effect.fn("Viewing.summary")(function* (
       return { ...v, feedback, ownerReport }
     }),
   )
-  return summarize(listingId, signals, sent?.total ?? 0)
+  const summary = summarize(listingId, signals, sent?.total ?? 0)
+  const open = yield* openEnquiries(db, organisationId, listingId)
+  return {
+    ...summary,
+    portalEnquiries: summary.portalEnquiries + open.filter((r) => r.e.source === "portal").length,
+  }
 })
 export const listingSummary = Effect.fn("Viewing.getListingSummary")(function* (
   actor: StaffActor,
