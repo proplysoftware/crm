@@ -13,6 +13,7 @@
     "./lettings": "./src/lettings/index.ts",
     "./sales": "./src/sales/index.ts",
     "./appraisal": "./src/appraisal/index.ts",
+    "./payouts": "./src/payouts/index.ts",
     "./tenancy": "./src/tenancy/index.ts"
   },
   "scripts": {

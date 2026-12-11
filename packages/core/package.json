@@ -18,6 +18,7 @@
     "./platform": "./src/platform/index.ts",
     "./integrations": "./src/integrations/index.ts",
     "./units": "./src/units.ts",
+    "./payouts": "./src/payouts/index.ts",
     "./tenancy": "./src/tenancy/index.ts"
   },
   "scripts": {
@@ -30,7 +31,8 @@
     "@proply/storage": "workspace:*",
     "effect": "^4.1.4",
     "nodemailer": "^10.6.6",
-    "pdf-lib": "1.17.1"
+    "pdf-lib": "1.17.1",
+    "uk-account-check": "1.6.0"
   },
   "devDependencies": {
     "@effect/vitest": "4.1.4",
