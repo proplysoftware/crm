@@ -172,7 +172,7 @@ export const beneficiaries = (
           policy.guarantees.some((g) => g.partyId === person.id))),
   ),
 ]
-const normal = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "")
+export const normal = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "")
 export function suspectedReceipt(p: RentPosition, today: string, region: Region) {
   const keys = [
     p.paymentReference,
@@ -200,9 +200,13 @@ export function blockers(p: RentPosition, s: CaseState, today: string, at: Date,
   const reasons: string[] = s.holds.map((h) => h.reason)
   if (!activeStatus(p.status)) reasons.push(p.status)
   if (p.serviceLevel === "let_only") reasons.push("let_only")
+  if (p.decantReview) reasons.push("decant_review")
   if (p.deceased) reasons.push("sole_tenant_deceased")
   if (s.proceedings) reasons.push("possession")
-  if (s.abatements.some((a) => a.startDate <= today && !s.decantReleases.includes(a.decantId)))
+  if (
+    p.accountingHold ||
+    s.abatements.some((a) => a.startDate <= today && !s.decantReleases.includes(a.decantId))
+  )
     reasons.push("decant_rent_abatement")
   if (
     (s.suspenseUntil && Date.parse(s.suspenseUntil) > at.getTime()) ||

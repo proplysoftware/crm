@@ -109,6 +109,8 @@ export const RentPosition = S.Struct({
   demands: S.Array(Demand),
   suspense: S.Array(Suspense),
   deceased: S.Boolean,
+  accountingHold: S.Boolean,
+  decantReview: S.Boolean,
   depositSettled: S.Boolean,
   feedImportedAt: S.NullOr(S.String),
   feedSucceeded: S.Boolean,
@@ -239,6 +241,7 @@ export const Posting = S.Struct({
     "interest_waiver",
     "rgi_claim_payout",
     "rgi_subrogation",
+    "rgi_recovery_reversed",
     "rgi_reimbursement",
     "bad_debt_write_off",
     "former_tenant_transfer",
@@ -271,7 +274,7 @@ export const Delivery = S.Struct({
   subject: S.String,
   body: S.String,
   channel: S.Literals(["email", "sms", "post"]),
-  status: S.Literals(["pending", "sent", "cancelled", "failed", "posted"]),
+  status: S.Literals(["pending", "sending", "sent", "cancelled", "failed", "posted"]),
   createdAt: S.String,
   receipt: S.NullOr(S.String),
 })
@@ -294,8 +297,32 @@ export const CaseSummary = S.Struct({
   hasPlan: S.Boolean,
 })
 export type CaseSummary = typeof CaseSummary.Type
+export const LifecycleEvidence = S.Struct({
+  stage: RentPosition.fields.status,
+  deceased: S.NullOr(S.String),
+  settlement: S.NullOr(S.Struct({ stage: S.String })),
+  notice: S.NullOr(
+    S.Struct({
+      kind: S.String,
+      deemedOn: Day,
+      expiresOn: Day,
+      grounds: S.Array(S.String),
+      evidence: S.String,
+      arrearsSchedule: S.NullOr(S.String),
+      excludedBenefitsPence: Money,
+    }),
+  ),
+  possession: S.NullOr(S.Struct({ claim: S.String, hearing: S.NullOr(Day) })),
+})
 export const CaseDetail = S.Struct({
   summary: CaseSummary,
+  lifecycleAvailable: S.Boolean,
+  lifecycle: S.NullOr(
+    S.Struct({
+      notice: LifecycleEvidence.fields.notice,
+      possession: LifecycleEvidence.fields.possession,
+    }),
+  ),
   state: CaseState,
   policy: Policy,
   readiness: Readiness,
@@ -323,15 +350,9 @@ export const ResidentAccount = S.Struct({
 export type ResidentAccount = typeof ResidentAccount.Type
 export const GatewayReceipt = S.Struct({ messageId: Text })
 
-export const LifecycleEvidence = S.Struct({
-  stage: RentPosition.fields.status,
-  deceased: S.NullOr(S.String),
-  settlement: S.NullOr(S.Struct({ stage: S.String })),
-  notice: S.NullOr(
-    S.Struct({ kind: S.String, deemedOn: Day, expiresOn: Day, grounds: S.Array(S.String) }),
-  ),
-  possession: S.NullOr(S.Struct({ claim: S.String, hearing: S.NullOr(Day) })),
-})
-export const SourceTables = S.Array(S.Struct({ lifecycle: S.Boolean, decants: S.Boolean }))
+export const SourceTables = S.Array(
+  S.Struct({ lifecycle: S.Boolean, decants: S.Boolean, decantCases: S.Boolean }),
+)
+export const DecantReviewRows = S.Array(S.Struct({ held: S.Boolean }))
 export const DecantMessages = S.Array(S.Struct({ payload: Abatement }))
 export const LifecycleRows = S.Array(S.Struct({ state: LifecycleEvidence }))

@@ -62,6 +62,8 @@ const p: RentPosition = {
   demands: [demand],
   suspense: [],
   deceased: false,
+  accountingHold: false,
+  decantReview: false,
   depositSettled: false,
   feedImportedAt: null,
   feedSucceeded: false,

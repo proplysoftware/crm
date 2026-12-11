@@ -1,6 +1,7 @@
 import { Effect, Schema } from "effect"
 import {
   DecantMessages,
+  DecantReviewRows,
   LifecycleRows,
   RentPosition,
   SourceTables,
@@ -26,7 +27,7 @@ import { type Account, mergeAbatement, scope, sourceError } from "./store"
 export const sources = Effect.gen(function* () {
   const q = (yield* Database).$client
   const [result] =
-    yield* q`select to_regclass('tenancy_lifecycles') is not null as lifecycle, to_regclass('decant_handoffs') is not null as decants`.pipe(
+    yield* q`select to_regclass('tenancy_lifecycles') is not null as lifecycle, to_regclass('decant_handoffs') is not null as decants,to_regclass('decant_cases') is not null as "decantCases"`.pipe(
       Effect.flatMap(Schema.decodeUnknownEffect(SourceTables)),
       Effect.mapError(sourceError),
     )
@@ -103,12 +104,21 @@ export const readPosition = Effect.fn("Arrears.readPosition")(function* (
         Effect.mapError(sourceError),
       )
     : []
+  const [review] = tables.decantCases
+    ? yield* q`select exists(select 1 from decant_cases where organisation_id=${ctx.organisationId} and branch_id=${ctx.branchId} and tenancy_id=${tenancyId} and property_id=${t.propertyId} and active and state->>'arrearsHeld'='true' and state->'abatement'='null'::jsonb) as held`.pipe(
+        Effect.flatMap(Schema.decodeUnknownEffect(DecantReviewRows)),
+        Effect.mapError(sourceError),
+      )
+    : []
   const edges = tables.decants
     ? yield* q`SELECT payload FROM decant_handoffs WHERE topic IN ('tenancy.rent_abatement.activated','tenancy.rent_abatement.ended') AND payload->>'organisationId'=${ctx.organisationId} AND payload->>'branchId'=${ctx.branchId} AND payload->>'tenancyId'=${tenancyId} ORDER BY version`.pipe(
         Effect.flatMap(Schema.decodeUnknownEffect(DecantMessages)),
         Effect.mapError(sourceError),
       )
     : []
+  const windows = yield* db.query.rentAbatements
+    .findMany({ where: { ...ctx, tenancyId } })
+    .pipe(Effect.orDie)
   const state = edges.reduce((s, e) => mergeAbatement(s, e.payload), account.state)
   const bills = db
     .select()
@@ -209,6 +219,15 @@ export const readPosition = Effect.fn("Arrears.readPosition")(function* (
     })),
     suspense,
     deceased: life?.deceased != null,
+    decantReview: review?.held ?? false,
+    accountingHold: windows.some(
+      (w) =>
+        w.startDate <= today &&
+        (!w.endDate ||
+          w.permanent ||
+          w.endDate > today ||
+          !state.decantReleases.includes(w.decantId)),
+    ),
     depositSettled: t.depositPence === 0n || life?.settlement?.stage === "released",
     feedImportedAt: bank.latestFeedAt?.toISOString() ?? null,
     feedSucceeded: bank.latestFeedAt !== null,
@@ -231,6 +250,6 @@ export const readPosition = Effect.fn("Arrears.readPosition")(function* (
     check?.aborted ?? false,
   )
   const current: Account = { ...account, state, policy: { ...policy, region } }
-  return { account: current, position, gate, today, at, life }
+  return { account: current, position, gate, today, at, life, lifecycleAvailable: tables.lifecycle }
 })
 export type Review = Effect.Success<ReturnType<typeof readPosition>>
