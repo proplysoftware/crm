@@ -9,7 +9,7 @@ import {
   Evidence,
   Handover,
   Id,
-  LifecycleView,
+  LifecycleData,
   Notice,
   Possession,
   Renewal,
@@ -64,6 +64,11 @@ export const Command = S.Union([
   S.TaggedStruct("terminate", {}),
 ])
 export type Command = typeof Command.Type
+export const LifecycleView = S.Struct({
+  ...LifecycleData.fields,
+  actions: S.Array(S.Union(Command.members.map((c) => c.fields._tag))),
+})
+export type LifecycleView = typeof LifecycleView.Type
 export type Action<T extends Command["_tag"]> = Extract<Command, { _tag: T }>
 export const Key = S.NonEmptyString.check(S.isPattern(/^[a-zA-Z0-9_-]{8,128}$/))
 export const Request = S.Struct({

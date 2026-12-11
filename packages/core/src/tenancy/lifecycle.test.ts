@@ -140,14 +140,12 @@ describe.skipIf(!hasDatabase)("WF05 lifecycle", () => {
             .update(instructions)
             .set({ ownershipVerifiedAt: new Date(), signedAt: new Date() })
             .where(eq(instructions.id, instructionId))
-          yield* db
-            .insert(tenancyTerms)
-            .values({
-              id: "term_" + id,
-              tenancyId: id,
-              startDate: "2026-01-01",
-              rentPence: 100001n,
-            })
+          yield* db.insert(tenancyTerms).values({
+            id: "term_" + id,
+            tenancyId: id,
+            startDate: "2026-01-01",
+            rentPence: 100001n,
+          })
           const tenancyId = TenancyId.make(id)
           yield* configureReview(
             actor,

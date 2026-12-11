@@ -270,7 +270,12 @@ export const ResidentReview = S.Struct({
   ),
   refundPence: Pence,
 })
-export const LifecycleView = S.Struct({
+export const LifecycleData = S.Struct({
+  nextTermStart: opt(DateOnly),
+  unpaidRent: S.Array(
+    S.Struct({ id: Id, invoiceNumber: S.String, dueDate: DateOnly, balancePence: Pence }),
+  ),
+  claims: S.Array(S.Struct({ id: Id, amountPence: Pence })),
   source: Source,
   keys: S.Array(S.Struct({ keySetId: Id, tag: S.String })),
   state: State,
@@ -286,4 +291,3 @@ export const LifecycleView = S.Struct({
   balances: opt(Balances),
   balanceError: opt(S.String),
 })
-export type LifecycleView = typeof LifecycleView.Type

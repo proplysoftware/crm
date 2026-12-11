@@ -285,6 +285,8 @@ function breadcrumbsFromPath(
   }
   if (pathname.startsWith("/tenancies/rent-increases")) return ["Tenancies", "Rent increases"]
   if (pathname.startsWith("/tenancies/decants")) return ["Tenancies", "Decants"]
+  if (pathname.startsWith("/tenancies/") && pathname.endsWith("/lifecycle"))
+    return ["Tenancies", "Lifecycle"]
   const tenancyId = detailIdAfter(pathname, "/tenancies/")
   if (tenancyId) {
     const match = workflows.tenancies.find((item) => item.id === tenancyId)
