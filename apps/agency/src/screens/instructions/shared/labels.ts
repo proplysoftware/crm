@@ -189,6 +189,7 @@ export const REPORT_STATUS_LABELS: Record<ReportStatus, string> = {
 }
 
 export const TASK_KIND_LABELS: Record<TaskKind, string> = {
+  compliance: "Compliance",
   proposal_follow_up: "Proposal follow-up",
   proposal_unopened: "Proposal not opened",
   proposal_hot: "Hot proposal",

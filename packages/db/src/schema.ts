@@ -21,3 +21,5 @@ export * from "./appraisal-schema"
 
 export * from "./tenancy-schema"
 export * from "./maintenance-schema"
+
+export * from "./compliance-schema"
