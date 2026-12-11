@@ -110,6 +110,16 @@ export const Receipt = Schema.Struct({
   allocations: opt(Splits),
 })
 export type Receipt = typeof Receipt.Type
+export const PropertyReceipt = Schema.Struct({
+  ...Request,
+  propertyId: Name,
+  tenancyId: Schema.Null,
+  kind: Schema.Literal("landlord_receipt"),
+  reference: Name.check(Schema.isPattern(/^TOP-.+/)),
+  amountPence: Positive,
+  paymentDate: Day,
+})
+export const PostedReceipt = Schema.Union([Receipt, PropertyReceipt])
 export const Allocate = Schema.Struct({
   ...Request,
   paymentId: Name,
@@ -146,7 +156,23 @@ export const Refund = Schema.Struct({
   amountPence: Positive,
   reason: Notes,
 })
+const batch = <S extends Schema.Top>(schema: S) =>
+  Schema.Array(schema).check(Schema.isMinLength(1), Schema.isMaxLength(limits.lines))
+export const DemandBatch = Schema.Struct({
+  ...Request,
+  periods: batch(Schema.Struct({ tenancyId: Name, dueDate: Day, version: Schema.Int })),
+})
+export const ReceiptBatch = Schema.Struct({
+  ...Request,
+  paymentDate: Day,
+  reference: Name,
+  balances: batch(Split),
+})
+export const SendInvoice = Schema.Struct({ ...Request, invoiceId: Name, email: Name })
 export const FinancialCommand = Schema.Union([
+  Schema.Struct({ action: Schema.Literal("demands"), input: DemandBatch }),
+  Schema.Struct({ action: Schema.Literal("receive_batch"), input: ReceiptBatch }),
+  Schema.Struct({ action: Schema.Literal("email_invoice"), input: SendInvoice }),
   Schema.Struct({ action: Schema.Literal("charge"), input: Charge }),
   Schema.Struct({ action: Schema.Literal("receive"), input: Receipt }),
   Schema.Struct({ action: Schema.Literal("allocate"), input: Allocate }),
@@ -176,9 +202,11 @@ export type TenancySource = typeof TenancySource.Type
 export const AccountsView = Schema.Struct({
   today: Day,
   connected: Schema.Boolean,
+  horizon: Day,
   tenancies: Schema.Array(
     Schema.Struct({
       ...TenancySource.fields,
+      version: Schema.Int,
       feeBps: Schema.Int,
       fixedFeePence: nullable(Amount),
       vatRegistered: Schema.Boolean,
@@ -194,6 +222,7 @@ export const AccountsView = Schema.Struct({
     Schema.Struct({
       id: Name,
       invoiceNumber: Name,
+      email: nullable(Schema.String),
       kind: Name,
       tenancyId: nullable(Name),
       description: Schema.String,
@@ -220,6 +249,7 @@ export const AccountsView = Schema.Struct({
       amountPence: Amount,
       unallocatedPence: Amount,
       reconciled: Schema.Boolean,
+      statementDate: nullable(Day),
       reversed: Schema.Boolean,
       locked: Schema.Boolean,
       allocations: Schema.Array(Split),

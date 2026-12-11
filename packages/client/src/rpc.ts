@@ -32,7 +32,7 @@ class Agency extends Context.Service<Agency, AgencyClient>()("@proply/client/Age
 class Setup extends Context.Service<Setup, SetupClient>()("@proply/client/Setup") {}
 class Public extends Context.Service<Public, PublicClient>()("@proply/client/Public") {}
 
-const protocol = (url: string) =>
+export const protocol = (url: string) =>
   RpcClient.layerProtocolHttp({ url }).pipe(
     Layer.provide(FetchHttpClient.layer),
     Layer.provide(Layer.succeed(FetchHttpClient.RequestInit, { credentials: "include" })),

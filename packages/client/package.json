@@ -9,6 +9,7 @@
     "./realtime": "./src/realtime.ts",
     "./tenancy": "./src/tenancy.ts",
     "./rent-increases": "./src/rent-increases.ts",
+    "./accounting": "./src/accounting.ts",
     "./rpc": "./src/rpc.ts"
   },
   "scripts": {

@@ -27,6 +27,42 @@ const date = "2026-01-01"
 describe.skipIf(!hasDatabase)("tenant accounts", () =>
   layer(ScenarioServices(), { excludeTestServices: true })("billing", (test) => {
     test.effect(
+      "credits a property-only landlord top-up without a fee, rejects foreign property and reverses",
+      () =>
+        withBooks(({ actor, branchId, propertyId }) =>
+          Effect.gen(function* () {
+            const input = {
+              branchId,
+              propertyId,
+              tenancyId: null,
+              kind: "landlord_receipt" as const,
+              reference: "TOP-001",
+              paymentDate: date,
+              idempotencyKey: "topup",
+              amountPence: 1000n,
+            }
+            assert.equal(
+              (yield* Effect.flip(recordReceipt(actor, { ...input, propertyId: "unrelated" })))
+                .status,
+              404,
+            )
+            const receipt = yield* recordReceipt(actor, input)
+            assert.deepEqual(yield* recordReceipt(actor, input), receipt)
+            const items = yield* listStatementItems(actor, input)
+            assert.lengthOf(items, 1)
+            assert.equal(items[0]?.tenancyId, null)
+            assert.equal(items[0]?.kind, "landlord_receipt")
+            yield* reverseReceipt(actor, {
+              branchId,
+              paymentId: receipt.id,
+              idempotencyKey: "return",
+              reason: "Returned",
+            })
+            assert.equal((yield* getAvailableBalance(actor, input)).clearedPence, 0n)
+          }),
+        ),
+    )
+    test.effect(
       "keeps suspense separate, rolls back a bad split and reverses a statement-locked reconciled receipt via a contra",
       () =>
         withBooks(({ actor, branchId, tenancyId, propertyId }) =>

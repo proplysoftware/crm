@@ -14,11 +14,13 @@ import {
   inArray,
   isNull,
   properties,
+  parties,
   tenancies,
   billingAccounts,
   sql,
 } from "@proply/db"
 import { addLondonDays, londonDayStart } from "../appraisal/domain/dates"
+import { FINANCE } from "./config"
 import { now } from "../platform"
 import { outstandingRent } from "./invoices"
 import { bankId, total } from "./ledger"
@@ -312,6 +314,21 @@ export const accountsView = (actor: StaffActor, branchId: string) =>
       const bills = yield* db.query.lettingInvoices
         .findMany({ where, orderBy: { dueDate: "desc", invoiceNumber: "desc" } })
         .pipe(Effect.orDie)
+      const partyIds = new Set(bills.flatMap((b) => (b.partyId ? [b.partyId] : [])))
+      const recipients = partyIds.size
+        ? yield* db
+            .select({ id: parties.id, email: parties.email })
+            .from(parties)
+            .where(
+              and(
+                eq(parties.organisationId, ctx.organisationId),
+                inArray(parties.id, [...partyIds]),
+              ),
+            )
+            .pipe(Effect.orDie)
+        : []
+      const emails = new Map(recipients.map((p) => [p.id, p.email]))
+      const statementDates = new Map(reconciliations.map((r) => [r.id, r.statementDate]))
       const payments = yield* db.query.bankPayments
         .findMany({ where, orderBy: { paymentDate: "desc", createdAt: "desc" } })
         .pipe(Effect.orDie)
@@ -351,10 +368,12 @@ export const accountsView = (actor: StaffActor, branchId: string) =>
       return yield* Schema.decodeUnknownEffect(Schema.toType(AccountsView))({
         today: yield* today,
         connected: true,
+        horizon: addLondonDays(yield* today, FINANCE.billingHorizon),
         banks: balances,
         trial,
         tenancies: terms.map(({ t, config, address }) => ({
           tenancyId: t.id,
+          version: t.version,
           propertyId: t.propertyId,
           tenantId: t.leadTenantId,
           landlordId: t.landlordPartyId,
@@ -372,13 +391,18 @@ export const accountsView = (actor: StaffActor, branchId: string) =>
           autoBill: config?.autoBill ?? false,
           vatRegistered: config?.vatRegistered ?? false,
         })),
-        invoices: bills.map((b) => ({ ...b, informationServed: !!b.informationServedAt })),
+        invoices: bills.map((b) => ({
+          ...b,
+          email: emails.get(b.partyId ?? "") ?? null,
+          informationServed: !!b.informationServedAt,
+        })),
         payments: payments.map((p) => {
           const parts = byPayment.get(p.id) ?? []
           return {
             ...p,
             bank: bankById(p.bankAccountId),
             reconciled: !!p.reconciliationId,
+            statementDate: statementDates.get(p.reconciliationId ?? "") ?? null,
             reversed: reversed.has(p.id),
             locked: parts.some((a) => a.claim !== null),
             allocations: parts.map((a) => a.allocation),

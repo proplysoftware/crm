@@ -1,6 +1,7 @@
 import { MAINTENANCE_JOBS } from "@proply/core/maintenance"
 import { Cause, Effect, Exit, Fiber, Layer, Option, Schedule, Schema } from "effect"
 
+import { ACCOUNTING_JOBS, VaultLive } from "@proply/core/accounting"
 import { JOBS, WORKER } from "@proply/core/appraisal"
 import { APPRAISAL_JOBS, type JobDefinition } from "@proply/core/appraisal/services/jobs"
 import { RENT_INCREASE_JOBS, RentReviewBillingLive } from "@proply/core/rent-increases"
@@ -16,7 +17,10 @@ const WorkerLive = Layer.mergeAll(
   PlatformLive,
   RentReviewBillingLive,
   LifecycleDependencies.live,
-).pipe(Layer.provideMerge(IntegrationsLive), Layer.provideMerge(DatabaseLive))
+).pipe(
+  Layer.provideMerge(IntegrationsLive),
+  Layer.provideMerge(Layer.mergeAll(DatabaseLive, VaultLive)),
+)
 
 const withAdvisoryLock = <A, E, R>(name: string, effect: Effect.Effect<A, E, R>) =>
   Effect.scoped(
@@ -52,6 +56,7 @@ const jobs: ReadonlyArray<JobDefinition<unknown, Layer.Success<typeof WorkerLive
   ...LIFECYCLE_JOBS,
   ...MAINTENANCE_JOBS,
   ...RENT_INCREASE_JOBS,
+  ...ACCOUNTING_JOBS,
 ]
 
 const tick = Effect.gen(function* () {
