@@ -11,12 +11,11 @@ import {
   asc,
   sql,
 } from "@proply/db"
-import type { Charge } from "@proply/contracts/accounting"
 import { addLondonDays } from "../appraisal/domain/dates"
 import { sweepComplaints } from "./complaints"
 import { FINANCE, GOVERNANCE, SIGNING } from "./config"
-import { raiseCharge } from "./invoices"
-import { atomic, once, scope, tenancy, today } from "./shared"
+import { raiseScheduled } from "./batch"
+import { atomic, scope, tenancy, today } from "./shared"
 import { runSigning } from "./signing-jobs"
 
 export const billDueRent = Effect.fn("Accounts.billDueRent")(function* () {
@@ -63,18 +62,11 @@ export const billDueRent = Effect.fn("Accounts.billDueRent")(function* () {
             (current.vacateDate && dueDate > current.vacateDate)
           )
             return 0
-          const input: Charge = {
-            branchId: t.branchId,
-            tenancyId: t.id,
-            idempotencyKey: "rent:" + t.id + ":" + dueDate,
-            kind: "rent_demand",
-            amountPence: current.rentPence,
-            description: "Rent demand",
-            dueDate,
-            vat: "exempt",
-            inclusive: true,
-          }
-          yield* once(ctx, input.idempotencyKey, "charge", input, raiseCharge(ctx, input))
+          const setting = yield* db.query.billingAccounts
+            .findFirst({ where: { ...scope(ctx), tenancyId: t.id } })
+            .pipe(Effect.orDie)
+          if (!setting?.autoBill || current.serviceLevel === "let_only") return 0
+          yield* raiseScheduled(ctx, t.id, dueDate, current.rentPence)
           return 1
         }),
       ),

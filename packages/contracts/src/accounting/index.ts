@@ -23,6 +23,7 @@ const call = <
 ) => Rpc.make(tag, { payload, success, error: AccountingError })
 export class AccountingRpcs extends RpcGroup.make(
   call("AccountsView", Branch, AccountsView),
+  call("InvoiceFile", { ...Branch, invoiceId: Name }, SignedFile),
   call("AccountsPost", { command: FinancialCommand }, Booking),
   call("EnvelopeList", Branch, EnvelopeList),
   call("EnvelopePost", { command: EnvelopeCommand }, Booking),

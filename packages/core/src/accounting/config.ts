@@ -3,6 +3,7 @@ export const FINANCE = {
   base: 10000n,
   rates: { standard: 2000n, reduced: 500n, zero_rated: 0n, exempt: 0n },
   billingHorizon: 5,
+  invoiceLinkTtl: 30 * DAY_MS,
   graceDays: 2,
   depositWarnings: [14, 21, 28, 30],
   arrears: [1, 31, 61],

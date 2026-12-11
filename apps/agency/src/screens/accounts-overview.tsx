@@ -16,6 +16,7 @@ import {
   NoteField,
 } from "@proply/ui/components/action-form"
 import { AppraisalOptionSelect } from "@proply/ui/components/appraisal-option-select"
+import { savePdf } from "@proply/ui/lib/pdf"
 import { Badge } from "@proply/ui/components/badge"
 import { PageHeader } from "@proply/ui/components/page-header"
 import {
@@ -75,6 +76,41 @@ export function AccountsOverviewScreen({ branchId: initial }: { branchId?: strin
   const tenancy = view?.tenancies.find((t) => t.tenancyId === selected) ?? view?.tenancies[0]
   const tenancyId = tenancy?.tenancyId
   const bills = view?.invoices ?? []
+  const [query, setQuery] = useState("")
+  const [type, setType] = useState("all")
+  const [state, setState] = useState("all")
+  const [bankQuery, setBankQuery] = useState("")
+  const due =
+    view?.tenancies.filter(
+      (t) =>
+        t.nextDue &&
+        t.nextDue <= view.horizon &&
+        t.rentPence > 0n &&
+        t.status !== "open" &&
+        t.serviceLevel !== "let_only",
+    ) ?? []
+  const references = new Map(view?.tenancies.map((t) => [t.tenancyId, t.reference]))
+  const visible = bills.filter(
+    (b) =>
+      (type === "all" || type === b.kind) &&
+      (state === "all" || state === b.status) &&
+      [b.invoiceNumber, b.description, references.get(b.tenancyId ?? "")].some((v) =>
+        v?.toLowerCase().includes(query.trim().toLowerCase()),
+      ),
+  )
+  const outstanding = visible.filter(
+    (b) => b.kind === "rent_demand" && b.balancePence > 0n && b.tenancyId,
+  )
+  const movements =
+    view?.payments.filter((p) =>
+      [
+        p.reference,
+        title(p.bank),
+        p.paymentDate,
+        title(p.kind),
+        references.get(p.tenancyId ?? ""),
+      ].some((v) => v?.toLowerCase().includes(bankQuery.trim().toLowerCase())),
+    ) ?? []
   const positions = view?.banks.find((b) => b.bank === bank)
   const available = view?.payments.filter((p) => p.bank === bank && !p.reconciled) ?? []
   const checked = available.filter((p) => matches.includes(p.id))
@@ -123,6 +159,10 @@ export function AccountsOverviewScreen({ branchId: initial }: { branchId?: strin
             options={branches}
             onValueChange={(b) => {
               reset()
+              setQuery("")
+              setType("all")
+              setState("all")
+              setBankQuery("")
               select(b)
             }}
           />
@@ -162,6 +202,43 @@ export function AccountsOverviewScreen({ branchId: initial }: { branchId?: strin
               </TabsList>
             </div>
             <TabsPanel value="billing" className="mt-5 grid gap-4">
+              {due.length > 0 && (
+                <ActionPanel title={"Rent due by " + view.horizon + " (" + due.length + ")"}>
+                  <p className="text-xs text-muted-foreground">
+                    The amounts below show the full interval. Posting applies partial periods and
+                    available advance payments. Management fees accrue on cleared rent.
+                  </p>
+                  <ActionForm
+                    label="Issue selected demands"
+                    onSubmit={(f, k) =>
+                      submit({
+                        action: "demands",
+                        input: {
+                          branchId,
+                          idempotencyKey: k,
+                          periods: due
+                            .filter((t) => f.has(t.tenancyId))
+                            .map((t) => ({
+                              tenancyId: t.tenancyId,
+                              dueDate: t.nextDue,
+                              version: t.version,
+                            })),
+                        },
+                      })
+                    }
+                  >
+                    {due.map((t) => (
+                      <CheckField
+                        key={t.tenancyId + ":" + t.version}
+                        name={t.tenancyId}
+                        label={
+                          t.reference + " " + t.address + " " + t.nextDue + " " + money(t.rentPence)
+                        }
+                      />
+                    ))}
+                  </ActionForm>
+                </ActionPanel>
+              )}
               {tenancy ? (
                 <div key={tenancy.tenancyId} className="grid gap-4">
                   <ChoiceField
@@ -341,6 +418,84 @@ export function AccountsOverviewScreen({ branchId: initial }: { branchId?: strin
                 </p>
               )}
               <h2 className="font-semibold">Branch invoices</h2>
+              <div className="grid items-end gap-3 sm:grid-cols-3">
+                <TextField
+                  name="find"
+                  required={false}
+                  label="Find an invoice"
+                  placeholder="Number, tenancy or description"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+                <ChoiceField
+                  name="type"
+                  label="Invoice type"
+                  selected={type}
+                  onSelect={setType}
+                  options={options(["all", ...new Set(bills.map((b) => b.kind))])}
+                />
+                <ChoiceField
+                  name="status"
+                  label="Status"
+                  selected={state}
+                  onSelect={setState}
+                  options={options(["all", ...new Set(bills.map((b) => b.status))])}
+                />
+              </div>
+              {outstanding.length > 0 && (
+                <ActionPanel title="Record cleared rent in bulk">
+                  <p className="text-xs text-muted-foreground">
+                    Select one row for each cleared payment in this batch. Record partial payments
+                    individually.
+                  </p>
+                  <ActionForm
+                    label="Record full balances"
+                    onSubmit={(f, k) =>
+                      submit({
+                        action: "receive_batch",
+                        input: {
+                          branchId,
+                          idempotencyKey: k,
+                          paymentDate: field(f, "date"),
+                          reference: field(f, "reference"),
+                          balances: outstanding
+                            .filter((b) => f.has(b.id))
+                            .map((b) => ({ invoiceId: b.id, amountPence: b.balancePence })),
+                        },
+                      })
+                    }
+                  >
+                    <TextField
+                      label="Cleared date"
+                      name="date"
+                      type="date"
+                      defaultValue={view.today}
+                      max={view.today}
+                    />
+                    <TextField label="Batch reference" name="reference" />
+                    {outstanding.map((b) => (
+                      <CheckField
+                        key={b.id + ":" + b.balancePence}
+                        name={b.id}
+                        label={
+                          b.invoiceNumber +
+                          " " +
+                          (references.get(b.tenancyId ?? "") ?? "") +
+                          " " +
+                          b.dueDate +
+                          " " +
+                          money(b.balancePence)
+                        }
+                      />
+                    ))}
+                    <CheckField
+                      required
+                      name="checked"
+                      label="I verified each full balance against cleared funds"
+                    />
+                  </ActionForm>
+                </ActionPanel>
+              )}
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -359,7 +514,7 @@ export function AccountsOverviewScreen({ branchId: initial }: { branchId?: strin
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {bills.map((b) => (
+                  {visible.map((b) => (
                     <TableRow key={b.id}>
                       <TableCell>
                         <span className="font-medium">{b.invoiceNumber}</span>
@@ -394,6 +549,38 @@ export function AccountsOverviewScreen({ branchId: initial }: { branchId?: strin
                         {b.tdpReference && <p className="text-xs">{b.tdpReference}</p>}
                       </TableCell>
                       <TableCell>
+                        <ActionForm
+                          label="PDF"
+                          compact
+                          success=""
+                          onSubmit={async () =>
+                            savePdf(
+                              await accounts((c) => c.InvoiceFile({ branchId, invoiceId: b.id })),
+                            )
+                          }
+                        />
+                        {b.email && b.kind !== "contractor_invoice" && b.status !== "cancelled" && (
+                          <ActionPanel title="Email">
+                            <ActionForm
+                              compact
+                              label="Send private link"
+                              success="Queued"
+                              onSubmit={(_, k) =>
+                                submit({
+                                  action: "email_invoice",
+                                  input: {
+                                    branchId,
+                                    invoiceId: b.id,
+                                    idempotencyKey: k,
+                                    email: b.email,
+                                  },
+                                })
+                              }
+                            >
+                              <CheckField required name="confirm" label={"Send to " + b.email} />
+                            </ActionForm>
+                          </ActionPanel>
+                        )}
                         {b.status === "unpaid" && billTypes.some((k) => k === b.kind) && (
                           <ActionPanel title="Cancel">
                             <ActionForm
@@ -470,13 +657,27 @@ export function AccountsOverviewScreen({ branchId: initial }: { branchId?: strin
                   ))}
                 </TableBody>
               </Table>
-              {!bills.length && <p className="text-sm text-muted-foreground">No invoices yet.</p>}
+              {!visible.length && (
+                <p className="text-sm text-muted-foreground">
+                  {bills.length ? "No invoices match these filters." : "No invoices yet."}
+                </p>
+              )}
             </TabsPanel>
             <TabsPanel value="payments" className="mt-5 grid gap-3">
-              {!view.payments.length && (
-                <p className="text-sm text-muted-foreground">No bank movements yet.</p>
+              <TextField
+                name="findPayments"
+                required={false}
+                label="Find a bank movement"
+                placeholder="Date, account, tenancy or reference"
+                value={bankQuery}
+                onChange={(e) => setBankQuery(e.target.value)}
+              />
+              {!movements.length && (
+                <p className="text-sm text-muted-foreground">
+                  {view.payments.length ? "No matching movements." : "No bank movements yet."}
+                </p>
               )}
-              {view.payments.map((p) => (
+              {movements.map((p) => (
                 <article className="grid gap-3 rounded-xl border bg-card p-4 text-sm" key={p.id}>
                   <header className="flex flex-wrap items-center gap-3">
                     <span>{p.paymentDate}</span>
@@ -671,7 +872,25 @@ export function AccountsOverviewScreen({ branchId: initial }: { branchId?: strin
                         <TableCell>{r.date}</TableCell>
                         <TableCell>{money(r.opening)}</TableCell>
                         <TableCell>{money(r.closing)}</TableCell>
-                        <TableCell>{r.count}</TableCell>
+                        <TableCell>
+                          {r.count ? (
+                            <details>
+                              <summary className="cursor-pointer">{r.count} matched</summary>
+                              {view.payments
+                                .filter((p) => p.bank === r.bank && p.statementDate === r.date)
+                                .map((p) => (
+                                  <div key={p.id} className="flex justify-between gap-4">
+                                    <span>
+                                      {p.paymentDate} {p.reference}
+                                    </span>
+                                    <span className="tabular-nums">{money(signed(p))}</span>
+                                  </div>
+                                ))}
+                            </details>
+                          ) : (
+                            "No movement"
+                          )}
+                        </TableCell>
                       </TableRow>
                     ))}
                 </TableBody>

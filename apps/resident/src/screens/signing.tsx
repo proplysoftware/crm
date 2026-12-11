@@ -22,15 +22,16 @@ import { OwnerPrivacyMeta, useDocumentTitle } from "./owner-common"
 interface Props {
   token: string
   copy: boolean
+  invoice?: boolean
 }
-export function SigningScreen({ token, copy }: Props) {
-  useDocumentTitle(copy ? "Your signed document" : "Review and sign")
+export function SigningScreen({ token, copy, invoice }: Props) {
+  useDocumentTitle(invoice ? "Your invoice" : copy ? "Your signed document" : "Review and sign")
   const api = useMemo(() => signingClient(apiOrigin, token), [token])
   const [result, setResult] = useState("")
   const [nonce] = useState(() => crypto.randomUUID())
   const { data, error, isPending } = useQuery<SignedFile | SigningPage>({
     queryKey: ["private-document", nonce],
-    queryFn: copy ? api.copy : api.read,
+    queryFn: invoice ? api.invoice : copy ? api.copy : api.read,
     enabled: !result,
     retry: false,
     refetchOnWindowFocus: false,
@@ -42,7 +43,9 @@ export function SigningScreen({ token, copy }: Props) {
       <OwnerPrivacyMeta />
       <header className="flex items-center justify-between gap-4 border-b pb-4">
         <span className="text-lg font-semibold tracking-tight">Proply</span>
-        <Badge variant="outline">{copy ? "Signed copy" : "Private invitation"}</Badge>
+        <Badge variant="outline">
+          {invoice ? "Invoice" : copy ? "Signed copy" : "Private invitation"}
+        </Badge>
       </header>
       {result ? (
         <h1 role="status" className="text-xl font-semibold">

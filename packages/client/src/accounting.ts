@@ -44,6 +44,7 @@ export const signingClient = (origin: string, token: string) => {
   const link = path + "sign/" + encodeURIComponent(token)
   return {
     read: () => load(link, SigningPage),
+    invoice: () => load(path + "doc/invoice/" + encodeURIComponent(token), SignedFile),
     copy: () => load(path + "doc/" + encodeURIComponent(token), SignedFile),
     submit: (decision: SigningDecision, key: string) =>
       load(link, Booking, {
