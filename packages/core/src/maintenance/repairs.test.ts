@@ -756,6 +756,61 @@ describe.skipIf(!hasDatabase)("repair journeys", () => {
           }),
         ),
     )
+    test.effect(
+      "refreshes matching instructions without reassigning live work or changing its cost",
+      () =>
+        withBooks(({ actor, branchId, tenancyId, owner, propertyId }) =>
+          Effect.gen(function* () {
+            const db = yield* Database
+            yield* db
+              .update(tenancies)
+              .set({ managementAuthority: "agency_managed" })
+              .where(eq(tenancies.id, tenancyId))
+            const { command, create, change, view, link, direct, contractorId } = yield* setup(
+              actor,
+              branchId,
+              propertyId,
+              owner,
+            )
+            const { id } = yield* create()
+            const orderId = (yield* change(id, 1, direct)).workOrderId ?? ""
+            const first = yield* view(id)
+            const old = yield* link("jobs", contractorId, id, orderId)
+            const update = (version: number, markupBps: number) =>
+              command({
+                _tag: "target",
+                version,
+                existingId: first.target.id,
+                propertyId,
+                blockId: null,
+                terms: { ...first.target.terms, markupBps, evidence: "Renewed agreement" },
+              })
+            yield* update(first.target.version, 1000)
+            yield* Effect.flip(portalView(old))
+            const refresh = { _tag: "refreshAuthority" } as const
+            yield* Effect.flip(change(id, 2, refresh))
+            yield* update(first.target.version + 1, 0)
+            yield* Effect.flip(
+              maintenanceCommand(
+                { ...actor, role: "negotiator" },
+                {
+                  branchId,
+                  key: randomUUID(),
+                  command: { _tag: "change", issueId: id, version: 2, action: refresh },
+                },
+              ),
+            )
+            yield* change(id, 2, refresh)
+            const current = yield* view(id)
+            assert.equal(current.target.terms.evidence, "Renewed agreement")
+            assert.deepEqual(current.orders, first.orders)
+            yield* Effect.flip(portalView(old))
+            const renewed = yield* link("jobs", contractorId, id, orderId)
+            assert.equal((yield* portalView(renewed)).issue?.orders[0]?.id, orderId)
+            yield* Effect.flip(change(id, 3, refresh))
+          }),
+        ),
+    )
     test.effect("blocks planned invoice posting until the linked compliance review succeeds", () =>
       withBooks((b) =>
         Effect.gen(function* () {

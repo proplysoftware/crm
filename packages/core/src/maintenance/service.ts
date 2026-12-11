@@ -7,6 +7,7 @@ import {
   type DeskQuery,
   type RepairAction,
   type StaffCommand,
+  type TargetTerms,
 } from "@proply/contracts/maintenance"
 import {
   Database,
@@ -341,6 +342,16 @@ const close = Effect.fn("Repair.close")(function* (
     )
     .pipe(Effect.orDie)
 })
+const termsIdentity = (terms: TargetTerms) =>
+  digest({
+    ...terms,
+    evidence: null,
+    assetSupplier: null,
+    propertySupplier: null,
+    landlordSupplier: null,
+    blockSupplier: null,
+    keySets: [],
+  })
 export const changeIssue = Effect.fn("Repair.change")(function* (
   p: Principal,
   id: string,
@@ -382,18 +393,38 @@ export const changeIssue = Effect.fn("Repair.change")(function* (
       break
     }
     case "refreshAuthority": {
-      if (!manager(p) || outstanding(i).some((o) => !settled(o))) return yield* forbidden()
+      if (!manager(p)) return yield* forbidden()
       const target = yield* targetFor(p, i.target.id)
+      if (target.version === i.target.version) return yield* conflict()
       yield* verifyCurrent(p, target)
+      const previous = i.target.terms
       if (
-        target.terms.tenancyId !== i.target.terms.tenancyId &&
-        i.target.terms.service !== "unverified"
+        (previous.service !== "unverified" && previous.tenancyId !== target.terms.tenancyId) ||
+        (previous.landlordId && previous.landlordId !== target.terms.landlordId) ||
+        (previous.tenancyId &&
+          target.terms.occupiers.some((party) => !previous.occupiers.includes(party)))
       )
-        return yield* fail("Open a new issue for the new tenancy.")
+        return yield* fail("Open a new issue for the changed tenancy or ownership.")
+      if (termsIdentity(previous) !== termsIdentity(target.terms)) {
+        if (outstanding(i).length)
+          return yield* fail(
+            "Do not change the terms of an existing work order. Review the commitments first.",
+          )
+        i.authority = authority(target.terms)
+        i.overrideWal = null
+        i.warrantyDeclined = false
+        if (previous.occupiers.some((party) => !target.terms.occupiers.includes(party))) {
+          i.allowKeys = false
+          i.accessNotes = null
+        }
+      }
+      yield* audit(
+        p,
+        id,
+        "maintenance.instruction_reviewed",
+        JSON.stringify({ from: i.target.version, to: target.version }),
+      )
       i.target = target
-      i.authority = authority(target.terms)
-      i.overrideWal = null
-      i.warrantyDeclined = false
       i.quotes = i.quotes.map((q) => (q.status === "approved" ? q : { ...q, status: "withdrawn" }))
       break
     }
