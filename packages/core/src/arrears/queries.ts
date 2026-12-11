@@ -23,7 +23,7 @@ import {
 import { now, requireBranchAccess, decodeStored } from "../platform"
 import { ARREARS_CONFIG as C } from "./arrears-config"
 import { days } from "./calendar"
-import { sumPostings } from "./finance"
+import { repaymentsDue, sumPostings } from "./finance"
 import { readPosition, type Review } from "./position"
 import { activePlan, blockers, overdue, principal, readiness, tenants } from "./rules"
 import { checkStaff, decodeCase, findCase, readPostings, sourceError } from "./store"
@@ -165,6 +165,7 @@ export const getArrearsCase = Effect.fn("Arrears.get")(function* (
     rentPence: p.rentPence,
     interestPence: yield* interestBalance(review),
     indemnifiedPence: sumPostings(postings, "rgi_claim_payout"),
+    recoveries: yield* repaymentsDue(review),
     deliveries,
     postings,
     abatement: a.state.abatements,

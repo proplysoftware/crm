@@ -8,7 +8,17 @@ import { cash, credit, debit, post, getTenancyBalances } from "../accounting/led
 import { item } from "../accounting/invoices"
 import { addLondonDays } from "../appraisal/domain/dates"
 import { activePlan, assured, blockers, interest, overdue, principal } from "./rules"
-import { blocked, digest, event, problem, readPostings, scope, task, type Account } from "./store"
+import {
+  archivedClaims,
+  blocked,
+  digest,
+  event,
+  problem,
+  readPostings,
+  scope,
+  task,
+  type Account,
+} from "./store"
 import type { Review } from "./position"
 import { cancelPending } from "./delivery"
 
@@ -115,32 +125,52 @@ const recoverable = (review: Review) => {
   }
   return recovered
 }
+const availableRecovery = Effect.fn("Arrears.availableRecovery")(function* (review: Review) {
+  const list = yield* readPostings(review.account)
+  return min(reserved(list), recoverable(review)) - sumPostings(list, "rgi_reimbursement")
+})
+export const repaymentsDue = Effect.fn("Arrears.repaymentsDue")(function* (review: Review) {
+  const results: { cycleId: string; claimReference: string; availablePence: bigint }[] = []
+  for (const account of [review.account, ...(yield* archivedClaims(review.account))]) {
+    const { cycleId, claimReference } = account.state
+    if (!claimReference) continue
+    const availablePence = yield* availableRecovery({ ...review, account })
+    if (availablePence > 0n) results.push({ cycleId, claimReference, availablePence })
+  }
+  return results
+})
 export const insurancePayment = Effect.fn("Arrears.insurancePayment")(function* (
   review: Review,
   actor: StaffActor,
   input: Extract<Action, { kind: "payout" | "reimburse" }>,
 ) {
   const { account: a, position: p, today } = review
-  if (!a.state.claimReference) return yield* blocked("Record the insurer claim first.")
-  const list = yield* readPostings(a)
+  const previous = yield* archivedClaims(a)
   if (input.kind === "reimburse") {
-    const available =
-      min(reserved(list), recoverable(review)) - sumPostings(list, "rgi_reimbursement")
+    const account = [a, ...previous].find(
+      (x) => x.state.cycleId === (input.cycleId ?? a.state.cycleId),
+    )
+    if (!account?.state.claimReference)
+      return yield* blocked("Choose a recorded claim on this tenancy.")
+    const claim = { ...review, account }
+    const available = yield* availableRecovery(claim)
     if (input.amountPence > available)
       return yield* blocked("Reimbursement exceeds the amount recovered.")
     return yield* insuranceJournal(
-      review,
+      claim,
       actor.userId,
       "rgi_reimbursement",
       input.amountPence,
       input.reference,
     )
   }
+  if (!a.state.claimReference) return yield* blocked("Record the insurer claim first.")
   const indemnities = [...a.state.indemnities]
+  const earlier = previous.flatMap((x) => x.state.indemnities)
   let remaining = input.amountPence
   for (const d of overdue(p, today)) {
     const baseline = paid(d)
-    const prior = indemnities
+    const prior = [...earlier, ...indemnities]
       .filter((x) => x.invoiceId === d.id)
       .reduce((n, x) => (x.baselinePence + x.pence > n ? x.baselinePence + x.pence : n), baseline)
     const tranche = min(remaining, d.balancePence - (prior - baseline))
@@ -160,6 +190,10 @@ export const insurancePayment = Effect.fn("Arrears.insurancePayment")(function* 
   a.state = { ...a.state, indemnities }
 })
 export const reserveRecovery = Effect.fn("Arrears.reserveRecovery")(function* (review: Review) {
+  for (const account of [review.account, ...(yield* archivedClaims(review.account))])
+    yield* reserveClaim({ ...review, account })
+})
+const reserveClaim = Effect.fn("Arrears.reserveClaim")(function* (review: Review) {
   const { account: a, position: p } = review
   if (!a.state.indemnities.length) return
   const recovered = recoverable(review)

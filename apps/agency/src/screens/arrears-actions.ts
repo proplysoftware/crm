@@ -142,8 +142,9 @@ const readAction = (draft: Draft, data: FormData) => {
     case "claim":
       return { kind, reference }
     case "payout":
-    case "reimburse":
       return { kind, reference, amountPence: pence("amount") }
+    case "reimburse":
+      return { kind, reference, cycleId: text("cycleId"), amountPence: pence("amount") }
     case "waive":
       return { kind, reason }
     case "write_off":

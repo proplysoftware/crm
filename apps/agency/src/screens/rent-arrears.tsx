@@ -117,6 +117,7 @@ export function RentArrearsScreen({ branchId = "all" }: RentArrearsScreenProps) 
   const [reason, setReason] = useState<typeof HoldReason.Type>("bank_error_investigation")
   const [basis, setBasis] = useState<CaseDetail["policy"]["interestBasis"]>("disabled")
   const [party, setParty] = useState("")
+  const [repaymentCycle, setRepaymentCycle] = useState("")
   const [ground, setGround] = useState("8")
   const [count, setCount] = useState(1)
   const root = ["ledger", "arrears", workspace?.organisationId, me?.userId]
@@ -190,6 +191,7 @@ export function RentArrearsScreen({ branchId = "all" }: RentArrearsScreenProps) 
     mutation.reset()
     setCount(1)
     setParty("")
+    setRepaymentCycle(d.recoveries[0]?.cycleId ?? "")
     setGround(d.lifecycle?.notice?.grounds.find((g) => ["8", "10", "11"].includes(g)) ?? "8")
     setReason(
       kind === "release"
@@ -415,6 +417,7 @@ export function RentArrearsScreen({ branchId = "all" }: RentArrearsScreenProps) 
                               key={kind}
                               onClick={() => choose(kind)}
                               disabled={
+                                (kind === "reimburse" && !d.recoveries.length) ||
                                 (kind === "notice" && d.lifecycle?.notice?.kind !== "section_8") ||
                                 (kind === "possession" && !d.lifecycle?.possession) ||
                                 (kind === "release" &&
@@ -573,6 +576,12 @@ export function RentArrearsScreen({ branchId = "all" }: RentArrearsScreenProps) 
                     <p>Insurer reference {d.state.insurerReference ?? "not notified"}</p>
                     <p>Claim {d.state.claimReference ?? "not submitted"}</p>
                     <p>Indemnity received {rentAmount(d.indemnifiedPence)}</p>
+                    {d.recoveries.map((r) => (
+                      <div key={r.cycleId} className="flex flex-wrap gap-2">
+                        <span>Repay insurer for claim {r.claimReference}</span>
+                        <strong>{rentAmount(r.availablePence)}</strong>
+                      </div>
+                    ))}
                     {d.policy.evidence.map((e) => (
                       <p key={e}>{e}</p>
                     ))}
@@ -957,6 +966,20 @@ export function RentArrearsScreen({ branchId = "all" }: RentArrearsScreenProps) 
                       }
                     />
                   </Field>
+                )}
+                {op === "reimburse" && (
+                  <>
+                    <SelectField
+                      label="Claim and amount available"
+                      value={repaymentCycle}
+                      options={original.recoveries.map((r) => ({
+                        value: r.cycleId,
+                        label: r.claimReference + " (" + rentAmount(r.availablePence) + ")",
+                      }))}
+                      onValueChange={setRepaymentCycle}
+                    />
+                    <input type="hidden" name="cycleId" value={repaymentCycle} />
+                  </>
                 )}
                 {(op === "payout" || op === "reimburse") && (
                   <Field>

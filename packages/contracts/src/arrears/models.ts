@@ -331,6 +331,7 @@ export const CaseDetail = S.Struct({
   rentPence: Money,
   interestPence: Money,
   indemnifiedPence: Money,
+  recoveries: S.Array(S.Struct({ cycleId: Key, claimReference: Text, availablePence: Positive })),
   deliveries: S.Array(Delivery),
   history: S.Array(S.Struct({ action: S.String, at: S.String, detail: S.NullOr(S.String) })),
   postings: S.Array(S.Struct({ ...Posting.fields, id: Key, journalId: Key })),

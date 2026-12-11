@@ -2,7 +2,16 @@ import { createHash, randomUUID } from "node:crypto"
 import { Effect, Schema } from "effect"
 import { NotFound, type StaffActor } from "@proply/contracts/appraisal"
 import { ArrearsError, CaseState, Policy, Posting, type Abatement } from "@proply/contracts/arrears"
-import { and, arrearsCases, arrearsCommands, Database, eq, tenancies } from "@proply/db"
+import {
+  and,
+  arrearsCases,
+  arrearsCommands,
+  arrearsCycles,
+  Database,
+  eq,
+  sql,
+  tenancies,
+} from "@proply/db"
 import {
   Audit,
   Outbox,
@@ -229,6 +238,29 @@ export const save = Effect.fn("Arrears.save")(function* (account: Account, at: D
     .set({ state, policy, version: account.version + 1, reviewedAt: at })
     .where(eq(arrearsCases.id, account.id))
     .pipe(Effect.orDie)
+})
+export const archivedClaims = Effect.fn("Arrears.archivedClaims")(function* (account: Account) {
+  const db = yield* Database
+  const rows = yield* db
+    .select()
+    .from(arrearsCycles)
+    .where(
+      and(
+        eq(arrearsCycles.caseId, account.id),
+        sql`jsonb_array_length(${arrearsCycles.snapshot}->'indemnities') > 0`,
+      ),
+    )
+    .orderBy(arrearsCycles.createdAt)
+    .pipe(Effect.orDie)
+  return yield* Effect.forEach(rows, (row) =>
+    Effect.gen(function* () {
+      const state = yield* decodeStored(CaseState, { table: "arrears_cycles", rowId: row.id })(
+        row.snapshot,
+      ).pipe(Effect.mapError(sourceError))
+      if (state.cycleId !== row.id || !state.claimReference) return yield* sourceError()
+      return { ...account, state }
+    }),
+  )
 })
 export const readPostings = Effect.fn("Arrears.readPostings")(function* (account: Account) {
   const db = yield* Database

@@ -281,6 +281,15 @@ describe.skipIf(!hasDatabase)("arrears on the tenancy master and ledger", () =>
           assert.equal(replacements.length, 1)
           assert.equal(replacements[0]?.partyId, b.lead)
           assert.isFalse(replacements[0]?.body.includes("Former sharer"))
+          yield* db
+            .update(parties)
+            .set({ displayName: "Current name" })
+            .where(eq(parties.id, b.lead))
+            .pipe(Effect.orDie)
+          yield* x.run(first)
+          const latest = (yield* x.get()).deliveries.filter((d) => d.status === "pending")
+          assert.equal(latest.length, 1)
+          assert.isTrue(latest[0]?.body.includes("Current name"))
           yield* x.post(first)
         }),
       ),
@@ -952,6 +961,57 @@ describe.skipIf(!hasDatabase)("arrears on the tenancy master and ledger", () =>
               "reimburse",
             )
             assert.equal((yield* getTenancyBalances(b.actor, b)).suspensePence, 0n)
+            const cycleId = after.state.cycleId
+            const lastPayment = yield* x.pay(50001n, first, "settled")
+            assert.equal((yield* x.get()).state.outcome, "cleared")
+            yield* createCharge(b.actor, {
+              branchId: b.branchId,
+              tenancyId: b.tenancyId,
+              kind: "rent_demand",
+              dueDate: "2026-06-29",
+              description: "Next four weeks",
+              amountPence: 100001n,
+              vat: "exempt",
+              inclusive: true,
+              idempotencyKey: "next-rent",
+            })
+            const next = "2026-07-02"
+            yield* x.check(next)
+            yield* x.run(next)
+            const current = yield* x.get(next)
+            assert.notEqual(current.state.cycleId, cycleId)
+            assert.deepEqual(current.recoveries, [
+              { cycleId, claimReference: "CLAIM-123", availablePence: 50001n },
+            ])
+            assert.isTrue(
+              yield* Effect.isFailure(
+                x.execute(
+                  { kind: "reimburse", cycleId: "other", reference: "BACS-2", amountPence: 50001n },
+                  "wrong-case",
+                  next,
+                ),
+              ),
+            )
+            yield* reverseReceipt(b.actor, {
+              branchId: b.branchId,
+              paymentId: lastPayment.id,
+              reason: "Returned receipt",
+              idempotencyKey: "return-previous",
+            })
+            assert.equal((yield* getTenancyBalances(b.actor, b)).suspensePence, 0n)
+            assert.deepEqual((yield* x.get(next)).recoveries, [])
+            yield* x.pay(50001n, next, "repaid")
+            yield* x.execute(
+              { kind: "reimburse", cycleId, amountPence: 50001n, reference: "BACS-2" },
+              "historic-repayment",
+              next,
+            )
+            assert.equal((yield* getTenancyBalances(b.actor, b)).suspensePence, 0n)
+            const latest = yield* x.get(next)
+            assert.deepEqual(latest.recoveries, [])
+            assert.equal(latest.summary.principalPence, 100001n)
+            assert.equal(latest.state.claimReference, null)
+            assert.equal(latest.indemnifiedPence, 0n)
           }),
         ),
     )
