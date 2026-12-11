@@ -442,10 +442,7 @@ export class AgencyAppraisalRpcs extends RpcGroup.make(
     "InstructionRecordFinanceSetup",
     {
       instructionId: P.InstructionId,
-      bankAccountVerified: Schema.Boolean,
-      nrlStatus: Schema.Literals(["uk_resident", "overseas_exempt", "overseas_withholding"]),
-      landlordWalPence: Nullable(P.Pence),
-      minimumBalancePence: Nullable(P.Pence),
+      ...M.FinanceSetup.fields,
     },
     M.Instruction,
   ),

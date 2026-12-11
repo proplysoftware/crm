@@ -1,7 +1,7 @@
-import { Effect, Schema } from "effect"
+import { Effect } from "effect"
 
 import {
-  Pence,
+  FinanceSetup,
   type RevocationReason,
   type SigningChannel,
   type StaffActor,
@@ -35,14 +35,6 @@ import { setInstructionMonitoring, startRequiredVerifications } from "./verifica
 const MANAGER_ROLES = ["manager", "admin"] as const
 const SIGNABLE_STATUSES: ReadonlySet<string> = new Set(["draft", "contract_sent"])
 const COOLING_OFF_ENDED = "instruction.cooling_off_ended"
-
-const FinanceSetup = Schema.Struct({
-  bankAccountVerified: Schema.Boolean,
-  nrlStatus: Schema.Literals(["uk_resident", "overseas_exempt", "overseas_withholding"]),
-  landlordWalPence: Schema.NullOr(Pence),
-  minimumBalancePence: Schema.NullOr(Pence),
-})
-type FinanceSetup = typeof FinanceSetup.Type
 
 export const instructionList = Effect.fn("Instructions.list")(function* (
   actor: StaffActor,
