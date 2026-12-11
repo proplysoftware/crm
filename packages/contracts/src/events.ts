@@ -8,6 +8,7 @@ export const DomainEntity = Schema.Literals([
   "diary",
   "document",
   "ledger",
+  "complaint",
   "valuation",
   "instruction",
   "listing",
