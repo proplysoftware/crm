@@ -23,3 +23,4 @@ export * from "./tenancy-schema"
 
 export * from "./compliance-schema"
 export * from "./lettings-schema"
+export * from "./accounting-schema"

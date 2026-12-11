@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./accounting": "./src/accounting/index.ts",
     ".": "./src/index.ts",
     "./compliance": "./src/compliance/index.ts",
     "./events": "./src/events.ts",
