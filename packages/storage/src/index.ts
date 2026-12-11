@@ -1,10 +1,11 @@
-import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3"
+import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3"
 import { Config, Context, Effect, Layer, Option } from "effect"
 
 export class Storage extends Context.Service<
   Storage,
   {
     readonly enabled: boolean
+    readonly read?: (key: string) => Effect.Effect<Uint8Array | null>
     readonly put: (key: string, bytes: Uint8Array, contentType: string) => Effect.Effect<boolean>
   }
 >()("@proply/storage/Storage") {
@@ -21,6 +22,13 @@ export class Storage extends Context.Service<
       })
       return Storage.of({
         enabled: true,
+        read: (key) =>
+          Effect.tryPromise(async (signal) => {
+            const result = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }), {
+              abortSignal: signal,
+            })
+            return result.Body ? result.Body.transformToByteArray() : null
+          }).pipe(Effect.orElseSucceed(() => null)),
         put: (key, bytes, contentType) =>
           Effect.tryPromise((signal) =>
             client.send(
