@@ -2,29 +2,17 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { Cause, Effect, Exit, Fiber } from "effect"
 import { HttpRouter, HttpMiddleware, HttpServerRequest } from "effect/http"
 
-import { COMPLIANCE_BODY_LIMIT } from "@proply/contracts/compliance"
-import { RENT_LIMITS } from "@proply/contracts/rent-increases"
-import { limits } from "@proply/contracts/accounting"
 import { pool as authPool } from "@proply/db/client"
 
 import { AppLive } from "./app"
-import { API, apiPort, privatePath } from "./config"
+import { apiPort, privatePath, requestBodyLimit } from "./config"
 
 type WebHandler = (request: Request) => Promise<Response>
 
 class BodyTooLarge extends Error {}
 async function readBody(req: IncomingMessage, path: string): Promise<Uint8Array<ArrayBuffer>> {
   const chunks: Array<Buffer> = []
-  const max =
-    privatePath(path) || path.startsWith("/rpc/public/rent-increases")
-      ? limits.body
-      : path.startsWith("/rpc/rent-increases") || path.startsWith("/api/v1/rent-increases/")
-        ? Math.ceil(RENT_LIMITS.evidenceBytes / 3) * 4 + limits.body
-        : path === "/rpc/accounting" || path.startsWith("/rpc/accounting/")
-          ? limits.pdf + limits.body
-          : path.startsWith(API.rpcPaths.compliance)
-            ? COMPLIANCE_BODY_LIMIT
-            : Infinity
+  const max = requestBodyLimit(path)
   if (Number(req.headers["content-length"]) > max) throw new BodyTooLarge()
   let length = 0
   for await (const chunk of req.iterator({ destroyOnReturn: false })) {

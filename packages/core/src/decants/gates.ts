@@ -32,6 +32,7 @@ import {
   listTenancyInvoices,
   getTenancyBalances,
   postJournal,
+  acknowledgeAgreement,
 } from "../accounting"
 import { addLondonDays, londonDate, londonDayStart } from "../appraisal/domain/dates"
 import { getComplianceReadiness } from "../compliance"
@@ -324,6 +325,17 @@ const checkEnvelope = Effect.fn("Decants.envelope")(function* (
     return yield* fail(
       "EVIDENCE_REQUIRED",
       "The landlord and all adult occupiers must be included.",
+    )
+  if (completed && category === "decant_agreement")
+    yield* acknowledgeAgreement(actor, {
+      branchId: item.branchId,
+      kind: category,
+      linkedEntityId: item.id,
+      sourceId: id,
+    }).pipe(
+      Effect.mapError(() =>
+        fail("EVIDENCE_REQUIRED", "Check the pending signature request for this case."),
+      ),
     )
 })
 const clearKeys = Effect.fn("Decants.clearKeys")(function* (actor: StaffActor, item: DecantCase) {

@@ -15,6 +15,8 @@ import {
   Pick,
   Section,
   details,
+  choice,
+  Expand,
   gbp,
   human,
   maybeAttachment,
@@ -65,8 +67,82 @@ export function RepairDesk({ office, open, branch, page, previous }: DeskProps) 
         <TabsList className="max-w-full overflow-x-auto">
           <TabsTab value="list">Repairs</TabsTab>
           {staff && <TabsTab value="new">New repair</TabsTab>}
+          {desk.requests.length > 0 && (
+            <TabsTab value="requests">Requests ({desk.requests.length})</TabsTab>
+          )}
           {staff && <TabsTab value="setup">Setup and links</TabsTab>}
         </TabsList>
+        {desk.requests.length > 0 && (
+          <TabsPanel value="requests" className="mt-5 max-w-2xl">
+            <Section title="Requests for manager review">
+              {desk.requests.map((r) => {
+                const property = desk.properties.find((row) => row.id === r.propertyId)
+                const issueId = r.issueId
+                if (r.kind === "landlord_works_authority") {
+                  return (
+                    <div className="grid gap-2 border-b pb-3" key={r.id}>
+                      <strong>Signed landlord authority {r.reference}</strong>
+                      <p>{r.quoteId ? "Applies to one quote" : "Applies to the repair"}</p>
+                      {issueId ? (
+                        <Button variant="outline" onClick={() => open(issueId)}>
+                          Review authority
+                        </Button>
+                      ) : (
+                        <p>
+                          The signed document has no matching repair or quote in this branch. Check
+                          the document vault.
+                        </p>
+                      )}
+                    </div>
+                  )
+                }
+                return (
+                  <Expand
+                    key={r.id}
+                    title={"Agency repair / " + (property?.name ?? "Check property link")}
+                  >
+                    <p className="whitespace-pre-wrap">{r.detail}</p>
+                    {property ? (
+                      <ActionForm
+                        label="Create agency-funded repair"
+                        submit={async (f, key) => {
+                          const result = await command(
+                            {
+                              _tag: "agencyRemedy",
+                              requestId: r.id,
+                              title: value(f, "title"),
+                              description: value(f, "description"),
+                              priority: choice(f, "priority", Priority.literals),
+                            },
+                            key,
+                          )
+                          open(result.id)
+                        }}
+                      >
+                        <p>
+                          Give residents and contractors only the information they need for this
+                          job. Keep complaint details private.
+                        </p>
+                        <Field label="Repair title" name="title" />
+                        <Field label="Work required" name="description" type="textarea" />
+                        <Pick label="Priority" name="priority" items={Priority.literals} />
+                        <Check
+                          required
+                          name="reviewed"
+                          label="I checked for hazards and confirmed agency funding. Record any statutory hazard separately."
+                        />
+                      </ActionForm>
+                    ) : (
+                      <p>
+                        Link the complaint to a property in this branch before creating the repair.
+                      </p>
+                    )}
+                  </Expand>
+                )
+              })}
+            </Section>
+          </TabsPanel>
+        )}
         <TabsPanel value="list" className="mt-5">
           <Section title="Repair queue" hint="Newest first. Deadlines use London time.">
             <div className="grid items-end gap-3 sm:grid-cols-[2fr_1fr_1fr]">

@@ -16,6 +16,7 @@ import {
   keySets,
   tenancies,
   decantHandoffs,
+  workflowRequests,
   parties,
   user,
   tenancyParties,
@@ -26,7 +27,7 @@ import { checkDecant, deliverHandoff } from "./jobs"
 import { getArrearsCase, listArrears, reviewTenancy } from "../arrears"
 import { Storage } from "@proply/storage"
 import { OutboundMessaging } from "../integrations"
-import { openSigning, decideSigning } from "../accounting"
+import { openSigning, decideSigning, pendingAccountingRequests } from "../accounting"
 import { processEnvelope } from "../accounting/signing-jobs"
 import { inviteSigners, prepareDocument } from "./documents"
 import { RentReviewBillingLive } from "../rent-increases"
@@ -36,7 +37,8 @@ import { withBooks } from "../accounting/fixtures"
 import { addLondonDays, londonDate } from "../appraisal/domain/dates"
 import { hasDatabase } from "../appraisal/services/test-fixtures"
 import { ScenarioServices } from "../appraisal/services/test-scenarios"
-import { now } from "../platform"
+import { now, Transaction } from "../platform"
+import { atomic } from "./store"
 import { keySetAvailable } from "../viewing"
 import {
   bindDecantSurrender,
@@ -798,7 +800,41 @@ describe.skipIf(!hasDatabase)("Decant access and evidence", () => {
             })
             yield* act(4, { _tag: "sendDecantAgreement", envelopeId: invitation.id })
             yield* sign(organisationId, branchId, invitation.id)
-            yield* act(5, { _tag: "recordAgreement", agreementRef: invitation.id })
+            const requests = () =>
+              pendingAccountingRequests(actor, { branchId, kind: "decant_agreement" })
+            const [pending] = yield* requests()
+            assert.ok(pending)
+            assert.equal(pending.linkedEntityId, id)
+            assert.equal(pending.sourceId, invitation.id)
+            const record = { _tag: "recordAgreement", agreementRef: invitation.id } as const
+            assert.equal(
+              (yield* Effect.flip(mutate({ ...actor, role: "property_manager" }, id)(5, record)))
+                .code,
+              "ACCESS_DENIED",
+            )
+            const relink = (linkedEntityId: string) =>
+              db
+                .update(workflowRequests)
+                .set({ linkedEntityId })
+                .where(eq(workflowRequests.id, pending.id))
+                .pipe(Effect.orDie)
+            yield* relink("different-case")
+            assert.equal((yield* Effect.flip(act(5, record))).code, "EVIDENCE_REQUIRED")
+            yield* relink(id)
+            assert.equal(
+              yield* Effect.flip(atomic(Effect.andThen(act(5, record), Effect.fail("cancel")))),
+              "cancel",
+            )
+            assert.lengthOf(yield* requests(), 1)
+            assert.equal((yield* getCase(actor, id)).item.version, 5)
+            const receipt = yield* act(5, record)
+            assert.deepEqual(yield* act(5, record), receipt)
+            assert.isEmpty(yield* requests())
+            const applied = yield* db.query.workflowRequests.findFirst({
+              where: { id: pending.id },
+            })
+            assert.equal(applied?.resultId, id)
+            assert.ok(applied?.acknowledgedAt)
             yield* act(6, {
               _tag: "confirmPlacement",
               gas: 300,
@@ -1034,8 +1070,35 @@ describe.skipIf(!hasDatabase)("Decant access and evidence", () => {
               })
             assert.isEmpty(yield* terminations())
             const complete = () => act(4, action).pipe(Effect.provide(DecantSurrenderLive))
+            const deedRequest = () =>
+              db.query.workflowRequests.findFirst({
+                where: {
+                  organisationId,
+                  branchId,
+                  sourceId: invitation.id,
+                  kind: "mutual_surrender",
+                  linkedEntityId: id,
+                },
+              })
+            const tx = yield* Transaction
+            const aborted = yield* Effect.flip(
+              tx.run(complete().pipe(Effect.andThen(Effect.fail("rollback" as const)))),
+            )
+            assert.equal(aborted, "rollback")
+            const pending = yield* deedRequest()
+            assert.isNull(pending?.acknowledgedAt)
+            assert.isNull(pending?.resultId)
+            assert.isEmpty(yield* terminations())
+            assert.lengthOf((yield* getCase(actor, id)).history, 4)
+            assert.equal(
+              (yield* db.query.tenancies.findFirst({ where: { id: tenancyId } }))?.status,
+              "active",
+            )
             const result = yield* complete()
             assert.deepEqual(yield* complete(), result)
+            const applied = yield* deedRequest()
+            assert.instanceOf(applied?.acknowledgedAt, Date)
+            assert.equal(applied?.resultId, tenancyId)
             const completed = yield* getCase(actor, id)
             assert.equal(completed.item.status, "SurrenderAndNewTenancy")
             assert.lengthOf(completed.history, 5)

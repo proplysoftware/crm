@@ -253,10 +253,15 @@ export const certificates = Effect.fn(function* (f: Scenario, tenancyId: string)
     })
   }
 })
-export const executeAgreement = Effect.fn(function* (f: Scenario, tenancyId: string) {
+export const executeAgreement = Effect.fn(function* (
+  f: Scenario,
+  tenancyId: string,
+  category: "tenancy_agreement_ast" | "guarantor_deed" = "tenancy_agreement_ast",
+) {
   const { actor, branchId, organisationId } = f
   const db = yield* Database
-  const pdf = yield* reportPdf("Tenancy agreement", [
+  const deed = category === "guarantor_deed"
+  const pdf = yield* reportPdf(deed ? "Guarantor deed" : "Tenancy agreement", [
     tenancyId,
     "Rent GBP 1000.01 every four weeks",
   ])
@@ -266,20 +271,30 @@ export const executeAgreement = Effect.fn(function* (f: Scenario, tenancyId: str
     id: tenancyId,
     version: t.version,
     pdf: Buffer.from(pdf).toString("base64"),
-    category: "tenancy_agreement_ast",
+    category,
     representativeId: null,
     writtenTermsProof: "delivered",
   } as const
   const key = crypto.randomUUID()
-  yield* Effect.flip(f.act({ ...action, writtenTermsProof: null }))
+  if (!deed) yield* Effect.flip(f.act({ ...action, writtenTermsProof: null }))
   yield* f.act(action, key)
   yield* f.act(action, key)
-  const doc = yield* db.query.documents.findFirst({ where: { linkedEntityId: tenancyId } })
+  const doc = yield* db.query.documents.findFirst({
+    where: { organisationId, branchId, linkedEntityId: tenancyId, category },
+  })
   const env = yield* db.query.esignEnvelopes.findFirst({ where: { documentId: doc?.id ?? "" } })
   if (!env) return yield* Effect.die("Missing envelope")
   const { id } = env
+  const signers = yield* db.query.esignSigners.findMany({
+    where: { envelopeId: id },
+    columns: { id: true },
+  })
   const invites = yield* db.query.outboundMessages.findMany({
-    where: { organisationId, template: "signing_invite" },
+    where: {
+      organisationId,
+      template: "signing_invite",
+      relatedId: { in: signers.map((s) => s.id) },
+    },
   })
   const evidence = { ip: "127.0.0.1", agent: "Lettings integration" }
   for (const invitation of invites) {

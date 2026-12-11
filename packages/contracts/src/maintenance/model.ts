@@ -354,6 +354,19 @@ export const Issue = S.Struct({
     "one_off_authorised",
   ]),
   overrideWal: n(money),
+  signedAuthorities: S.optionalKey(
+    S.Array(
+      S.Struct({
+        requestId: id,
+        envelopeId: id,
+        quoteId: n(id),
+        wal: money,
+        approvedBy: id,
+        at: instant,
+        requestHash: id,
+      }),
+    ),
+  ),
   warrantyDeclined: S.Boolean,
   closedReason: n(text),
   mergedInto: n(id),

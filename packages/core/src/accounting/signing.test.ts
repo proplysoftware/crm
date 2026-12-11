@@ -15,6 +15,7 @@ import { withBooks } from "./fixtures"
 import { reportPdf } from "./pdf"
 import { decideSigning, envelopeCommand, envelopeFile, openSigning, publicCopy } from "./signing"
 import { dispatchQueuedMessages } from "../appraisal/services/messages"
+import { anonymiseParty, purgeSignatures } from "./privacy"
 import { processEnvelope } from "./signing-jobs"
 const files = new Map<string, Uint8Array>()
 const vault = Layer.succeed(
@@ -26,6 +27,7 @@ const vault = Layer.succeed(
         files.set(k, data)
         return true
       }),
+    remove: (k) => Effect.sync(() => files.delete(k)),
     read: (k) => Effect.succeed(files.get(k) ?? null),
   }),
 )
@@ -60,6 +62,112 @@ describe.skipIf(!hasDatabase)("signing", () =>
     ),
     { excludeTestServices: true },
   )("envelopes", (test) => {
+    test.effect(
+      "blocks active or unauthorised erasure, retries the signature purge and keeps the sealed record",
+      () =>
+        withBooks(({ actor, organisationId, branchId, lead }) =>
+          Effect.gen(function* () {
+            const db = yield* Database
+            const partyId = "former_" + organisationId
+            const input = {
+              idempotencyKey: "erase",
+              partyId,
+              branchId,
+              basis: "retention_expired" as const,
+              confirmName: "Sam",
+              reviewed: true as const,
+            }
+            assert.equal(
+              (yield* Effect.flip(anonymiseParty({ ...actor, role: "manager" }, input))).status,
+              403,
+            )
+            assert.equal(
+              (yield* Effect.flip(
+                anonymiseParty(actor, { ...input, partyId: lead, confirmName: "Tenant" }),
+              )).status,
+              412,
+            )
+            yield* db
+              .insert(parties)
+              .values({
+                id: partyId,
+                organisationId,
+                kind: "person",
+                displayName: "Sam",
+                email: "sam@example.test",
+                phone: "123",
+              })
+              .pipe(Effect.orDie)
+            const data = yield* draft()
+            const { id } = yield* envelopeCommand(actor, {
+              branchId,
+              idempotencyKey: "create",
+              action: "create",
+              draft: { ...data, signers: data.signers.slice(0, 1) },
+            })
+            yield* envelopeCommand(actor, {
+              branchId,
+              envelopeId: id,
+              idempotencyKey: "send",
+              action: "send",
+            })
+            const token = (yield* invited(organisationId))[0]?.token ?? ""
+            yield* dispatchQueuedMessages()
+            assert.equal((yield* Effect.flip(anonymiseParty(actor, input))).status, 412)
+            const page = yield* openSigning(token, evidence)
+            yield* decideSigning(
+              token,
+              "sign",
+              { action: "sign", documentHash: page.sha256, consent: true, signature: "Sam" },
+              evidence,
+            )
+            yield* processEnvelope({ id, branchId, organisationId })
+            yield* dispatchQueuedMessages()
+            const file = yield* envelopeFile(actor, branchId, id, "signed")
+            const before = yield* accountsView(actor, branchId)
+            const applied = yield* anonymiseParty(actor, input)
+            assert.deepEqual(yield* anonymiseParty(actor, input), applied)
+            assert.equal((yield* accountsView(actor, branchId)).pendingPurges, 1)
+            assert.equal(
+              yield* purgeSignatures().pipe(
+                Effect.provideService(
+                  Storage,
+                  Storage.of({
+                    enabled: true,
+                    put: () => Effect.succeed(false),
+                    remove: () => Effect.succeed(false),
+                  }),
+                ),
+              ),
+              0,
+            )
+            assert.equal((yield* accountsView(actor, branchId)).pendingPurges, 1)
+            assert.equal(yield* purgeSignatures(), 1)
+            assert.equal(yield* purgeSignatures(), 0)
+            const after = yield* accountsView(actor, branchId)
+            assert.equal(after.pendingPurges, 0)
+            assert.deepEqual(after.trial, before.trial)
+            assert.equal((yield* envelopeFile(actor, branchId, id, "signed")).sha256, file.sha256)
+            const party = yield* db.query.parties
+              .findFirst({ where: { id: partyId } })
+              .pipe(Effect.orDie)
+            assert.equal(party?.email, null)
+            assert.equal(party?.phone, null)
+            const signer = yield* db.query.esignSigners
+              .findFirst({ where: { envelopeId: id } })
+              .pipe(Effect.orDie)
+            assert.equal(signer?.signatureKey, null)
+            assert.equal(signer?.signedIp, null)
+            const audit = yield* db.query.auditEvents
+              .findMany({
+                where: { organisationId, entityId: partyId, action: "person.anonymised" },
+              })
+              .pipe(Effect.orDie)
+            assert.lengthOf(audit, 1)
+            assert.equal(audit[0]?.detail, input.basis)
+          }),
+        ),
+    )
     test.effect(
       "applies an advance once, revokes stale private copies and rolls back stale collections",
       () =>

@@ -16,6 +16,7 @@ import { sweepComplaints } from "./complaints"
 import { FINANCE, GOVERNANCE, SIGNING } from "./config"
 import { raiseScheduled } from "./batch"
 import { atomic, scope, tenancy, today } from "./shared"
+import { purgeSignatures } from "./privacy"
 import { runSigning } from "./signing-jobs"
 
 export const billDueRent = Effect.fn("Accounts.billDueRent")(function* () {
@@ -78,6 +79,7 @@ export const billDueRent = Effect.fn("Accounts.billDueRent")(function* () {
 })
 export const ACCOUNTING_JOBS = [
   { name: "wf08-demand-generation", intervalMs: FINANCE.interval, run: billDueRent() },
+  { name: "wf08-private-signature-purge", intervalMs: SIGNING.retry, run: purgeSignatures() },
   { name: "wf08-envelope-processing", intervalMs: SIGNING.workerInterval, run: runSigning() },
   { name: "wf08-complaint-alerts", intervalMs: GOVERNANCE.interval, run: sweepComplaints() },
 ] as const

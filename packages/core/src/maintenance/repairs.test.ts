@@ -1,6 +1,9 @@
 import { assert, describe, it, layer } from "@effect/vitest"
 import { randomUUID } from "node:crypto"
-import { Effect, Result } from "effect"
+import { Effect, Layer, Result } from "effect"
+import { Storage } from "@proply/storage"
+import { OutboundMessaging } from "../integrations"
+import { processEnvelope } from "../accounting/signing-jobs"
 import { OrganisationId, type StaffActor } from "@proply/contracts/appraisal"
 import type {
   Allocation,
@@ -14,6 +17,8 @@ import {
   Database,
   eq,
   keyCheckouts,
+  parties,
+  user,
   keySets,
   tenancies,
   tenancyParties,
@@ -27,7 +32,13 @@ import {
   viewingSiteVisits,
 } from "@proply/db"
 import { reportPdf } from "../accounting/pdf"
-import { disputeMaintenanceRecharge } from "../accounting"
+import {
+  disputeMaintenanceRecharge,
+  complaintCommand,
+  envelopeCommand,
+  decideSigning,
+  openSigning,
+} from "../accounting"
 import { intakeMaintenance } from "./intake"
 import { withBooks } from "../accounting/fixtures"
 import { hasDatabase, type TestOrganisation } from "../appraisal/services/test-fixtures"
@@ -233,6 +244,212 @@ it("balances split pennies without tenant markup", () => {
   })
 })
 describe.skipIf(!hasDatabase)("repair journeys", () => {
+  const files = new Map<string, Uint8Array>()
+  const signing = Layer.mergeAll(
+    ScenarioServices(),
+    Layer.succeed(
+      Storage,
+      Storage.of({
+        enabled: true,
+        put: (key, bytes) =>
+          Effect.sync(() => {
+            files.set(key, bytes)
+            return true
+          }),
+        read: (key) => Effect.succeed(files.get(key) ?? null),
+      }),
+    ),
+    Layer.succeed(OutboundMessaging, { ...OutboundMessaging.logging, mode: "smtp" }),
+  )
+  layer(signing, { excludeTestServices: true })("accounting requests", (test) => {
+    test.effect(
+      "links a complaint to one scoped agency repair without sharing complaint evidence",
+      () =>
+        withBooks(({ actor, branchId, propertyId, owner, tenancyId }) =>
+          Effect.gen(function* () {
+            const db = yield* Database
+            yield* db
+              .update(tenancies)
+              .set({ managementAuthority: "agency_managed" })
+              .where(eq(tenancies.id, tenancyId))
+            const { command, change, view, direct } = yield* setup(
+              actor,
+              branchId,
+              propertyId,
+              owner,
+            )
+            const { id: complaintId } = yield* complaintCommand(actor, {
+              branchId,
+              action: "log",
+              category: "maintenance",
+              contact: "Private contact",
+              summary: "Private complaint",
+              receivedAt: "2026-01-02T12:00:00.000Z",
+              channel: "email",
+              parentComplaintId: null,
+              linkedEntityId: propertyId,
+              idempotencyKey: "log",
+            })
+            yield* complaintCommand(actor, {
+              branchId,
+              complaintId,
+              action: "remedial_work",
+              detail: "Manager-only scope",
+              idempotencyKey: "remedy",
+            })
+            const query = { branchId, issueId: null, cursor: null }
+            const staff = { ...actor, role: "negotiator" } as const
+            assert.isEmpty((yield* getDesk(staff, query)).requests)
+            const work = (yield* getDesk(actor, query)).requests[0]
+            if (!work) return yield* Effect.die("Expected request")
+            assert.equal(work.propertyId, propertyId)
+            const remedy = {
+              _tag: "agencyRemedy",
+              requestId: work.id,
+              title: "Door repair",
+              description: "Repair hinge",
+              priority: "urgent",
+            } as const
+            yield* Effect.flip(
+              maintenanceCommand(staff, { branchId, key: randomUUID(), command: remedy }),
+            )
+            yield* Effect.flip(
+              maintenanceCommand(
+                { ...actor, organisationId: OrganisationId.make("other") },
+                { branchId, key: randomUUID(), command: remedy },
+              ),
+            )
+            const key = randomUUID()
+            const made = yield* command(remedy, key)
+            assert.deepEqual(yield* command(remedy, key), made)
+            assert.deepEqual(yield* command(remedy), made)
+            yield* Effect.flip(command({ ...remedy, title: "Changed" }))
+            const issue = yield* view(made.id)
+            assert.equal(issue.sourceId, work.sourceId)
+            assert.notInclude(JSON.stringify(issue), "Private contact")
+            assert.notInclude(JSON.stringify(issue), "Manager-only scope")
+            assert.isEmpty(issue.orders)
+            assert.isEmpty((yield* getDesk(actor, query)).requests)
+            const handled = yield* db.query.workflowRequests.findFirst({ where: { id: work.id } })
+            assert.equal(handled?.resultId, made.id)
+            assert.isNotNull(handled?.acknowledgedAt)
+            yield* Effect.flip(change(made.id, 1, direct))
+            yield* change(made.id, 1, { ...direct, allocation: { ...allocation, kind: "agency" } })
+            assert.equal((yield* view(made.id)).orders[0]?.allocation.kind, "agency")
+          }),
+        ),
+    )
+    test.effect(
+      "checks sealed landlord signatures and restricts a signed quote to that quote",
+      () =>
+        withBooks(({ actor, branchId, propertyId, owner, organisationId }) =>
+          Effect.gen(function* () {
+            const db = yield* Database
+            const { command, create, change, view, direct, contractorId } = yield* setup(
+              actor,
+              branchId,
+              propertyId,
+              owner,
+            )
+            const { id } = yield* create()
+            const second = yield* create()
+            const email = "owner@example.test"
+            yield* db
+              .insert(user)
+              .values({ id: actor.userId, email: actor.userId + "@example.test", name: "Staff" })
+            const query = { branchId, issueId: null, cursor: null }
+            const seal = Effect.fn(function* (linkedEntityId: string) {
+              const evidence = { ip: "127.0.0.1", agent: "Test" }
+              const { id: envelopeId } = yield* envelopeCommand(actor, {
+                action: "create",
+                branchId,
+                idempotencyKey: randomUUID(),
+                draft: {
+                  title: "Repair authority",
+                  category: "landlord_works_authority",
+                  linkedEntityId,
+                  pdf: Buffer.from(yield* reportPdf("Authority", [linkedEntityId])).toString(
+                    "base64",
+                  ),
+                  routingMode: "parallel",
+                  signers: [{ role: "landlord", email, name: "Owner", signOrder: 1 }],
+                },
+              })
+              yield* envelopeCommand(actor, {
+                action: "send",
+                branchId,
+                envelopeId,
+                idempotencyKey: randomUUID(),
+              })
+              const messages = yield* db.query.outboundMessages.findMany({
+                where: { organisationId, template: "signing_invite" },
+                orderBy: { createdAt: "desc" },
+              })
+              const signer = yield* db.query.esignSigners.findFirst({ where: { envelopeId } })
+              const token =
+                messages
+                  .find((m) => m.relatedId === signer?.id)
+                  ?.body.split("/")
+                  .at(-1) ?? ""
+              const page = yield* openSigning(token, evidence)
+              yield* decideSigning(
+                token,
+                randomUUID(),
+                { action: "sign", signature: page.name, documentHash: page.sha256, consent: true },
+                evidence,
+              )
+              assert.equal(yield* processEnvelope({ branchId, organisationId, id: envelopeId }), 1)
+              const pending = (yield* getDesk(actor, query)).requests.find(
+                (w) => w.sourceId === envelopeId,
+              )
+              if (!pending) return yield* Effect.die("Missing authority")
+              assert.equal(pending.issueId, id)
+              return pending
+            })
+            const authority = yield* seal(id)
+            const grant = {
+              _tag: "signedAuthority",
+              requestId: authority.id,
+              issueId: id,
+              version: 1,
+              wal: 5000,
+            } as const
+            yield* Effect.flip(command(grant))
+            assert.lengthOf((yield* getDesk(actor, query)).requests, 1)
+            yield* db.update(parties).set({ email }).where(eq(parties.id, owner))
+            yield* Effect.flip(command({ ...grant, issueId: second.id }))
+            const accepted = yield* command(grant)
+            assert.deepEqual(yield* command(grant), accepted)
+            yield* Effect.flip(command({ ...grant, wal: 12000 }))
+            assert.equal((yield* view(id)).overrideWal, 5000)
+            yield* Effect.flip(change(id, 2, direct))
+            yield* change(id, 2, {
+              _tag: "requestQuotes",
+              trade: "general",
+              contractorIds: [contractorId],
+              allocation,
+              deadline: new Date((yield* now).getTime() + DAY_MS).toISOString(),
+              override: null,
+            })
+            const quoteId = (yield* view(id)).quotes[0]?.id ?? ""
+            yield* change(id, 3, { _tag: "submitQuote", quoteId, lines })
+            const quoteRequest = yield* seal(quoteId)
+            assert.equal(quoteRequest.quoteId, quoteId)
+            const approve = { ...grant, requestId: quoteRequest.id, version: 4, wal: 12000 }
+            yield* Effect.flip(command({ ...approve, wal: 11999 }))
+            assert.lengthOf((yield* getDesk(actor, query)).requests, 1)
+            yield* command(approve)
+            assert.isEmpty((yield* view(id)).orders)
+            yield* Effect.flip(change(id, 5, direct))
+            yield* change(id, 5, { _tag: "decide", quoteId, decision: "approve" })
+            const current = yield* view(id)
+            assert.equal(current.overrideWal, 5000)
+            assert.equal(current.orders[0]?.quoteId, quoteId)
+            assert.isEmpty((yield* getDesk(actor, query)).requests)
+          }),
+        ),
+    )
+  })
   layer(ScenarioServices(), { excludeTestServices: true })("production schema", (test) => {
     test.effect(
       "routes a self-managed repair through scoped, one-use authority, tender and approval",

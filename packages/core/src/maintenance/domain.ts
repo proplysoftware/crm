@@ -202,6 +202,7 @@ export function checkAllocation(issue: Issue, a: Allocation) {
   if (a.kind === "block_cost_code" || a.costCodeId !== null) return false
   if (issue.source === "viewing") return a.kind === "agency" && a.tenantBps === 0
   if (issue.hazard !== "none" && a.kind !== "landlord") return false
+  if (issue.source === "agency_remedial_work") return a.kind === "agency" && a.tenantBps === 0
   const t = issue.target.terms
   if (a.kind === "tenant_recharge" || a.kind === "split") {
     if (!t.tenancyId || !a.evidence || issue.authority === "one_off_authorised") return false

@@ -1,7 +1,7 @@
 import { assert, describe, layer } from "@effect/vitest"
 import { Effect } from "effect"
 import type { Action } from "@proply/contracts/lettings"
-import { Database, keySets } from "@proply/db"
+import { Database, eq, keySets, workflowRequests } from "@proply/db"
 import { createCharge, listTenancyInvoices } from "../accounting"
 import { addLondonDays } from "../appraisal/domain/dates"
 import { hasDatabase } from "../appraisal/services/test-fixtures"
@@ -15,6 +15,81 @@ import { getTenancy } from "./tenancy"
 
 describe.skipIf(!hasDatabase)("Letting lifecycle", () =>
   layer(services, { excludeTestServices: true })("activation", (test) => {
+    test.effect("applies the signed agreement and guarantor deed together on activation", () =>
+      withLetting((f) =>
+        Effect.gen(function* () {
+          const db = yield* Database
+          const { act, tenant, listingId, organisationId, branchId } = f
+          const { id } = yield* act({
+            _tag: "createTenancy",
+            ...f.proposal,
+            ...f.options,
+            listingId,
+            members: [
+              ...f.proposal.members,
+              { partyId: tenant, role: "guarantor", dateOfBirth: "1985-01-01" },
+            ],
+          })
+          yield* verifyApplicant(f, "tenancy", id, 1)
+          const subject = { id, kind: "tenancy", partyId: tenant } as const
+          yield* act({
+            _tag: "startReferencing",
+            ...subject,
+            version: 4,
+            contactProof: "invitation",
+            rerun: false,
+          })
+          yield* act({
+            _tag: "recordReference",
+            ...subject,
+            version: 5,
+            checkedOn: f.date,
+            evidence: "report",
+            outcome: "passed",
+            annualIncomePence: 9000000n,
+          })
+          yield* certificates(f, id)
+          const agreementId = yield* executeAgreement(f, id)
+          const deedId = yield* executeAgreement(f, id, "guarantor_deed")
+          const activation = {
+            _tag: "activate",
+            id,
+            version: 8,
+            agreementId,
+            deedId,
+            licenceCapacity: null,
+            writtenTermsProof: "delivered",
+            representativeId: null,
+            replacementProof: null,
+            holdingAction: null,
+            consent: null,
+            vatRegistered: true,
+          } as const
+          const requests = () =>
+            db.query.workflowRequests.findMany({
+              where: {
+                organisationId,
+                branchId,
+                linkedEntityId: id,
+                sourceId: { in: [agreementId, deedId] },
+              },
+            })
+          yield* Effect.flip(act({ ...activation, deedId: agreementId }))
+          const pending = yield* requests()
+          assert.lengthOf(pending, 2)
+          for (const row of pending) assert.isNull(row.acknowledgedAt)
+          const key = crypto.randomUUID()
+          yield* act(activation, key)
+          yield* act(activation, key)
+          const applied = yield* requests()
+          assert.lengthOf(applied, 2)
+          for (const row of applied) {
+            assert.instanceOf(row.acknowledgedAt, Date)
+            assert.equal(row.resultId, id)
+          }
+        }),
+      ),
+    )
     test.effect(
       "requires register and signatures, bills once, tracks first deposit and releases keys only after cleared funds",
       () =>
@@ -82,12 +157,43 @@ describe.skipIf(!hasDatabase)("Letting lifecycle", () =>
             yield* runLettingReminders()
             assert.equal((yield* getHolding(app))?.refundDue, addLondonDays(date, 6))
             const live = { ...activate, agreementId, version: 3 }
+            const agreement = () =>
+              db.query.workflowRequests.findFirst({
+                where: {
+                  organisationId,
+                  branchId,
+                  kind: "tenancy_agreement_ast",
+                  sourceId: agreementId,
+                },
+              })
+            const pending = yield* agreement()
+            assert.ok(pending)
+            assert.equal(pending.linkedEntityId, id)
+            const relink = (linkedEntityId: string) =>
+              db
+                .update(workflowRequests)
+                .set({ linkedEntityId })
+                .where(eq(workflowRequests.id, pending.id))
+            yield* relink("other-tenancy")
+            yield* Effect.flip(act(live))
+            yield* relink(id)
             yield* Effect.flip(act({ ...live, consent: null }))
+            assert.isNull((yield* agreement())?.acknowledgedAt)
+            assert.isNull((yield* agreement())?.resultId)
             assert.isEmpty(yield* listTenancyInvoices(actor, target))
             assert.equal((yield* getTenancy(actor, id)).version, 3)
             const activateKey = crypto.randomUUID()
             yield* act(live, activateKey)
             yield* act(live, activateKey)
+            const applied = yield* agreement()
+            assert.instanceOf(applied?.acknowledgedAt, Date)
+            assert.equal(applied?.resultId, id)
+            assert.lengthOf(
+              yield* db.query.outboxEvents.findMany({
+                where: { organisationId, entityId: agreementId, topic: "esign.envelope.applied" },
+              }),
+              1,
+            )
             const active = yield* getTenancy(actor, id)
             assert.equal(active.status, "active")
             assert.equal(active.nextRentDueDate, addLondonDays(date, 28))

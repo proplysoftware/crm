@@ -2,13 +2,37 @@ import { strict as assert } from "node:assert"
 import { test } from "node:test"
 import { Layer, Logger, References } from "effect"
 import { HttpRouter } from "effect/http"
-import { privatePath } from "./config"
+import { limits } from "@proply/contracts/accounting"
+import { COMPLIANCE_BODY_LIMIT } from "@proply/contracts/compliance"
+import { attachmentBase64Limit } from "@proply/contracts/decants"
+import { RENT_LIMITS } from "@proply/contracts/rent-increases"
+import { privatePath, requestBodyLimit } from "./config"
 
 const tokenRoutes = ["sign", "doc", "doc/invoice", "viewings", "decants", "rent-increases"] as const
 
 test("private links bypass request logging and tracing", () => {
   for (const route of tokenRoutes) assert.ok(privatePath("/public/v1/" + route + "/token"))
   assert.equal(privatePath("/public/v1/webhooks/verification/provider"), false)
+})
+
+test("every workflow enforces its own request size limit", () => {
+  for (const path of ["/rpc/compliance", "/rpc/compliance-portal"])
+    assert.equal(requestBodyLimit(path), COMPLIANCE_BODY_LIMIT, path)
+  for (const path of ["/rpc/rent-increases", "/api/v1/rent-increases/evidence"])
+    assert.equal(
+      requestBodyLimit(path),
+      Math.ceil(RENT_LIMITS.evidenceBytes / 3) * 4 + limits.body,
+      path,
+    )
+  for (const path of [
+    "/api/v1/decants",
+    "/api/v1/resident-portal/decants/upload",
+    "/rpc/public/rent-increases",
+    ...tokenRoutes.map((route) => "/public/v1/" + route + "/token"),
+  ])
+    assert.equal(requestBodyLimit(path), limits.body, path)
+  assert.equal(requestBodyLimit("/rpc/decants"), attachmentBase64Limit + limits.body)
+  assert.equal(requestBodyLimit("/rpc/accounting"), limits.pdf + limits.body)
 })
 
 test(

@@ -97,3 +97,27 @@ export const processAccountingRequest = <E, R>(
       return { id: result.id }
     }),
   )
+
+const agreementMismatch = () => locked("Check the signature request for this agreement.")
+
+export const acknowledgeAgreement = Effect.fn("Accounts.acknowledgeAgreement")(function* (
+  actor: StaffActor,
+  input: Pick<AccountingWork, "branchId" | "linkedEntityId" | "sourceId"> & {
+    kind: "tenancy_agreement_ast" | "guarantor_deed" | "decant_agreement"
+  },
+) {
+  const { branchId, kind, sourceId, linkedEntityId } = input
+  const row = yield* (yield* Database).query.workflowRequests
+    .findFirst({
+      columns: { id: true },
+      where: { organisationId: actor.organisationId, branchId, kind, sourceId, linkedEntityId },
+    })
+    .pipe(Effect.orDie)
+  if (!row) return yield* agreementMismatch()
+  const result = yield* processAccountingRequest(actor, { branchId, kind, id: row.id }, (work) =>
+    work.sourceId === sourceId && work.linkedEntityId === linkedEntityId
+      ? Effect.succeed({ id: linkedEntityId })
+      : Effect.fail(agreementMismatch()),
+  )
+  if (result.id !== linkedEntityId) return yield* agreementMismatch()
+})

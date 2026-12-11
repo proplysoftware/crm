@@ -368,6 +368,15 @@ export const accountsView = (actor: StaffActor, branchId: string) =>
       return yield* Schema.decodeUnknownEffect(Schema.toType(AccountsView))({
         today: yield* today,
         connected: true,
+        pendingPurges:
+          actor.role === "admin"
+            ? (yield* db.query.privacyActions
+                .findMany({
+                  where: { ...where, completedAt: { isNull: true } },
+                  columns: { id: true },
+                })
+                .pipe(Effect.orDie)).length
+            : 0,
         horizon: addLondonDays(yield* today, FINANCE.billingHorizon),
         banks: balances,
         trial,

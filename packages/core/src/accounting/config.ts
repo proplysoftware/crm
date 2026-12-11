@@ -27,6 +27,7 @@ export const SIGNING = {
   workerInterval: MINUTE_MS,
   retry: 5 * MINUTE_MS,
   agentLimit: 512,
+  pseudonymLength: 16,
   consent: "v1",
   maxPages: 200,
 } as const

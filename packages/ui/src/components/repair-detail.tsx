@@ -49,7 +49,7 @@ function Dispatch({ office: { desk }, issue: i, change }: Context) {
   const block = desk.blocks.find((b) => b.id === i.target.blockId)
   const allocation = (f: FormData): Allocation => ({
     kind:
-      i.source === "viewing"
+      i.source === "viewing" || i.source === "agency_remedial_work"
         ? "agency"
         : block
           ? "block_cost_code"
@@ -62,7 +62,9 @@ function Dispatch({ office: { desk }, issue: i, change }: Context) {
   const fields = (
     <>
       <Pick name="trade" label="Trade" items={Trade.literals} />
-      {i.source === "viewing" ? (
+      {i.source === "agency_remedial_work" ? (
+        <Badge variant="outline">Agency-funded repair</Badge>
+      ) : i.source === "viewing" ? (
         <Badge variant="outline">Agency pays for replacement locks</Badge>
       ) : block ? (
         <p>Block cost code {block.costCode}</p>
@@ -192,6 +194,9 @@ function Tender({ office, issue: i, change, quote: q }: Context & { quote: Quote
           <span>Tenant {gbp(a.tenantPence)}</span>
         </div>
       )}
+      {i.signedAuthorities?.some((s) => s.quoteId === q.id) && (
+        <Badge variant="success">Landlord signature checked</Badge>
+      )}
       {canAct && q.status === "requested" && (
         <>
           <Invite
@@ -315,6 +320,80 @@ function Authority({ issue: i, office, change }: Context) {
       </dl>
       {i.accessNotes && <p>{i.accessNotes}</p>}
       <p>{i.target.terms.evidence}</p>
+      {["admin", "manager"].includes(desk.role) && (
+        <>
+          <Expand title="Document vault references">
+            <div className="grid gap-2 break-all">
+              <span>Repair ID {i.id}</span>
+              {i.quotes
+                .filter((q) => q.status === "submitted" || q.status === "awaiting_approval")
+                .map((q) => (
+                  <span key={q.id}>
+                    {display(desk.suppliers, q.contractorId)} quote ID {q.id}
+                  </span>
+                ))}
+              {i.signedAuthorities?.map((s) => (
+                <div key={s.requestId} className="grid gap-1">
+                  <p>
+                    {s.quoteId ? "Quote" : "Repair"} authority of {gbp(s.wal)} recorded {when(s.at)}
+                  </p>
+                  <ActionForm
+                    label="Download signed authority"
+                    secondary
+                    success="Downloaded"
+                    submit={() => office.signedFile(s.envelopeId)}
+                  />
+                </div>
+              ))}
+            </div>
+          </Expand>
+          {canAct &&
+            desk.requests
+              .filter((r) => r.issueId === i.id)
+              .map((r) => {
+                const quote = i.quotes.find((q) => q.id === r.quoteId)
+                return (
+                  <Expand key={r.id} title="Review signed landlord authority" open>
+                    {quote && (
+                      <p>
+                        {display(desk.suppliers, quote.contractorId)} quote for{" "}
+                        {gbp(quote.amounts?.landlordPence ?? 0)}
+                      </p>
+                    )}
+                    <ActionForm
+                      label="Download signed PDF"
+                      success="Downloaded"
+                      secondary
+                      submit={() => office.signedFile(r.sourceId)}
+                    />
+                    <ActionForm
+                      label={quote ? "Record approval for this quote" : "Apply signed repair limit"}
+                      submit={(f, key) =>
+                        office.command(
+                          {
+                            _tag: "signedAuthority",
+                            requestId: r.id,
+                            issueId: i.id,
+                            version: i.version,
+                            wal: amount(f, "limit"),
+                          },
+                          key,
+                        )
+                      }
+                    >
+                      <Field name="limit" label="Signed spending limit (£)" type="decimal" />
+                      <Check
+                        required
+                        name="checked"
+                        label="I checked the scope and limit against the signed PDF."
+                      />
+                      <p>Instruction and supplier checks follow separately.</p>
+                    </ActionForm>
+                  </Expand>
+                )
+              })}
+        </>
+      )}
       {canAct &&
         ["admin", "manager"].includes(desk.role) &&
         desk.targets.some((t) => t.id === i.target.id && t.version !== i.target.version) && (

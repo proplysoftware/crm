@@ -494,3 +494,19 @@ export const demandPricing = pgTable(
     ),
   ],
 )
+
+export const privacyActions = pgTable(
+  "accounting_privacy_actions",
+  {
+    id: id(),
+    ...scope(),
+    partyId: text("party_id").notNull(),
+    userId: text("user_id").notNull(),
+    basis: text("basis").notNull(),
+    keys: text("keys").array().notNull(),
+    createdAt: created(),
+    attemptedAt: at("attempted_at"),
+    completedAt: at("completed_at"),
+  },
+  (t) => [uniqueIndex().on(t.organisationId, t.partyId), index().on(t.completedAt, t.attemptedAt)],
+)

@@ -3,7 +3,12 @@ import type { Recipient } from "@proply/contracts/accounting"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import type { Action, TenancySnapshot } from "@proply/contracts/lettings"
 import { and, Database, documents, eq, esignEnvelopes, lettingMoveIns, tenancies } from "@proply/db"
-import { envelopeCommand, envelopeFile, isEnvelopeCompleted } from "../accounting"
+import {
+  acknowledgeAgreement,
+  envelopeCommand,
+  envelopeFile,
+  isEnvelopeCompleted,
+} from "../accounting"
 import { londonDate } from "../appraisal/domain/dates"
 import { adult, liable } from "./people"
 import {
@@ -90,7 +95,11 @@ export const verifySignatures = Effect.fn("Lettings.signatures")(function* (
       orderBy: { createdAt: "desc" },
     })
     .pipe(Effect.orDie)
-  const verify = Effect.fn(function* (category: string, id: string | null, ids: readonly string[]) {
+  const verify = Effect.fn(function* (
+    category: "tenancy_agreement_ast" | "guarantor_deed",
+    id: string | null,
+    ids: readonly string[],
+  ) {
     const match = rows.find((r) => r.envelope.id === id && r.document.category === category)
     const env = match?.envelope
     if (
@@ -139,6 +148,12 @@ export const verifySignatures = Effect.fn("Lettings.signatures")(function* (
       return yield* blocked(
         "Check all required signatures and party email addresses on the executed documents.",
       )
+    yield* acknowledgeAgreement(actor, {
+      branchId: t.branchId,
+      kind: category,
+      linkedEntityId: t.id,
+      sourceId: env.id,
+    })
     return londonDate(env.completedAt)
   })
   const tenants = t.parties.filter(liable).map((p) => p.partyId)

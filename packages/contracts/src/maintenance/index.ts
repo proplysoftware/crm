@@ -128,7 +128,19 @@ export const Renewal = S.Struct({
   submittedAt: n(instant),
   details: n(RenewalDetails),
 })
+export const LinkedRequest = S.Struct({
+  id,
+  kind: S.Literals(["agency_remedial_work", "landlord_works_authority"]),
+  sourceId: id,
+  propertyId: n(id),
+  issueId: n(id),
+  reference: n(id),
+  quoteId: n(id),
+  detail: n(S.String),
+})
 export const StaffCommand = S.Union([
+  cmd("agencyRemedy", { requestId: id, title: label, description: text, priority: Priority }),
+  cmd("signedAuthority", { requestId: id, issueId: id, version: S.Int, wal: money }),
   cmd("reviewRenewal", { id, decision: S.Literals(["verify", "reject", "revoke"]), reason: text }),
   cmd("target", {
     propertyId: n(id),
@@ -201,6 +213,7 @@ export const Desk = S.Struct({
   targets: S.Array(Target),
   suppliers: S.Array(Supplier),
   renewals: S.Array(Renewal),
+  requests: S.Array(LinkedRequest),
   links: S.Array(AccessLink),
   issues: S.Array(Summary),
   next: n(id),

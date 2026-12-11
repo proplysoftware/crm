@@ -39,6 +39,7 @@ export interface Office {
   link: (input: LinkRequest) => Promise<string>
   renewal: (input: RenewalRequest) => Promise<string>
   renewalDocument: Download
+  signedFile: (envelopeId: string) => Promise<void>
 }
 type InviteProps = Pick<Office, "link" | "desk"> &
   Pick<LinkRequest, "subjectId" | "partyId" | "kind"> & { target: Target }
