@@ -1,3 +1,4 @@
+import { checkOccupancy, occupancies } from "./occupancy"
 import { createHash } from "node:crypto"
 import { Effect } from "effect"
 import { PDFDocument, PageSizes, StandardFonts, rgb } from "pdf-lib"
@@ -221,6 +222,7 @@ export const prepareMemorandum = Effect.fn("Sales.memorandum")(function* (
   if (!draft && p.tenure === "unknown")
     return yield* fail("TENURE_REQUIRED", "Confirm property tenure first.", 412)
   const checks = draft ? [] : yield* requireClear(ctx, offer)
+  const tenancies = draft ? yield* occupancies(ctx) : yield* checkOccupancy(ctx, p, true)
   const vendors = yield* people(ctx, ctx.instruction.ownerPartyIds)
   const buyers = yield* people(ctx, buyerIds(offer))
   if (!vendors.length) return yield* invalid("A vendor is required.")
@@ -245,9 +247,25 @@ export const prepareMemorandum = Effect.fn("Sales.memorandum")(function* (
     p.conflictWaiverReason
       ? "Both parties have instructed the same firm. A conflict waiver is on record."
       : "",
-    p.tenancy && !p.vacantPossessionRequired
-      ? `Tenant in situ. Rent ${money(p.tenancy.rentPence, sale.currencyCode)}. Deposit ${p.tenancy.depositReference}. Compliance: ${p.tenancy.compliance}`
-      : "",
+    ...(p.vacantPossessionRequired
+      ? ["Vacant possession required."]
+      : [
+          ...tenancies.map(
+            (t) =>
+              "Tenant in situ. Rent " +
+              money(t.rentPence, "GBP") +
+              " (" +
+              t.frequency +
+              "). Deposit " +
+              (t.depositReference ?? "Unconfirmed"),
+          ),
+          "CP12 " +
+            (p.cp12Status ?? "Unconfirmed") +
+            ", EICR " +
+            (p.eicrStatus ?? "Unconfirmed") +
+            ", EPC " +
+            (p.epcStatus ?? "Unconfirmed"),
+        ]),
   ]
   const chainSummary = `Chain: ${chain.filter((l) => l.position < 0).length} below, ${chain.filter((l) => l.position > 0).length} above.`
   const fees = [
@@ -309,7 +327,8 @@ export const prepareMemorandum = Effect.fn("Sales.memorandum")(function* (
       lines: [...common, ...pack.lines],
       emails: draft ? [] : pack.emails,
     })
-  if (!draft) {
+  if (draft) yield* saveSale(sale)
+  else {
     yield* task(
       ctx,
       sale.id,
@@ -320,6 +339,7 @@ export const prepareMemorandum = Effect.fn("Sales.memorandum")(function* (
       ...sale,
       progression: {
         ...p,
+        tenancies,
         memorandumVersion: version,
         memorandumSentAt: null,
         memorandumRevisionRequired: false,
@@ -339,6 +359,7 @@ export const confirmDelivery = Effect.fn("Sales.confirmDelivery")(function* (
   sale: PropertySale,
   deliveryId: string,
   reference: string,
+  smtp = false,
 ) {
   const db = yield* Database
   const p = sale.progression
@@ -350,12 +371,18 @@ export const confirmDelivery = Effect.fn("Sales.confirmDelivery")(function* (
     eq(salesDocuments.version, p.memorandumVersion),
   )
   const pending = yield* db
-    .select({ id: salesDeliveries.id })
+    .select({ id: salesDeliveries.id, status: salesDeliveries.status })
     .from(salesDeliveries)
     .innerJoin(salesDocuments, eq(salesDocuments.id, salesDeliveries.documentId))
     .where(and(filters, ne(salesDeliveries.status, "dispatched")))
     .pipe(Effect.orDie)
-  if (!pending.some((d) => d.id === deliveryId))
+  if (
+    !pending.some(
+      (d) =>
+        d.id === deliveryId &&
+        (smtp ? d.status === "sending" : ["awaiting_dispatch", "review"].includes(d.status)),
+    )
+  )
     return yield* invalid("This delivery is not pending for the current memorandum.")
   yield* db
     .update(salesDeliveries)

@@ -1,6 +1,13 @@
 import { Schema as S } from "effect"
 import { Rpc, RpcGroup } from "effect/rpc"
-import { StaffSession, Forbidden, NotFound, StaffRole, PreconditionFailed } from "../appraisal"
+import {
+  StaffSession,
+  Forbidden,
+  NotFound,
+  StaffRole,
+  ProviderUnavailable,
+  PreconditionFailed,
+} from "../appraisal"
 import * as M from "./models"
 export * from "./models"
 
@@ -42,6 +49,12 @@ export const SalesCommand = S.Union([
     proposedCompletionDate: opt(n(SaleDate)),
   }),
   act("verifyOfferFinances", { ...offer, ...M.Qualification.fields }),
+  act("resolveBuyerCheck", {
+    ...offer,
+    verificationId: Id,
+    action: S.Literals(["retry", "approve_edd", "reject_edd", "manual_override", "decline"]),
+    note: Text,
+  }),
   act("recordBuyerCheck", {
     ...offer,
     verificationId: Id,
@@ -104,6 +117,24 @@ export const SalesCommand = S.Union([
     simultaneousExchangeAndCompletion: opt(S.Boolean),
     fundsReference: opt(Text),
   }),
+  act("setFurtherOffers", { ...sale, acceptFurtherOffers: S.Boolean, signedInstructionRef: Text }),
+  act("changeBuyerGroup", {
+    ...sale,
+    partyId: Id,
+    capacity: S.Literals(["joint", "beneficial"]),
+    operation: S.Literals(["add", "remove"]),
+    reason: Text,
+  }),
+  act("confirmKeyHandover", { ...sale, recipientPartyId: Id, receipt: Text }),
+  act("recordSalesReceipt", {
+    ...sale,
+    chargeId: Id,
+    bankTransactionId: Id,
+    amountPence: Amount,
+    paymentDate: SaleDate,
+    reference: Name,
+  }),
+  act("reverseSalesReceipt", { ...sale, paymentId: Id, reason: Text }),
   act("releaseKeys", { ...sale, fundsReference: Text }),
   act("markFallenThrough", {
     ...sale,
@@ -125,7 +156,14 @@ export const SalesCommand = S.Union([
   }),
   act("addNote", { ...target, body: Text }),
   act("createTask", { ...target, title: Name, dueDate: SaleDate, urgent: opt(S.Boolean) }),
-  act("confirmDelivery", { ...target, deliveryId: Id, reference: Text }),
+  act("confirmDelivery", { ...sale, deliveryId: Id, reference: Text }),
+  act("queueDelivery", {
+    ...sale,
+    deliveryId: Id,
+    email: M.Email,
+    permissionConfirmed: S.Literal(true),
+    retryConfirmed: opt(S.Boolean),
+  }),
 ])
 export type SalesCommand = typeof SalesCommand.Type
 export type Command<T extends SalesCommand["_tag"]> = Extract<SalesCommand, { _tag: T }>
@@ -143,7 +181,13 @@ export class SalesError extends S.TaggedError<SalesError>()("SalesError", {
   message: S.String,
   warnings: S.Array(S.String),
 }) {}
-export const SalesFailure = S.Union([SalesError, Forbidden, NotFound, PreconditionFailed])
+export const SalesFailure = S.Union([
+  SalesError,
+  Forbidden,
+  NotFound,
+  ProviderUnavailable,
+  PreconditionFailed,
+])
 export const SalesFilter = S.Struct({
   search: opt(Name),
   branchId: opt(Id),

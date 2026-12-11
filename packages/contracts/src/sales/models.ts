@@ -33,7 +33,11 @@ export const Id = S.NonEmptyString.check(
 )
 export const Text = LongText.check(S.isTrimmed(), S.isNonEmpty())
 export const Name = ShortText.check(S.isTrimmed(), S.isNonEmpty())
-export const Email = Name.check(S.isPattern(/^[^\s@<>]+@[^\s@<>.]+(?:\.[^\s@<>.]+)+$/))
+export const Email = Name.check(
+  S.isPattern(
+    /^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+)*@[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?)+$/,
+  ),
+)
 export const SaleDate = S.String.check(
   S.isPattern(/^[1-9]\d{3}-\d{2}-\d{2}$/),
   S.makeFilter(
@@ -189,18 +193,9 @@ export const MilestonePatch = S.Struct({
   inclusions: opt(n(Text)),
   managingAgent: opt(n(Text)),
   vacantPossessionRequired: opt(S.Boolean),
-  tenancy: opt(
-    n(
-      S.Struct({
-        tenancyId: Id,
-        rentPence: Pence,
-        depositReference: Name,
-        compliance: Text,
-        noticeReference: n(Name),
-        endsAt: n(SaleDate),
-      }),
-    ),
-  ),
+  cp12Status: opt(n(Name)),
+  eicrStatus: opt(n(Name)),
+  epcStatus: opt(n(Name)),
 })
 export type MilestonePatch = typeof MilestonePatch.Type
 export const EndReason = S.Literals([
@@ -249,7 +244,18 @@ export const ChainSummary = S.Struct({
 })
 export type ChainSummary = typeof ChainSummary.Type
 export const Ownership = S.Array(S.Struct({ partyId: Id, role: Name, sharePercent: n(S.Number) }))
+export const Occupancies = S.Array(
+  S.Struct({
+    tenancyId: Id,
+    rentPence: Pence,
+    frequency: Name,
+    depositReference: n(Name),
+    noticeServedDate: n(SaleDate),
+    endsAt: n(SaleDate),
+  }),
+)
 export const Progression = S.Struct({
+  tenancies: opt(Occupancies),
   ...MilestonePatch.fields,
   ...Solicitors.fields,
   acceptedDate: SaleDate,
@@ -263,6 +269,9 @@ export const Progression = S.Struct({
   reservationChargeId: n(Id),
   credited: FeeTotal,
   priorOwners: Ownership,
+  acceptFurtherOffers: opt(S.Boolean),
+  signedInstructionRef: opt(Text),
+  keyReleaseAuthorisedAt: opt(n(S.String)),
   keysReleasedAt: n(S.String),
   fundsReference: n(Text),
   exchangeRecorded: S.Boolean,
@@ -349,7 +358,7 @@ export const SalesDocument = S.Struct({
   recipient: Name,
   sha256: S.String,
   createdAt: S.String,
-  deliveries: S.Array(S.Struct({ id: Id, status: Name, reference: n(Text) })),
+  deliveries: S.Array(S.Struct({ id: Id, status: Name, email: n(S.String), reference: n(Text) })),
 })
 export type SalesDocument = typeof SalesDocument.Type
 export const SalesFile = S.Struct({ name: Name, pdf: S.String, sha256: S.String })
@@ -391,7 +400,27 @@ export const OfferDetail = S.Struct({
   siblingLetting: S.Boolean,
 })
 export type OfferDetail = typeof OfferDetail.Type
+export const SaleInvoice = S.Struct({
+  id: Id,
+  invoiceNumber: Name,
+  kind: Name,
+  dueDate: SaleDate,
+  totalPence: Pence,
+  balancePence: Pence,
+  status: Name,
+  receipts: S.Array(
+    S.Struct({
+      id: Id,
+      amountPence: Pence,
+      paymentDate: SaleDate,
+      reference: Name,
+      reconciled: S.Boolean,
+      reversed: S.Boolean,
+    }),
+  ),
+})
 export const SaleDetail = S.Struct({
+  invoices: S.Array(SaleInvoice),
   ...common,
   sale: PropertySale,
   saleSummary: SaleSummary,

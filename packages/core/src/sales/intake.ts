@@ -8,10 +8,11 @@ import {
   type Command,
   type SalesOffer,
 } from "@proply/contracts/sales"
-import { Database, parties, salesOffers, salesRequests } from "@proply/db"
+import { Database, parties, salesOffers, salesRequests, and, eq, sql as query } from "@proply/db"
 import { Ids, Transaction, requireBranchAccess, requireRole } from "../platform"
 import {
   buyerChecks,
+  decodeSale,
   loadContext,
   people,
   record,
@@ -29,6 +30,11 @@ export const checkIntake = Effect.fn("Sales.checkIntake")(function* (ctx: SalesC
     (ctx.active && ctx.active.status !== "in_progress")
   )
     return yield* fail("LISTING_EXCHANGED_OR_COMPLETED", "This listing has exchanged or completed.")
+  if (ctx.active && (yield* decodeSale(ctx.active)).progression.acceptFurtherOffers === false)
+    return yield* fail(
+      "VENDOR_DECLINED_FURTHER_OFFERS",
+      "The vendor has signed an instruction to decline further offers.",
+    )
   if (!intakeStates.includes(ctx.listing.status))
     return yield* fail("LISTING_NOT_AVAILABLE", "This listing is no longer taking offers.")
 })
@@ -66,8 +72,16 @@ export const createOffer = Effect.fn("Sales.createOffer")(function* (
   else {
     const email = input.buyer.email.toLowerCase()
     const { organisationId } = ctx.scope
-    const existing = yield* db.query.parties
-      .findFirst({ where: { organisationId, email: { ilike: email } } })
+    yield* db.$client`select pg_advisory_xact_lock(hashtext(${organisationId}),hashtext(${"sales-buyer:" + email}))`.pipe(
+      Effect.orDie,
+    )
+    const [existing] = yield* db
+      .select({ id: parties.id })
+      .from(parties)
+      .where(
+        and(eq(parties.organisationId, organisationId), query`lower(${parties.email})=${email}`),
+      )
+      .limit(1)
       .pipe(Effect.orDie)
     if (existing)
       return yield* fail(
@@ -96,8 +110,8 @@ export const createOffer = Effect.fn("Sales.createOffer")(function* (
   const saleMethod =
     input.saleMethod ??
     (ctx.terms.agencyType === "auction" ? "unconditional_auction" : "private_treaty")
-  if (ctx.terms.agencyType === "auction" && saleMethod === "private_treaty")
-    return yield* invalid("Choose an auction method for this listing.")
+  if ((ctx.terms.agencyType === "auction") !== (saleMethod !== "private_treaty"))
+    return yield* invalid("Choose a sale method that matches the instruction.")
   const underOffer = !!ctx.active || !["available", "instructed"].includes(ctx.listing.status)
   return yield* insertOffer(ctx, {
     id,

@@ -60,8 +60,11 @@ const findListingRow = Effect.fn("Listings.findRow")(function* (
   listingId: string,
 ) {
   const db = yield* Database
-  const row = yield* db.query.listings
-    .findFirst({ where: { id: listingId, organisationId } })
+  const [row] = yield* db
+    .select()
+    .from(listings)
+    .where(and(eq(listings.id, listingId), eq(listings.organisationId, organisationId)))
+    .for("update")
     .pipe(Effect.orDie)
   if (row === undefined) return yield* new NotFound({ entity: "listing", id: listingId })
   return row
@@ -116,6 +119,22 @@ export const listingUpdateMaterialInfo = Effect.fn("Listings.updateMaterialInfo"
           return yield* new NotFound({ entity: "media", id: input.primaryPhotoMediaId })
         }
       }
+      if (
+        listing.kind === "sale" &&
+        listing.pricePence !== input.materialInfo.priceOrRentPence &&
+        [
+          "under_offer",
+          "reserved",
+          "exchanged",
+          "under_offer_marketing",
+          "sold_stc",
+          "completed",
+        ].includes(listing.status)
+      )
+        return yield* preconditionFailed(
+          "INVALID_TRANSITION",
+          "Change the agreed price in sales progression. The accepted marketing price is fixed.",
+        )
       const before = yield* decodeMaterialInfo(listing)
       const encoded = yield* encodeStored(MaterialInfoPartA, {
         table: "listings",

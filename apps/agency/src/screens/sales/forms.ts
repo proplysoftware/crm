@@ -121,6 +121,9 @@ export const milestoneFields = (p: Progression): Fields => [
   field("saleConditions", "Conditions", "textarea", p.saleConditions),
   field("inclusions", "Inclusions", "textarea", p.inclusions),
   check("vacantPossessionRequired", "Vacant possession required", p.vacantPossessionRequired),
+  field("cp12Status", "CP12 status for tenant in situ", "text", p.cp12Status),
+  field("eicrStatus", "EICR status for tenant in situ", "text", p.eicrStatus),
+  field("epcStatus", "EPC status for tenant in situ", "text", p.epcStatus),
 ]
 export const fallFields = (today: string, exchanged: boolean): Fields => [
   required("fallenThroughDate", "Date", "date", today),

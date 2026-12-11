@@ -9,6 +9,7 @@
     "./policies": "./src/policies.ts",
     "./realtime": "./src/realtime.ts",
     "./sales": "./src/sales/index.ts",
+    "./sales/fixtures": "./src/sales/fixtures.ts",
     "./lettings": "./src/lettings/index.ts",
     "./appraisal": "./src/appraisal/index.ts",
     "./appraisal/services/*": "./src/appraisal/services/*.ts",

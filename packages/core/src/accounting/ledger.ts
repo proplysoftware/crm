@@ -334,6 +334,8 @@ export const reverseJournal = (actor: StaffActor, input: typeof ReverseEntry.Typ
       if (
         [
           "rent_receipt",
+          "sales_receipt",
+          "sales_credit",
           "deposit_receipt",
           "landlord_receipt",
           "allocation",

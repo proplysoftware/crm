@@ -1,3 +1,5 @@
+import { useState, useDeferredValue } from "react"
+import { Input } from "@proply/ui/components/input"
 import type { TaskId } from "@proply/contracts/appraisal"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
@@ -72,6 +74,13 @@ export function SalesOfferDetailScreen(props: { offerId: string } | { saleId: st
         : rpc.sales((c) => c.SalesGetOffer(props)),
   })
   const client = useQueryClient()
+  const [contactQuery, setContactQuery] = useState("")
+  const search = useDeferredValue(contactQuery.trim())
+  const contacts = useQuery({
+    queryKey: ["sales", "contact", search],
+    queryFn: () => rpc.sales((c) => c.SalesCatalog({ search })),
+    enabled: !!search,
+  })
   const completeTask = useMutation({
     mutationFn: (taskId: TaskId) => rpc.agency((c) => c.TaskComplete({ taskId })),
     onSuccess: () =>
@@ -113,6 +122,21 @@ export function SalesOfferDetailScreen(props: { offerId: string } | { saleId: st
     ["pending", "revised", "relayed_to_vendor", "financially_verified"].includes(offer.status)
   const active = writable && sale?.status === "in_progress"
   const ongoing = active || (writable && sale?.status === "exchanged")
+  const updateGroup = (
+    partyId: string,
+    name: string,
+    operation: "add" | "remove",
+    capacity: "joint" | "beneficial",
+  ) =>
+    ask({
+      base: { ...base, partyId, operation, capacity },
+      version,
+      tag: "changeBuyerGroup",
+      title: label(operation) + (capacity === "joint" ? " joint buyer" : " beneficial owner"),
+      description: name,
+      fields: [required("reason", "Reason and authority", "textarea")],
+      destructive: operation === "remove",
+    })
   const solicitor = (id: string | null) => {
     const contact = d.solicitors.find((c) => c.id === id)
     return contact
@@ -353,6 +377,22 @@ export function SalesOfferDetailScreen(props: { offerId: string } | { saleId: st
             </Button>
           </>
         )}
+        {active && (
+          <Button
+            variant="outline"
+            onClick={() =>
+              ask({
+                base: { offerId: offer.id },
+                version: offer.version,
+                tag: "verifyOfferFinances",
+                title: "Verify finances",
+                fields: financeFields,
+              })
+            }
+          >
+            Verify finances
+          </Button>
+        )}
         {active && p && (
           <Button
             onClick={() =>
@@ -464,20 +504,48 @@ export function SalesOfferDetailScreen(props: { offerId: string } | { saleId: st
             Complete
           </Button>
         )}
-        {writable && sale?.status === "completed" && !p?.keysReleasedAt && (
-          <Button
-            onClick={() =>
-              ask({
-                ...target,
-                title: "Release keys",
-                tag: "releaseKeys",
-                fields: [required("fundsReference", "Cleared funds reference")],
-              })
-            }
-          >
-            Release keys
-          </Button>
-        )}
+        {writable &&
+          sale?.status === "completed" &&
+          p?.keyReleaseAuthorisedAt &&
+          !p.keysReleasedAt && (
+            <Button
+              onClick={() =>
+                ask({
+                  ...target,
+                  title: "Confirm handover",
+                  tag: "confirmKeyHandover",
+                  fields: [
+                    {
+                      id: "recipientPartyId",
+                      label: "Buyer",
+                      required: true,
+                      options: d.buyers.map((b) => ({ value: b.id, label: b.displayName })),
+                    },
+                    required("receipt", "Signed key register reference"),
+                  ],
+                })
+              }
+            >
+              Confirm handover
+            </Button>
+          )}
+        {writable &&
+          sale?.status === "completed" &&
+          !p?.keyReleaseAuthorisedAt &&
+          !p?.keysReleasedAt && (
+            <Button
+              onClick={() =>
+                ask({
+                  ...target,
+                  title: "Authorise key release",
+                  tag: "releaseKeys",
+                  fields: [required("fundsReference", "Cleared funds reference")],
+                })
+              }
+            >
+              Authorise key release
+            </Button>
+          )}
         {ongoing && (!p?.exchangeRecorded || manager) && (
           <Button
             variant="outline"
@@ -526,6 +594,7 @@ export function SalesOfferDetailScreen(props: { offerId: string } | { saleId: st
             <TabsTab value="overview">Overview</TabsTab>
             <TabsTab value="contacts">Parties &amp; checks</TabsTab>
             {sale && <TabsTab value="chain">Chain</TabsTab>}
+            {sale && <TabsTab value="fees">Fees &amp; receipts</TabsTab>}
             <TabsTab value="documents">Documents ({d.documents.length})</TabsTab>
             <TabsTab value="history">Tasks &amp; activity</TabsTab>
           </TabsList>
@@ -625,7 +694,50 @@ export function SalesOfferDetailScreen(props: { offerId: string } | { saleId: st
                     label: "Possession",
                     value: p.vacantPossessionRequired ? "Vacant" : "Tenant in situ",
                   },
-                  { id: "keys", label: "Key release", value: date(p.keysReleasedAt) },
+                  ...(p.tenancies ?? []).map((t) => ({
+                    id: t.tenancyId,
+                    label: "Tenancy",
+                    value: money(t.rentPence, "GBP") + " / " + t.frequency,
+                    meta: "Notice " + date(t.noticeServedDate) + ", end " + date(t.endsAt),
+                  })),
+                  {
+                    id: "further",
+                    label: "Further offers",
+                    value:
+                      p.acceptFurtherOffers === false
+                        ? "Declined by written instruction"
+                        : "Permitted",
+                    meta: p.signedInstructionRef,
+                    action: active && !p.exchangeRecorded && (
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        onClick={() =>
+                          ask({
+                            ...target,
+                            title: "Record vendor instruction",
+                            tag: "setFurtherOffers",
+                            fields: [
+                              check(
+                                "acceptFurtherOffers",
+                                "Continue to receive offers",
+                                p.acceptFurtherOffers !== false,
+                              ),
+                              required("signedInstructionRef", "Signed instruction reference"),
+                            ],
+                          })
+                        }
+                      >
+                        Change
+                      </Button>
+                    ),
+                  },
+                  {
+                    id: "keys",
+                    label: "Key release authorised",
+                    value: date(p.keyReleaseAuthorisedAt),
+                  },
+                  { id: "handover", label: "Keys handed over", value: date(p.keysReleasedAt) },
                   ...(sale.fallenThroughDate
                     ? [
                         {
@@ -681,6 +793,92 @@ export function SalesOfferDetailScreen(props: { offerId: string } | { saleId: st
           )}
         </TabsPanel>
         <TabsPanel value="contacts" className={stack}>
+          {active && p && !p.exchangeRecorded && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Buying group</CardTitle>
+              </CardHeader>
+              <CardPanel className={stack}>
+                {d.buyers
+                  .filter((b) => b.id !== offer.buyerPartyId)
+                  .map((b) => (
+                    <div className={group} key={b.id}>
+                      {b.displayName}
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        onClick={() => updateGroup(b.id, b.displayName, "remove", "joint")}
+                      >
+                        Remove joint buyer
+                      </Button>
+                    </div>
+                  ))}
+                {d.checks
+                  .filter((b) => terms.beneficialOwnerIds.includes(b.partyId))
+                  .map((b) => (
+                    <div className={group} key={b.id}>
+                      {b.name}
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        onClick={() => updateGroup(b.partyId, b.name, "remove", "beneficial")}
+                      >
+                        Remove beneficial owner
+                      </Button>
+                    </div>
+                  ))}
+                <Input
+                  type="search"
+                  aria-label="Find joint buyers and beneficial owners"
+                  placeholder="Find joint buyers or beneficial owners by name or email"
+                  value={contactQuery}
+                  onChange={(e) => setContactQuery(e.target.value)}
+                />
+                {contacts.error && (
+                  <ErrorAlert
+                    title="Could not load contacts."
+                    onRetry={() => void contacts.refetch()}
+                  />
+                )}
+                {search &&
+                  contacts.data?.parties
+                    .filter(
+                      (contact) =>
+                        ![
+                          ...terms.jointBuyerIds,
+                          ...terms.beneficialOwnerIds,
+                          offer.buyerPartyId,
+                        ].includes(contact.id),
+                    )
+                    .map((contact) => (
+                      <div className={group} key={contact.id}>
+                        {contact.displayName}
+                        <span className="text-muted-foreground text-xs">{contact.id}</span>
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          onClick={() =>
+                            updateGroup(contact.id, contact.displayName, "add", "joint")
+                          }
+                        >
+                          Add joint buyer
+                        </Button>
+                        {contact.kind === "person" && (
+                          <Button
+                            variant="outline"
+                            size="xs"
+                            onClick={() =>
+                              updateGroup(contact.id, contact.displayName, "add", "beneficial")
+                            }
+                          >
+                            Add beneficial owner
+                          </Button>
+                        )}
+                      </div>
+                    ))}
+              </CardPanel>
+            </Card>
+          )}
           {(open || active) && (
             <div className={group}>
               <Button
@@ -732,9 +930,10 @@ export function SalesOfferDetailScreen(props: { offerId: string } | { saleId: st
                 label: v.name,
                 value: <StatusPill label={label(v.status)} tone={tone(v.status)} />,
                 meta: v.expiresOn ? "Expires " + date(v.expiresOn) : null,
-                action: writable &&
+                action:
+                  writable &&
                   (open || offer.status === "accepted") &&
-                  ["pending", "in_progress"].includes(v.status) && (
+                  (["pending", "in_progress", "expired"].includes(v.status) ? (
                     <Button
                       size="sm"
                       variant="outline"
@@ -751,7 +950,37 @@ export function SalesOfferDetailScreen(props: { offerId: string } | { saleId: st
                     >
                       Record check
                     </Button>
-                  ),
+                  ) : (
+                    ["refer", "failed", "edd_required"].includes(v.status) && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          ask({
+                            base: { offerId: offer.id, verificationId: v.id },
+                            version: offer.version,
+                            title: "Review buyer check",
+                            description: v.name,
+                            tag: "resolveBuyerCheck",
+                            fields: [
+                              choice(
+                                "action",
+                                "Decision",
+                                v.status === "edd_required"
+                                  ? ["approve_edd", "reject_edd"]
+                                  : manager
+                                    ? ["retry", "manual_override", "decline"]
+                                    : ["retry"],
+                              ),
+                              required("note", "Decision evidence", "textarea"),
+                            ],
+                          })
+                        }
+                      >
+                        Review
+                      </Button>
+                    )
+                  )),
               })),
             ]}
           />
@@ -887,6 +1116,99 @@ export function SalesOfferDetailScreen(props: { offerId: string } | { saleId: st
             </Card>
           </TabsPanel>
         )}
+        {detail && (
+          <TabsPanel value="fees" className={stack}>
+            {!detail.invoices.length && (
+              <p className="text-sm text-muted-foreground">No invoices raised.</p>
+            )}
+            {detail.invoices.map((b) => (
+              <Card key={b.id}>
+                <CardHeader>
+                  <CardTitle>
+                    {b.invoiceNumber} / {label(b.kind)}
+                  </CardTitle>
+                </CardHeader>
+                <CardPanel className={stack}>
+                  <AppraisalDefinitionList
+                    items={[
+                      {
+                        id: "amount",
+                        label: "Invoice total",
+                        value: money(b.totalPence, "GBP"),
+                        meta: "Due " + date(b.dueDate),
+                      },
+                      {
+                        id: "balance",
+                        label: "Outstanding",
+                        value: money(b.balancePence, "GBP"),
+                        meta: label(b.status),
+                        action: b.balancePence > 0 && (manager || d.role === "accounts") && (
+                          <Button
+                            size="sm"
+                            onClick={() =>
+                              ask({
+                                base: { ...base, chargeId: b.id },
+                                version,
+                                title: "Record receipt",
+                                description:
+                                  "Enter the cleared office bank transaction for " +
+                                  b.invoiceNumber +
+                                  ". Bank reconciliation is separate.",
+                                tag: "recordSalesReceipt",
+                                fields: [
+                                  required("paymentDate", "Cleared date", "date", today),
+                                  required("bankTransactionId", "Unique bank transaction ID"),
+                                  required("reference", "Remittance reference"),
+                                  required(
+                                    "amountPence",
+                                    "Received (GBP)",
+                                    "amount",
+                                    String(b.balancePence / 100),
+                                  ),
+                                ],
+                              })
+                            }
+                          >
+                            Record receipt
+                          </Button>
+                        ),
+                      },
+                      ...b.receipts.map((r) => ({
+                        id: r.id,
+                        label: date(r.paymentDate),
+                        value: money(r.amountPence, "GBP") + " / " + r.reference,
+                        meta: r.reversed
+                          ? "Reversed"
+                          : r.reconciled
+                            ? "Reconciled"
+                            : "Awaiting reconciliation",
+                        action: manager && !r.reversed && (
+                          <Button
+                            variant="outline"
+                            size="xs"
+                            onClick={() =>
+                              ask({
+                                base: { ...base, paymentId: r.id },
+                                version,
+                                title: "Reverse receipt",
+                                tag: "reverseSalesReceipt",
+                                destructive: true,
+                                description: r.reference,
+                                fields: [required("reason", "Reason", "textarea")],
+                              })
+                            }
+                          >
+                            Reverse receipt
+                          </Button>
+                        ),
+                      })),
+                    ]}
+                  />
+                </CardPanel>
+              </Card>
+            ))}
+          </TabsPanel>
+        )}
         <TabsPanel value="documents" className={stack}>
           {!d.documents.length && (
             <p className="text-muted-foreground text-sm">No documents yet.</p>
@@ -912,27 +1234,65 @@ export function SalesOfferDetailScreen(props: { offerId: string } | { saleId: st
                 {doc.deliveries.map((r) => (
                   <div key={r.id} className={group}>
                     <StatusPill label={label(r.status)} tone={tone(r.status)} />
-                    <span className="text-muted-foreground text-xs">{r.reference ?? r.id}</span>
+                    <span className="text-muted-foreground text-xs">
+                      {r.email ?? "Post"} {r.reference}
+                    </span>
                     {ongoing &&
                       p &&
                       !p.memorandumRevisionRequired &&
                       doc.version === p.memorandumVersion &&
-                      r.status === "awaiting_dispatch" && (
-                        <Button
-                          size="sm"
-                          onClick={() =>
-                            ask({
-                              base: { ...base, deliveryId: r.id },
-                              version,
-                              title: "Record dispatch",
-                              description: label(doc.recipient) + " v" + doc.version,
-                              tag: "confirmDelivery",
-                              fields: [required("reference", "Dispatch evidence reference")],
-                            })
-                          }
-                        >
-                          Record dispatch
-                        </Button>
+                      ["awaiting_dispatch", "review"].includes(r.status) && (
+                        <>
+                          {r.email && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                ask({
+                                  base: { ...base, deliveryId: r.id, email: r.email },
+                                  version,
+                                  title: "Queue email",
+                                  description:
+                                    "Send the " + label(doc.recipient) + " PDF to " + r.email + ".",
+                                  tag: "queueDelivery",
+                                  fields: [
+                                    required(
+                                      "permissionConfirmed",
+                                      "I checked the address, contact permissions and bounce history",
+                                      "checkbox",
+                                    ),
+                                    ...(r.status === "review"
+                                      ? [
+                                          required(
+                                            "retryConfirmed",
+                                            "I checked the provider and confirmed this message was not sent",
+                                            "checkbox",
+                                          ),
+                                        ]
+                                      : []),
+                                  ],
+                                })
+                              }
+                            >
+                              Queue email
+                            </Button>
+                          )}
+                          <Button
+                            size="sm"
+                            onClick={() =>
+                              ask({
+                                base: { ...base, deliveryId: r.id },
+                                version,
+                                title: "Record dispatch",
+                                description: label(doc.recipient) + " v" + doc.version,
+                                tag: "confirmDelivery",
+                                fields: [required("reference", "Dispatch evidence reference")],
+                              })
+                            }
+                          >
+                            Record dispatch
+                          </Button>
+                        </>
                       )}
                   </div>
                 ))}

@@ -7,7 +7,7 @@ import { postSalesCharge, updateSalesDueDate } from "../accounting"
 import { fail } from "./domain"
 import type { SalesContext } from "./context"
 
-const reject = (e: AccountingError) =>
+export const accountingFailure = (e: AccountingError) =>
   e.status === 403
     ? new Forbidden({ reason: e.message })
     : new SalesError({
@@ -67,7 +67,7 @@ export const postFee = Effect.fn("Sales.postFee")(function* (
   let vatPence = BigInt(amount.vatPence)
   if (kind !== "sales_credit")
     return (yield* postSalesCharge(ctx.actor, { ...posting, netPence, vatPence }).pipe(
-      Effect.mapError(reject),
+      Effect.mapError(accountingFailure),
     )).id
   const db = yield* Database
   const bills = yield* outstanding(ctx, sale)
@@ -93,7 +93,7 @@ export const postFee = Effect.fn("Sales.postFee")(function* (
       vatPence: vat,
       originalChargeId: bill.id,
       idempotencyKey: reference + ":" + bill.id,
-    }).pipe(Effect.mapError(reject))
+    }).pipe(Effect.mapError(accountingFailure))
     entries.push(entry.id)
     netPence -= net
     vatPence -= vat
@@ -118,6 +118,6 @@ export const updateDue = Effect.fn("Sales.updateDue")(function* (
       chargeId: bill.id,
       dueDate,
       idempotencyKey: `${sale.id}:due:${sale.version}:${bill.id}`,
-    }).pipe(Effect.mapError(reject))
+    }).pipe(Effect.mapError(accountingFailure))
   }
 })

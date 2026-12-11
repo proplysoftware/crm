@@ -117,7 +117,7 @@ export function SalesOffersScreen({ view }: { view: Mode }) {
     choice(
       "saleMethod",
       "Sale method",
-      listing?.auction ? Method.literals.slice(1) : Method.literals,
+      listing?.auction ? Method.literals.slice(1) : ["private_treaty"],
       listing?.auction ? "unconditional_auction" : "private_treaty",
     ),
     field("proposedCompletionDate", "Preferred completion", "date"),

@@ -5,6 +5,7 @@ import {
   Forbidden,
   NotFound,
   PreconditionFailed,
+  ProviderUnavailable,
   Unauthenticated,
 } from "@proply/contracts/appraisal"
 import { SalesError, SalesFilter, SalesRpcs } from "@proply/contracts/sales"
@@ -60,6 +61,8 @@ const errorResponse = (error: unknown) => {
   if (error instanceof Forbidden) return json({ code: "FORBIDDEN", message: error.reason }, 403)
   if (error instanceof NotFound) return json({ code: "NOT_FOUND" }, 404)
   if (error instanceof Unauthenticated) return json({ code: "UNAUTHENTICATED" }, 401)
+  if (error instanceof ProviderUnavailable)
+    return json({ code: "PROVIDER_UNAVAILABLE", message: "The provider is unavailable." }, 503)
   if (error instanceof PreconditionFailed)
     return json({ code: error.code, message: error.message }, 412)
   return json(

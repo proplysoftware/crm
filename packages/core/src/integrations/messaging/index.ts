@@ -16,6 +16,7 @@ export interface OutboundEmail {
   readonly html: string | null
   readonly fromName: string | null
   readonly replyTo: string | null
+  readonly pdf?: { readonly name: string; readonly base64: string; readonly deliveryId: string }
 }
 
 export interface OutboundSms {
@@ -112,7 +113,21 @@ export class OutboundMessaging extends Context.Service<
                 subject: message.subject,
                 text: message.text,
                 replyTo: message.replyTo ?? undefined,
+                ...(message.pdf
+                  ? {
+                      headers: { "X-Proply-Delivery": message.pdf.deliveryId },
+                      attachments: [
+                        {
+                          filename: message.pdf.name,
+                          content: Buffer.from(message.pdf.base64, "base64"),
+                          contentType: "application/pdf",
+                        },
+                      ],
+                    }
+                  : {}),
               })
+              if (sent.rejected.length || !sent.accepted.length)
+                throw new Error("No recipient accepted")
               return { provider: "smtp", messageId: sent.messageId }
             },
             catch: () => new ProviderUnavailable({ provider: "smtp", reason: "failing" }),

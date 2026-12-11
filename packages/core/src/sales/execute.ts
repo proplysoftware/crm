@@ -1,12 +1,13 @@
 import { Effect, Schema } from "effect"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import { SalesError, SalesRequest, type SalesResult } from "@proply/contracts/sales"
-import { getOffer, getSale, loadContext, note, record, task } from "./context"
+import { getOffer, getSale, loadContext, note, record, task, saveSale } from "./context"
 import { createOffer, withReplay, writer } from "./intake"
-import { accept, addSolicitor, assign, negotiate } from "./offers"
-import { fail, invalid } from "./domain"
+import { accept, addSolicitor, assign, negotiate, changeBuyerGroup } from "./offers"
+import { fail, invalid, invalidSale } from "./domain"
 import {
   complete,
+  confirmKeyHandover,
   exchange,
   fallThrough,
   keyRequired,
@@ -16,6 +17,9 @@ import {
   updateMilestones,
 } from "./lifecycle"
 import { changeChain } from "./chain"
+import { salesReceipt } from "./receipts"
+import { requireRole } from "../platform"
+import { queueDelivery } from "./delivery"
 import { confirmDelivery, prepareMemorandum } from "./documents"
 
 const run = Effect.fn("Sales.run")(function* (actor: StaffActor, request: SalesRequest) {
@@ -52,6 +56,7 @@ const run = Effect.fn("Sales.run")(function* (actor: StaffActor, request: SalesR
   switch (c["_tag"]) {
     case "acceptOffer":
       return { scope, result: yield* accept(ctx, offer, c, key) }
+    case "resolveBuyerCheck":
     case "recordBuyerCheck":
     case "relayOfferToVendor":
     case "counterOffer":
@@ -89,6 +94,9 @@ const run = Effect.fn("Sales.run")(function* (actor: StaffActor, request: SalesR
         case "issueMemorandumOfSale":
           yield* prepareMemorandum(ctx, sale, offer, !!c.allowUninstructedSolicitor)
           break
+        case "queueDelivery":
+          yield* queueDelivery(ctx, sale, offer, c)
+          break
         case "confirmDelivery":
           yield* confirmDelivery(ctx, sale, c.deliveryId, c.reference)
           break
@@ -105,6 +113,32 @@ const run = Effect.fn("Sales.run")(function* (actor: StaffActor, request: SalesR
         case "completeSale":
           if (!key) return yield* keyRequired()
           yield* complete(ctx, sale, offer, c)
+          break
+        case "recordSalesReceipt":
+        case "reverseSalesReceipt": {
+          if (!key) return yield* keyRequired()
+          const receipt = yield* salesReceipt(ctx, sale, c)
+          return { scope, result: { ...result, id: receipt.id } }
+        }
+        case "setFurtherOffers":
+          if (sale.status !== "in_progress" || sale.progression.exchangeRecorded)
+            return yield* invalidSale()
+          yield* saveSale({
+            ...sale,
+            progression: {
+              ...sale.progression,
+              acceptFurtherOffers: c.acceptFurtherOffers,
+              signedInstructionRef: c.signedInstructionRef,
+            },
+          })
+          yield* note(ctx, sale.id, c.signedInstructionRef, "signed_offer_instruction")
+          yield* record(ctx, "sale", sale.id, "sales.further_offers_changed", JSON.stringify(c))
+          break
+        case "changeBuyerGroup":
+          yield* changeBuyerGroup(ctx, sale, offer, c)
+          break
+        case "confirmKeyHandover":
+          yield* confirmKeyHandover(ctx, sale, offer, c)
           break
         case "releaseKeys":
           yield* releaseKeys(ctx, sale, c.fundsReference)
@@ -124,7 +158,6 @@ export const executeSales = Effect.fn("Sales.execute")(function* (
   actor: StaffActor,
   input: SalesRequest,
 ) {
-  yield* writer(actor)
   const request = yield* Schema.decodeUnknownEffect(SalesRequest, { onExcessProperty: "error" })(
     input,
   ).pipe(
@@ -138,6 +171,11 @@ export const executeSales = Effect.fn("Sales.execute")(function* (
         }),
     ),
   )
+  if (request.command["_tag"] === "recordSalesReceipt")
+    yield* requireRole(actor, ["accounts", "admin", "manager"])
+  else if (request.command["_tag"] === "reverseSalesReceipt")
+    yield* requireRole(actor, ["admin", "manager"])
+  else yield* writer(actor)
   const key = request.idempotencyKey ? "command:" + request.idempotencyKey : undefined
   return yield* withReplay(actor, key, JSON.stringify([actor.userId, request]), run(actor, request))
 })

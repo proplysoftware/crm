@@ -1,3 +1,4 @@
+import { occupancies } from "./occupancy"
 import { Effect } from "effect"
 import {
   SALES,
@@ -9,7 +10,7 @@ import {
 import { Database, propertySales, saleChainMembers, solicitorContacts } from "@proply/db"
 import { Audit, Ids, Outbox, requireBranchAccess } from "../platform"
 import { writeListingState } from "../appraisal/services/instruction-state"
-import { verificationRecordManual } from "../appraisal/services/verifications"
+import { verificationRecordManual, verificationResolve } from "../appraisal/services/verifications"
 import { addLondonDays } from "../appraisal/domain/dates"
 import {
   stored,
@@ -134,6 +135,7 @@ type Negotiation = Command<
   | "counterOffer"
   | "verifyOfferFinances"
   | "recordBuyerCheck"
+  | "resolveBuyerCheck"
   | "declineOffer"
   | "withdrawOffer"
 >
@@ -146,17 +148,39 @@ export const negotiate = Effect.fn("Sales.negotiate")(function* (
   const t = offer.terms
   const at = ctx.at.toISOString()
   const id = offer.id
-  if (c["_tag"] === "recordBuyerCheck") {
-    if (!openOffers.includes(offer.status) && offer.status !== "accepted")
+  if (c["_tag"] === "recordBuyerCheck" || c["_tag"] === "resolveBuyerCheck") {
+    if (
+      !openOffers.includes(offer.status) &&
+      !(
+        offer.status === "accepted" &&
+        ctx.active?.offerId === id &&
+        ctx.active.status === "in_progress"
+      )
+    )
       return yield* invalidOffer()
     const checks = yield* buyerChecks(ctx, offer)
-    if (!checks.some((v) => v.id === c.verificationId))
-      return yield* invalid("Choose a buyer on this offer.")
-    yield* verificationRecordManual(ctx.actor, c)
+    const current = checks.find((v) => v.id === c.verificationId)
+    if (!current) return yield* invalid("Choose a buyer on this offer.")
+    if (c["_tag"] === "resolveBuyerCheck") yield* verificationResolve(ctx.actor, c)
+    else {
+      const refreshed =
+        current.status === "expired"
+          ? (yield* buyerChecks(ctx, offer, true)).find((v) => v.partyId === current.partyId)
+          : current
+      if (!refreshed) return yield* invalid("Select a valid buyer check.")
+      yield* verificationRecordManual(ctx.actor, { ...c, verificationId: refreshed.id })
+    }
     yield* record(ctx, "offer", id, "sales.offer.buyer_checked", c.verificationId)
     return { id, offerId: id }
   }
-  if (!openOffers.includes(offer.status)) return yield* invalidOffer()
+  const deferred =
+    c["_tag"] === "verifyOfferFinances" &&
+    offer.status === "accepted" &&
+    ctx.active?.offerId === id &&
+    ctx.active.status === "in_progress"
+      ? yield* decodeSale(ctx.active)
+      : null
+  if (!openOffers.includes(offer.status) && !deferred) return yield* invalidOffer()
   switch (c["_tag"]) {
     case "relayOfferToVendor":
       if (!["pending", "revised"].includes(offer.status)) return yield* invalidOffer()
@@ -220,7 +244,7 @@ export const negotiate = Effect.fn("Sales.negotiate")(function* (
         )
       if (
         (t.fundingType === "cash" || c.cashFromProceeds) &&
-        (c.proofOfFundsVerifiedPence ?? 0) < offer.amountPence
+        (c.proofOfFundsVerifiedPence ?? 0) < (deferred?.agreedPricePence ?? offer.amountPence)
       )
         return yield* invalid("Verified cash must cover the offer.")
       if (t.fundingType === "chain_dependent" && !c.relatedSaleRef)
@@ -234,16 +258,28 @@ export const negotiate = Effect.fn("Sales.negotiate")(function* (
         relatedSaleRef: c.relatedSaleRef ?? null,
         cashFromProceeds: c.cashFromProceeds ?? false,
       }
-      yield* saveOffer({
+      const verified: SalesOffer = {
         ...offer,
-        status: "financially_verified",
+        status: deferred ? "accepted" : "financially_verified",
         terms: {
           ...t,
           financiallyVerifiedAt: at,
           financiallyVerifiedByUserId: ctx.actor.userId,
           qualification,
         },
-      })
+      }
+      yield* saveOffer(verified)
+      if (deferred) {
+        const cash = cashCleared(verified, deferred.agreedPricePence)
+        yield* saveSale({
+          ...deferred,
+          progression: {
+            ...deferred.progression,
+            mortgageMilestoneStatus: cash ? "not_applicable_cash" : "required",
+          },
+        })
+        yield* record(ctx, "sale", deferred.id, "sales.progression.funding_updated")
+      }
       yield* record(ctx, "offer", id, "sales.offer.financially_verified")
       break
     }
@@ -282,6 +318,39 @@ export const negotiate = Effect.fn("Sales.negotiate")(function* (
   return { id, offerId: id }
 })
 
+export const changeBuyerGroup = Effect.fn("Sales.changeBuyerGroup")(function* (
+  ctx: SalesContext,
+  sale: PropertySale,
+  offer: SalesOffer,
+  c: Command<"changeBuyerGroup">,
+) {
+  if (sale.status !== "in_progress" || sale.progression.exchangeRecorded)
+    return yield* invalidSale()
+  const key = c.capacity === "joint" ? "jointBuyerIds" : "beneficialOwnerIds"
+  const current = offer.terms[key]
+  if (current.includes(c.partyId) !== (c.operation === "remove"))
+    return yield* invalid("Select a different contact.")
+  if (ctx.instruction.ownerPartyIds.includes(c.partyId))
+    return yield* invalid("A vendor cannot join the buying group.")
+  const ids =
+    c.operation === "add" ? [...current, c.partyId] : current.filter((id) => id !== c.partyId)
+  if (ids.length > SALES.maxParties) return yield* invalid("This group is full.")
+  const updated = { ...offer, terms: { ...offer.terms, [key]: ids } }
+  yield* buyerChecks(ctx, updated, true)
+  yield* saveOffer(updated)
+  const p = sale.progression
+  yield* saveSale({
+    ...sale,
+    progression: { ...p, memorandumRevisionRequired: p.memorandumVersion > 0 },
+  })
+  yield* record(
+    ctx,
+    "sale",
+    sale.id,
+    "sales.buyers.changed",
+    JSON.stringify({ prior: current, change: c }),
+  )
+})
 const handleCompeting = Effect.fn("Sales.competing")(function* (
   ctx: SalesContext,
   offer: SalesOffer,
@@ -460,6 +529,7 @@ export const accept = Effect.fn("Sales.accept")(function* (
     fallenThroughReason: null,
     progression: {
       acceptedDate: ctx.today,
+      tenancies: yield* occupancies(ctx),
       tenure:
         ctx.material.tenure ??
         (yield* stored(Tenure, "properties", ctx.property.id, ctx.property.tenure)),
