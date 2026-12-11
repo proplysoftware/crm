@@ -1,4 +1,4 @@
-import { Effect, Layer } from "effect"
+import { Deferred, Effect, Fiber, Layer, Schema } from "effect"
 
 import {
   BranchId,
@@ -33,6 +33,8 @@ import {
 } from "../../integrations"
 import { PlatformLive } from "../../platform"
 import { toIso } from "../../platform/time"
+import { Transaction } from "../../platform/transaction"
+import { SECOND_MS } from "../../units"
 import { DEFAULT_BLOCK_ORDER, DEFAULT_TEMPLATE_COPY } from "./workspace"
 
 export const hasDatabase = (process.env["DATABASE_URL"] ?? "").length > 0
@@ -225,3 +227,63 @@ export const preconditionOf = (error: unknown): PreconditionFailed | null =>
 
 export const tokenInactiveOf = (error: unknown): TokenInactive | null =>
   error instanceof TokenInactive ? error : null
+
+const LOCK_WAIT = {
+  pollMs: 10,
+  timeoutMs: 2 * SECOND_MS,
+} as const
+
+const BackendPids = Schema.Array(Schema.Struct({ pid: Schema.Number }))
+
+const backendPid = Effect.gen(function* () {
+  const db = yield* Database
+  const rows = yield* db.$client`SELECT pg_backend_pid() AS pid`.pipe(Effect.orDie)
+  const [row] = yield* Schema.decodeUnknownEffect(BackendPids)(rows).pipe(Effect.orDie)
+  if (row === undefined) return yield* Effect.die("pg_backend_pid returned no row")
+  return row.pid
+})
+
+const awaitBlockedBy = (pid: number) =>
+  Effect.gen(function* () {
+    const db = yield* Database
+    const sql = db.$client
+    for (let waited = 0; waited < LOCK_WAIT.timeoutMs; waited += LOCK_WAIT.pollMs) {
+      const waiting =
+        yield* sql`SELECT pid FROM pg_stat_activity WHERE ${pid}::int = ANY(pg_blocking_pids(pid))`.pipe(
+          Effect.orDie,
+        )
+      if (waiting.length > 0) return
+      yield* Effect.sleep(LOCK_WAIT.pollMs)
+    }
+    return yield* Effect.die(`Nothing waited on a lock held by backend ${pid}`)
+  })
+
+export const contendWithLock = <H, EH, RH, W, EW, RW, C, EC, RC>(options: {
+  readonly hold: Effect.Effect<H, EH, RH>
+  readonly whileHeld: Effect.Effect<W, EW, RW>
+  readonly contender: Effect.Effect<C, EC, RC>
+}) =>
+  Effect.gen(function* () {
+    const transaction = yield* Transaction
+    const locked = yield* Deferred.make<number, EH | EW>()
+    const release = yield* Deferred.make<void>()
+    const holder = yield* Effect.forkScoped(
+      transaction
+        .run(
+          Effect.gen(function* () {
+            yield* options.hold
+            yield* Deferred.succeed(locked, yield* backendPid)
+            yield* Deferred.await(release)
+            return yield* options.whileHeld
+          }),
+        )
+        .pipe(Effect.tapCause((cause) => Deferred.failCause(locked, cause))),
+    )
+    const pid = yield* Deferred.await(locked)
+    const contender = yield* Effect.forkScoped(options.contender)
+    yield* awaitBlockedBy(pid)
+    yield* Deferred.succeed(release, undefined)
+    const held = yield* Fiber.join(holder)
+    const contended = yield* Fiber.join(contender)
+    return { held, contended }
+  }).pipe(Effect.scoped)

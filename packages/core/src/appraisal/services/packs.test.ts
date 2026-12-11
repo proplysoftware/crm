@@ -19,8 +19,10 @@ import {
   publicPackSubmitQuestionnaire,
   publicPackTrackSection,
 } from "./packs"
+import { lockValuationRow } from "./read-models"
 import {
   conflictOf,
+  contendWithLock,
   preconditionOf,
   tokenInactiveOf,
   hasDatabase,
@@ -29,7 +31,12 @@ import {
   type TestOrganisation,
   withOrganisation,
 } from "./test-fixtures"
-import { valuationBook, type ValuationBookInput, valuationConfirm } from "./valuations"
+import {
+  valuationBook,
+  type ValuationBookInput,
+  valuationCancel,
+  valuationConfirm,
+} from "./valuations"
 import { valuationGetVisit, valuationSaveVisit } from "./visits"
 
 const bookInput = (
@@ -98,6 +105,36 @@ const answers: OwnerQuestionnaire = {
   leaseSublet: null,
   residence: null,
 }
+
+const ownerActsDuringCancellation = <A, E, R>(
+  organisation: TestOrganisation,
+  slotOffsetHours: number,
+  ownerAction: (token: string) => Effect.Effect<A, E, R>,
+) =>
+  Effect.gen(function* () {
+    const { actor } = organisation
+    const booked = yield* valuationBook(
+      actor,
+      bookInput(organisation, { slot: slotFrom(slotOffsetHours, organisation.valuerId) }),
+    )
+    const pack = yield* packSend(actor, {
+      valuationId: booked.id,
+      channels: ["copy_link"],
+      refreshData: false,
+    })
+    const { held, contended } = yield* contendWithLock({
+      hold: lockValuationRow(organisation.organisationId, booked.id).pipe(Effect.orDie),
+      whileHeld: valuationCancel(actor, {
+        valuationId: booked.id,
+        expectedVersion: booked.version,
+        reason: "The owner sold privately.",
+        ownerCancelledLate: false,
+      }),
+      contender: Effect.flip(ownerAction(pack.token)),
+    })
+    assert.strictEqual(held.appointmentStatus, "cancelled")
+    return { valuationId: booked.id, rejection: tokenInactiveOf(contended) }
+  })
 
 describe.skipIf(!hasDatabase)(
   "pack services (Postgres; skipped when DATABASE_URL is unset)",
@@ -263,6 +300,41 @@ describe.skipIf(!hasDatabase)(
             assert.strictEqual(rebook?.detail, "Weekday mornings")
             const stored = yield* packGet(actor, booked.id)
             assert.deepStrictEqual(stored?.uploadedDocumentNames, ["lease.pdf"])
+          }),
+        ),
+      )
+
+      it.effect("queues a questionnaire behind a cancellation instead of deadlocking", () =>
+        withOrganisation((organisation) =>
+          Effect.gen(function* () {
+            const { valuationId, rejection } = yield* ownerActsDuringCancellation(
+              organisation,
+              96,
+              (token) => publicPackSubmitQuestionnaire(token, answers, ["lease.pdf"]),
+            )
+            assert.isNotNull(rejection)
+            const visit = yield* valuationGetVisit(organisation.actor, valuationId)
+            assert.strictEqual(visit.version, 0)
+            const pack = yield* packGet(organisation.actor, valuationId)
+            assert.strictEqual(pack?.status, "revoked")
+            assert.isNull(pack?.questionnaireCompletedAt)
+          }),
+        ),
+      )
+
+      it.effect("locks the valuation before the pack on every public pack write", () =>
+        withOrganisation((organisation) =>
+          Effect.gen(function* () {
+            const rebook = yield* ownerActsDuringCancellation(organisation, 100, (token) =>
+              publicPackRequestRebook(token, "Weekday mornings"),
+            )
+            assert.isNotNull(rebook.rejection)
+            const track = yield* ownerActsDuringCancellation(organisation, 104, (token) =>
+              publicPackTrackSection(token, "valuer"),
+            )
+            assert.isNotNull(track.rejection)
+            const view = yield* ownerActsDuringCancellation(organisation, 108, publicPackGet)
+            assert.isNotNull(view.rejection)
           }),
         ),
       )
