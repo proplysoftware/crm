@@ -10,6 +10,7 @@
     "./compliance": "./src/compliance/index.ts",
     "./events": "./src/events.ts",
     "./lettings": "./src/lettings/index.ts",
+    "./sales": "./src/sales/index.ts",
     "./appraisal": "./src/appraisal/index.ts"
   },
   "scripts": {
