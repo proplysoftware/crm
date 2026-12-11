@@ -17,6 +17,7 @@ import {
   PortalCommand,
   RentReviewError,
   RentReviewSetup,
+  ReviewAction,
   ReviewCommand,
   ReviewCreate,
   ReviewFilter,
@@ -35,12 +36,20 @@ export const RentCandidate = Schema.Struct({
   tenants: Schema.Array(Schema.Struct({ id: Identifier, name: Text })),
   configured: Schema.Boolean,
   anchor: CalendarDate,
+  room: Schema.NullOr(Text),
   lastIncrease: Schema.NullOr(CalendarDate),
   nextReview: Schema.NullOr(CalendarDate),
 })
+export const ReviewWorkspace = Schema.Struct({
+  ...ReviewDetail.fields,
+  actions: Schema.Array(Schema.Union(ReviewAction.members.map((m) => m.fields.type))),
+})
+export type RentCandidate = typeof RentCandidate.Type
 export const ReviewList = Schema.Struct({
   items: Schema.Array(ReviewSummary),
   nextCursor: Schema.NullOr(Identifier),
+  nextCandidateCursor: Schema.NullOr(Identifier),
+  canCreate: Schema.Boolean,
   available: Schema.Boolean,
   candidates: Schema.Array(RentCandidate),
   today: CalendarDate,
@@ -55,7 +64,7 @@ const call = <const Tag extends string, P extends Schema.Struct.Fields, S extend
 ) => Rpc.make(tag, { payload, success, error: RentReviewError })
 export class RentIncreaseRpcs extends RpcGroup.make(
   call("RentIncreaseList", ReviewFilter.fields, ReviewList),
-  call("RentIncreaseGet", { caseId: Identifier }, ReviewDetail),
+  call("RentIncreaseGet", { caseId: Identifier }, ReviewWorkspace),
   call("RentIncreaseConfigure", RentReviewSetup.fields, Schema.Struct({ tenancyId: TenancyId })),
   call("RentIncreasePreviewDates", ReviewPreview.fields, DatePreview),
   call("RentIncreaseCreate", ReviewCreate.fields, ReviewResult),

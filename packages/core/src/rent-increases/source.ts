@@ -83,6 +83,10 @@ export const sourceFor = Effect.fn("RentIncrease.sourceFor")(function* (
     options.periodAnchor > today
   )
     return yield* invalid("Check the start of the rent period.")
+  if (t.roomId && !options.roomLabel)
+    return yield* invalid("Add the room as it appears in the tenancy agreement.")
+  if (!options.allowedServiceMethods.length)
+    return yield* invalid("Confirm the authorised delivery methods.")
   const last = t.lastRentIncreaseEffectiveDate
   if (
     (last && last > REVIEW.formHistoryStart && !options.firstIncrease) ||
@@ -178,7 +182,10 @@ export const sourceFor = Effect.fn("RentIncrease.sourceFor")(function* (
     tenancyId: t.id,
     version: t.version,
     propertyId: t.propertyId,
-    address: { ...property, line1: t.roomId ? t.roomId + ", " + property.line1 : property.line1 },
+    address: {
+      ...property,
+      line1: t.roomId ? options.roomLabel + ", " + property.line1 : property.line1,
+    },
     reference: t.reference,
     tenancyType: t.tenancyType,
     jurisdiction: t.jurisdiction,

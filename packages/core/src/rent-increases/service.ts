@@ -154,14 +154,22 @@ const finalise = Effect.fn("RentIncrease.finalise")(function* (
   }
   if (events.includes("proposed")) yield* saveDocument(review, "market_review")
   if (events.includes("notice_ready")) yield* saveDocument(review, "form_4a")
-  if(events.includes("notice_served")){
-    yield* saveDocument(review,"certificate")
-    const t=review.source
-    if(t.reviewFeePence>0n && t.serviceLevel!=="fully_managed"){
-      if(!actor) return yield* forbidden()
-      yield* createCharge(actor,{branchId:t.branchId,tenancyId:t.tenancyId,idempotencyKey:"rent-review-fee:"+review.id,
-        description:"Rent review "+t.reference,kind:"landlord_invoice",dueDate:londonDate(review.updatedAt),
-        amountPence:t.reviewFeePence,vat:t.vatBps===0?"exempt":"standard",inclusive:true}).pipe(Effect.mapError(billingError))
+  if (events.includes("notice_served")) {
+    yield* saveDocument(review, "certificate")
+    const t = review.source
+    if (t.reviewFeePence > 0n) {
+      if (!actor) return yield* forbidden()
+      yield* createCharge(actor, {
+        branchId: t.branchId,
+        tenancyId: t.tenancyId,
+        idempotencyKey: "rent-review-fee:" + review.id,
+        description: "Rent review " + t.reference,
+        kind: "landlord_invoice",
+        dueDate: londonDate(review.updatedAt),
+        amountPence: t.reviewFeePence,
+        vat: t.vatBps === 0 ? "exempt" : "standard",
+        inclusive: true,
+      }).pipe(Effect.mapError(billingError))
     }
   }
   if (events.includes("tribunal_referred") && review.source.serviceLevel === "fully_managed") {

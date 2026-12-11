@@ -9,7 +9,7 @@ import { Database, DatabaseLive } from "@proply/db"
 
 const LockRows = Schema.Array(Schema.Struct({ locked: Schema.Boolean }))
 
-const WorkerLive = Layer.merge(PlatformLive,RentReviewBillingLive).pipe(
+const WorkerLive = Layer.merge(PlatformLive, RentReviewBillingLive).pipe(
   Layer.provideMerge(IntegrationsLive),
   Layer.provideMerge(DatabaseLive),
 )
@@ -42,7 +42,10 @@ const withAdvisoryLock = <A, E, R>(name: string, effect: Effect.Effect<A, E, R>)
 
 const lastRunAt = new Map<string, number>()
 
-const jobs:ReadonlyArray<JobDefinition<unknown,Layer.Success<typeof WorkerLive>>>=[...APPRAISAL_JOBS,...RENT_INCREASE_JOBS]
+const jobs: ReadonlyArray<JobDefinition<unknown, Layer.Success<typeof WorkerLive>>> = [
+  ...APPRAISAL_JOBS,
+  ...RENT_INCREASE_JOBS,
+]
 
 const tick = Effect.gen(function* () {
   for (const job of jobs) {
