@@ -57,9 +57,16 @@ export const INSTRUCTION_FLOW: ReadonlyArray<InstructionStatus> = [
 ]
 
 export const LISTING_STATUS_LABELS: Record<ListingStatus, string> = {
+  appraisal: "Appraisal",
+  valuation_completed: "Valuation completed",
+  not_instructed: "Not instructed",
+  let_marketing: "Let, marketing",
   instructed: "Instructed",
   available: "Available",
   under_offer: "Under offer",
+  reserved: "Reserved",
+  exchanged: "Exchanged",
+  under_offer_marketing: "Under offer and marketing",
   sold_stc: "Sold STC",
   let_agreed: "Let agreed",
   completed: "Completed",
@@ -189,6 +196,11 @@ export const REPORT_STATUS_LABELS: Record<ReportStatus, string> = {
 }
 
 export const TASK_KIND_LABELS: Record<TaskKind, string> = {
+  viewing_follow_up: "Viewing follow-up",
+  viewing_no_show: "Missed viewing",
+  viewing_access: "Viewing access",
+  key_security_incident: "Lost keys",
+  marketing_review: "Marketing review",
   proposal_follow_up: "Proposal follow-up",
   proposal_unopened: "Proposal not opened",
   proposal_hot: "Hot proposal",

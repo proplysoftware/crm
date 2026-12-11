@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./viewing": "./src/viewing/index.ts",
     ".": "./src/index.ts",
     "./policies": "./src/policies.ts",
     "./realtime": "./src/realtime.ts",

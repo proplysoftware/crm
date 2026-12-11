@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./viewing": "./src/viewing/index.ts",
     ".": "./src/index.ts",
     "./events": "./src/events.ts",
     "./appraisal": "./src/appraisal/index.ts"
