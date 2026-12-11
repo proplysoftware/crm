@@ -1,4 +1,6 @@
 import { Schema as S } from "effect"
+import { Day, Months } from "../lettings/tenancy"
+import { OfferAmount, Currency, Funding, SaleDate } from "../sales/models"
 import { ListingKind, ListingStatus, ShortText } from "../appraisal"
 
 export const VIEWING_LIMITS = {
@@ -9,7 +11,6 @@ export const VIEWING_LIMITS = {
   followUpDays: 2,
   durationMinutes: 30,
   maxDays: 3650,
-  minimumSalePence: 100,
 } as const
 const opt = S.optionalKey
 const nullable = S.NullOr
@@ -85,7 +86,7 @@ export const Qualification = S.Union([
   }),
   S.Struct({
     kind: S.Literal("renting"),
-    desiredMoveInDate: opt(ShortText),
+    desiredMoveInDate: opt(Day),
     termMonths: opt(count),
     adults: opt(count),
     children: opt(amount),
@@ -224,21 +225,21 @@ export const RecordFeedback = S.Struct({
   feedback: StaffViewingFeedback,
 })
 export const ShareFeedback = S.Struct({ ...target, vendorSafeSummary: reason })
-export const FundingType = S.Literals(["cash", "mortgage", "mortgage_dip", "chain_dependent"])
+export const FundingType = Funding
 export const OfferTerms = S.Union([
   S.Struct({
     listingKind: S.Literal("sale"),
-    amountPence: S.Int.check(S.isGreaterThanOrEqualTo(VIEWING_LIMITS.minimumSalePence)),
-    currencyCode: S.String.check(S.isPattern(/^[A-Z]{3}$/)),
+    amountPence: OfferAmount,
+    currencyCode: Currency,
     fundingType: FundingType,
     conditions: opt(nullable(text)),
-    proposedCompletionDate: opt(nullable(ShortText)),
+    proposedCompletionDate: opt(nullable(SaleDate)),
   }),
   S.Struct({
     listingKind: S.Literal("letting"),
     rentAmountPence: S.String.check(S.isPattern(/^[1-9]\d{0,17}$/)),
-    desiredMoveInDate: ShortText,
-    termMonths: nullable(count),
+    desiredMoveInDate: Day,
+    termMonths: Months,
     pets: S.Boolean,
     smokers: S.Boolean,
     conditions: nullable(text),
