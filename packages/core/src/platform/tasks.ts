@@ -1,12 +1,6 @@
 import { Context, Effect, Layer, Schema } from "effect"
 
-import {
-  type LegKind,
-  NotFound,
-  Task,
-  TaskKind,
-  type TaskId,
-} from "@proply/contracts/appraisal"
+import { type LegKind, NotFound, Task, TaskKind, type TaskId } from "@proply/contracts/appraisal"
 import { Database, tasks } from "@proply/db"
 import type { Fragment } from "effect/sql/Statement"
 

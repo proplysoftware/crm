@@ -2,14 +2,7 @@ import { createHash, randomUUID } from "node:crypto"
 import { Effect, Schema } from "effect"
 import { NotFound, type StaffActor } from "@proply/contracts/appraisal"
 import { ArrearsError, CaseState, Policy, Posting, type Abatement } from "@proply/contracts/arrears"
-import {
-  and,
-  arrearsCases,
-  arrearsCommands,
-  Database,
-  eq,
-  tenancies,
-} from "@proply/db"
+import { and, arrearsCases, arrearsCommands, Database, eq, tenancies } from "@proply/db"
 import {
   Audit,
   Outbox,
