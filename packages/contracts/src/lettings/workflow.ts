@@ -1,6 +1,13 @@
 import { Schema } from "effect"
 import { Rpc, RpcGroup } from "effect/rpc"
-import { AgencyError, LettingsServiceLevel, StaffSession, ShortText, LongText } from "../appraisal"
+import {
+  PartySummary,
+  AgencyError,
+  LettingsServiceLevel,
+  StaffSession,
+  ShortText,
+  LongText,
+} from "../appraisal"
 import {
   Amount,
   Day,
@@ -51,6 +58,7 @@ const rentCheck = {
   outcome: Schema.Literals(["unlimited", "time_limited", "failed"]),
   expiresOn: maybe(Day),
 }
+export const RightToRentMethod = rentCheck.method
 const edit = { id: Id, version: Schema.Int }
 const application = { ...edit, kind: Schema.Literals(["application", "tenancy"]) }
 const holdingAction = Schema.Literals(["refund", "apply_to_rent", "apply_to_deposit"])
@@ -143,6 +151,14 @@ export const LettingAction = Schema.Union([
   Schema.TaggedStruct("acceptApplication", { ...edit }),
   Schema.TaggedStruct("createTenancy", { listingId: Id, ...proposed, ...serviceOptions }),
   Schema.TaggedStruct("updateTenancy", { ...edit, ...proposed, ...serviceOptions }),
+  Schema.TaggedStruct("inviteSignatures", {
+    ...edit,
+    category: Schema.Literals(["tenancy_agreement_ast", "guarantor_deed"]),
+    pdf: Schema.NonEmptyString,
+    representativeId: maybe(Id),
+    writtenTermsProof: maybe(evidence),
+  }),
+  Schema.TaggedStruct("voidInvitation", { ...edit, envelopeId: Id, reason }),
   Schema.TaggedStruct("activate", { ...edit, ...activation }),
   Schema.TaggedStruct("cancel", { ...edit, reason, reopenListing: flag }),
   Schema.TaggedStruct("recordFunds", {
@@ -252,6 +268,8 @@ export const LettingDetail = Schema.Struct({
   next: maybe(Link),
   tenancy: maybe(TenancySnapshot),
   inspection: maybe(Inspection),
+  writtenTermsProof: maybe(evidence),
+  representativeId: maybe(Id),
   envelopes: Schema.Array(
     Schema.Struct({
       id: Id,
@@ -290,7 +308,22 @@ export const LettingFilter = Schema.Struct({
 })
 export type LettingFilter = typeof LettingFilter.Type
 export const LettingsFailure = Schema.Union([AgencyError, LettingsError])
+export const ContactInput = Schema.Struct({
+  requestId: LettingRequest.fields.requestId,
+  listingId: Id,
+  activeTenancyId: Schema.optional(Id),
+  displayName: evidence,
+  kind: PartySummary.fields.kind,
+  email: maybe(ShortText.check(Schema.isPattern(/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/))),
+  phone: maybe(ShortText),
+})
+export type ContactInput = typeof ContactInput.Type
 export const LettingsRpcs = RpcGroup.make(
+  Rpc.make("LettingsAddContact", {
+    payload: ContactInput.fields,
+    success: PartySummary,
+    error: LettingsFailure,
+  }),
   Rpc.make("LettingsListings", {
     payload: { query: ShortText },
     success: Schema.Array(Listed),

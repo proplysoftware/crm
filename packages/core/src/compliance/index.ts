@@ -1,2 +1,7 @@
 export { getComplianceCertificate, getComplianceReadiness, getProgramme } from "./readiness"
 export { listRegister } from "./repository"
+export { bindProgramme, createBlock, setDefinition } from "./writes"
+export { changeProgramme } from "./commands"
+export { getFile, getEvidencePack } from "./documents"
+export { confirmDownload, createLink, portalInfo, portalFile, portalSubmit } from "./portal"
+export { COMPLIANCE_JOB, complianceNightlySweep } from "./jobs"

@@ -134,7 +134,7 @@ export const work = Effect.fn("Repair.work")(function* (
   if (!office && !supplier && p.role !== "tenant") return yield* forbidden()
   if (p.role === "tenant" && c["_tag"] !== "signOff" && c["_tag"] !== "confirmVisit")
     return yield* forbidden()
-  if (v?.custody === "out" && c["_tag"] !== "keys" && c["_tag"] !== "attend")
+  if (v?.custody === "out" && !["keys", "attend", "noAccess"].includes(c["_tag"]))
     return yield* fail("Return the keys or record the loss first.")
   switch (c["_tag"]) {
     case "book": {
@@ -167,8 +167,15 @@ export const work = Effect.fn("Repair.work")(function* (
           expectedReturnAt: end,
         }).pipe(Effect.mapError(keyError))
       } else if (c.access === "notice") {
-        if (!occupied || !office || !c.reason || start.getTime() - at.getTime() < C.notice)
+        if (
+          !occupied ||
+          !office ||
+          !c.reason ||
+          !c.noticeProof ||
+          start.getTime() - at.getTime() < C.notice
+        )
           return yield* fail("Record written notice at least 24 hours before entry.")
+        yield* audit(p, i.id, "maintenance.written_notice_recorded", c.reason)
         yield* publish(p, i.id, "maintenance.appointment.entry_notice_sent")
       } else if (c.access === "emergency") {
         if (!office || i.priority !== "emergency" || !c.reason)
@@ -195,6 +202,9 @@ export const work = Effect.fn("Repair.work")(function* (
         reason: c.reason,
         confirmedAt: null,
         noticeAt: c.access === "notice" ? stamp : null,
+        ...(c.access === "notice" && c.noticeProof
+          ? { noticeProof: yield* attach(p, { issueId: i.id }, c.noticeProof) }
+          : {}),
         arrivedAt: null,
         proof: null,
       }
@@ -203,11 +213,16 @@ export const work = Effect.fn("Repair.work")(function* (
         i,
         at,
         "tenant_visible",
-        status === "proposed"
+        (status === "proposed"
           ? "Please confirm the proposed appointment."
           : c.access === "emergency"
             ? "Emergency attendance has been booked."
-            : "Your repair visit is scheduled.",
+            : "Your repair visit is scheduled.") +
+          " " +
+          start.toLocaleString("en-GB", { timeZone: "Europe/London" }) +
+          " to " +
+          end.toLocaleString("en-GB", { timeZone: "Europe/London" }) +
+          " (London).",
       )
       break
     }
@@ -307,6 +322,13 @@ export const work = Effect.fn("Repair.work")(function* (
       if (v && ["proposed", "scheduled", "attended"].includes(v.status))
         yield* syncVisit(p, i, { ...o, status }, { ...v, status: "cancelled" })
       else setOrder(i, { ...o, status })
+      if (c["_tag"] !== "cancelVisit")
+        yield* task(
+          p,
+          i.id,
+          "review:" + o.id + ":" + i.version,
+          "Review returned order " + o.reference,
+        )
       note(i, at, "internal", c.reason)
       note(
         i,
@@ -345,6 +367,7 @@ export const work = Effect.fn("Repair.work")(function* (
           "tenant_visible",
           "The contractor could not gain access. Please rearrange the visit.",
         )
+        yield* task(p, i.id, "noaccess:" + v.id, "Rearrange missed visit " + o.reference, false)
         yield* publish(p, i.id, "maintenance.appointment.no_access")
       } else {
         yield* syncVisit(p, i, { ...o, status: "attended" }, { ...arrived, status: "attended" })

@@ -37,6 +37,8 @@ export const labels: Record<Tag, string> = {
   acceptApplication: "Open tenancy",
   createTenancy: "New tenancy",
   updateTenancy: "Edit tenancy",
+  inviteSignatures: "Send for signature",
+  voidInvitation: "Void invitation",
   activate: "Activate tenancy",
   cancel: "Cancel tenancy",
   recordFunds: "Record cleared funds",
@@ -100,7 +102,12 @@ export const actions = (d: LettingDetail, role: StaffRole | undefined): Tag[] =>
       list.push("refundHolding")
     if (admin && h?.status === "notice_due") list.push("serveRetentionNotice")
   }
-  if (status === "open" && admin) list.push("updateTenancy", "activate", "cancel")
+  if (status === "open" && admin) {
+    list.push("updateTenancy", "inviteSignatures")
+    if (d.envelopes.some((e) => ["created", "in_progress"].includes(e.status)))
+      list.push("voidInvitation")
+    list.push("activate", "cancel")
+  }
   if (
     edit &&
     ((kind === "application" && ["pending", "in_progress"].includes(status)) || status === "open")

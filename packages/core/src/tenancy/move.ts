@@ -141,10 +141,13 @@ export const scheduleMove = Effect.fn("Tenancy.move")(function* (
   today: string,
 ) {
   const n = state.notice
-  const estate = state.deceased && !n && (state.stage === "active" || state.stage === "expiring")
+  const estate =
+    state.deceased &&
+    !n &&
+    (state.stage === "active" || state.stage === "expiring" || state.stage === "renewing")
   if (!estate && (!n || state.stage !== "notice_served"))
     return yield* invalid("Record notice first.")
-  if (estate && (!actor || !["admin", "manager"].includes(actor.role) || !c.agreement))
+  if (state.deceased && (!actor || !["admin", "manager"].includes(actor.role) || !c.agreement))
     return yield* evidence(
       "Provide estate authority and written evidence of surrender or Public Trustee service.",
     )
@@ -223,7 +226,13 @@ export const holdover = Effect.fn("Tenancy.holdover")(function* (
   state: State,
   today: string,
 ) {
-  if (!state.moveOut || state.stage !== "ending" || state.moveOut.on >= today || state.checkout)
+  if (
+    state.deceased ||
+    !state.moveOut ||
+    state.stage !== "ending" ||
+    state.moveOut.on >= today ||
+    state.checkout
+  )
     return yield* invalid("The agreed date must have passed without vacant possession.")
   yield* closeSlot(s, state, "cancelled")
   if (state.moveOut.remarket) yield* changeListing(s, null, "pause", today)
@@ -258,7 +267,7 @@ export const afterCheckout = Effect.fn("Tenancy.afterCheckout")(function* (
     )
   else yield* closeSlot(s, state, "completed")
   if (state.moveOut?.remarket) yield* changeListing(s, actor.userId, "vacant", today)
-  yield* cancelPrompts(s, ["legal", "checkout", "viewings"])
+  yield* cancelPrompts(s, ["legal", "checkout", "viewings", "estate"])
   yield* prompt(s, "utility", "Send utility and council tax handover", today, true)
 })
 
@@ -296,7 +305,7 @@ export const utilityHandover = Effect.fn("Tenancy.utilityHandover")(function* (
   if (!branch) return yield* invalid("Verify the billing branch.")
   const incoming = (yield* replacement(s, true))
     .filter((t) => t.start >= c.vacatedAt && t.start <= addLondonDays(c.vacatedAt, 1))
-    .sort((a, b) => a.start.localeCompare(b.start))[0]
+    .toSorted((a, b) => a.start.localeCompare(b.start))[0]
   return {
     address: s.address,
     uprn: s.uprn,

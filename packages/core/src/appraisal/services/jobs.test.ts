@@ -284,7 +284,7 @@ describe.skipIf(!hasDatabase)("worker jobs (Postgres; skipped when DATABASE_URL 
             currentRating: 70,
             expiresOn: "2026-01-01",
           })
-          yield* twice(runComplianceExpiry())
+          yield* twice(runComplianceExpiry(priced.propertyId))
           const lapsed = yield* listingGet(actor, instructionId)
           assert.strictEqual(lapsed.status, "suspended")
           assert.isFalse(lapsed.onMarket)

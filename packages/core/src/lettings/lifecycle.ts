@@ -18,7 +18,7 @@ import {
 } from "../accounting"
 import { addLondonDays, addLondonMonths, londonDayStart } from "../appraisal/domain/dates"
 import { publicLinks, queueMessages } from "../appraisal/services/messages"
-import { getComplianceReadiness } from "../compliance"
+import { getComplianceReadiness, getProgramme } from "../compliance"
 import { decodeStored, Ids, now } from "../platform"
 import { LETTINGS } from "./config"
 import { dispose, getHolding } from "./holding"
@@ -45,6 +45,31 @@ import { firstDemand } from "./tenancy"
 
 export const account = (t: TenancySnapshot) => ({ branchId: t.branchId, tenancyId: t.id })
 
+const headcount = Effect.fn("Lettings.headcount")(function* (t: TenancySnapshot) {
+  const db = yield* Database
+  const others = yield* db.query.tenancies
+    .findMany({
+      where: {
+        organisationId: t.organisationId,
+        propertyId: t.propertyId,
+        status: { in: ["active", "ending"] },
+      },
+    })
+    .pipe(Effect.orDie)
+  const ids = others
+    .filter((o) => o.id !== t.id && (!o.vacateDate || o.vacateDate >= t.startDate))
+    .map((o) => o.id)
+  const occupied = ids.length
+    ? yield* db.query.tenancyParties
+        .findMany({ where: { tenancyId: { in: ids }, role: { ne: "guarantor" } } })
+        .pipe(Effect.orDie)
+    : []
+  return (
+    occupied.filter((m) => !m.movedOutDate || m.movedOutDate >= t.startDate).length +
+    t.parties.filter((m) => m.role !== "guarantor").length
+  )
+})
+
 export const activationReadiness = Effect.fn("Lettings.readiness")(function* (
   actor: StaffActor,
   t: TenancySnapshot,
@@ -61,6 +86,16 @@ export const activationReadiness = Effect.fn("Lettings.readiness")(function* (
   })
   issues.push(...compliance.lettingBlockers, ...compliance.moveInBlockers)
   if (t.isHmo) {
+    const licences = compliance.certificates.filter(
+      (c) => c.verified && ["hmo_licence", "additional_licensing"].includes(c.certificateType),
+    )
+    for (const certificate of licences) {
+      const programme = yield* getProgramme(actor, certificate.programmeId)
+      const licence = programme.events.find((event) => event.id === certificate.eventId)?.data
+        .certificate?.licence
+      if (licence?.maxOccupiers && licence.maxOccupiers < (yield* headcount(t)))
+        issues.push("The named occupiers exceed the registered HMO licence capacity.")
+    }
     const types = new Set(
       compliance.certificates.filter((c) => c.verified).map((c) => c.certificateType),
     )
@@ -162,6 +197,7 @@ const settle = Effect.fn("Lettings.settle")(function* (
   actor: StaffActor,
   t: TenancySnapshot,
   action: Action<"activate">,
+  signedOn: string,
 ) {
   const db = yield* Database
   const { holdingAction, consent } = action
@@ -198,7 +234,7 @@ const settle = Effect.fn("Lettings.settle")(function* (
           holding.amountPence > (target === "deposit" ? t.depositPence : t.rentPence))
       )
         return yield* blocked("Refund the holding deposit or choose a qualifying charge.")
-      const status = yield* dispose(actor, holding, target, consent, t.id)
+      const status = yield* dispose(actor, holding, target, consent, t.id, signedOn)
       yield* db
         .update(tenancyApplications)
         .set({ version: app.version + 1 })
@@ -285,6 +321,13 @@ export const activate = Effect.fn("Lettings.activate")(function* (
   )
     return yield* invalid("Confirm the tenant and landlord parties.")
   const { issues, adultPartyIds, checks } = yield* activationReadiness(actor, t)
+  const prior = yield* db.query.lettingMoveIns
+    .findFirst({ where: { tenancyId: t.id } })
+    .pipe(Effect.orDie)
+  if (prior?.representativeId && prior.representativeId !== representativeId)
+    issues.push("The company representative must match the invitation.")
+  if (prior?.writtenTermsProof && prior.writtenTermsProof !== writtenTermsProof)
+    issues.push("Use the written information reference recorded for the invitation.")
   if (!corporate(t) && !writtenTermsProof)
     issues.push("Record delivery of written tenancy information before signing.")
   if (corporate(t) && (!representativeId || !adultPartyIds.includes(representativeId)))
@@ -294,27 +337,7 @@ export const activate = Effect.fn("Lettings.activate")(function* (
   if (t.tdpScheme === "deposit_replacement_scheme" && (!replacementProof || t.depositPence !== 0n))
     issues.push("Confirm the voluntary replacement agreement and remove any cash deposit.")
   if (t.isHmo) {
-    const others = yield* db.query.tenancies
-      .findMany({
-        where: {
-          organisationId: t.organisationId,
-          propertyId: t.propertyId,
-          status: { in: ["active", "ending"] },
-        },
-      })
-      .pipe(Effect.orDie)
-    const ids = others.filter((o) => !o.vacateDate || o.vacateDate >= t.startDate).map((o) => o.id)
-    const occupied = ids.length
-      ? yield* db.query.tenancyParties
-          .findMany({ where: { tenancyId: { in: ids }, role: { ne: "guarantor" } } })
-          .pipe(Effect.orDie)
-      : []
-    if (
-      !licenceCapacity ||
-      occupied.filter((m) => !m.movedOutDate || m.movedOutDate >= t.startDate).length +
-        t.parties.filter((m) => m.role !== "guarantor").length >
-        licenceCapacity
-    )
+    if (!licenceCapacity || licenceCapacity < (yield* headcount(t)))
       issues.push("Confirm the HMO licence capacity for everyone in the property.")
   }
   if (collect) {
@@ -326,14 +349,14 @@ export const activate = Effect.fn("Lettings.activate")(function* (
       issues.push("Verify the landlord bank and financial setup.")
   }
   if (issues.length) return yield* blocked("Complete the pre-tenancy checks.", issues)
-  yield* verifySignatures(actor, t, source, action)
+  const signedOn = yield* verifySignatures(actor, t, source, action)
   yield* db
     .update(lettingMoveIns)
     .set({ agreementId })
     .where(eq(lettingMoveIns.tenancyId, t.id))
     .pipe(Effect.orDie)
   const { nextRentDueDate, ...invoices } = yield* bill(actor, t, vatRegistered)
-  yield* settle(actor, t, action)
+  yield* settle(actor, t, action, signedOn)
   const [moved] = yield* db
     .update(lettingMoveIns)
     .set({

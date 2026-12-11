@@ -16,6 +16,7 @@ import { PageHeader } from "@proply/ui/components/page-header"
 import { SettingsSection, SettingsFact } from "@proply/ui/components/settings-section"
 import { Textarea } from "@proply/ui/components/textarea"
 import { ViewingFeedbackFields } from "@proply/ui/components/viewing-feedback-fields"
+import { calendarDataUrl } from "../lib/owner-ics"
 import { rpc } from "../lib/rpc"
 import { OwnerLoading, useDocumentTitle } from "./owner-common"
 
@@ -53,6 +54,9 @@ export function ViewingResponseScreen({ token }: { token: string }) {
   const send = useMutation({
     mutationFn: (response: PublicAction) =>
       rpc.publicApi((c) => c.PublicViewingRespond({ token, response })),
+    onSuccess: (_, response) => {
+      if (response.action === "confirm") void info.refetch()
+    },
     retry: false,
     gcTime: 0,
   })
@@ -86,7 +90,7 @@ export function ViewingResponseScreen({ token }: { token: string }) {
         : action === "request_reschedule"
           ? "The branch has your request for another time."
           : action === "refuse_access"
-            ? "Access declined. The branch has been notified."
+            ? "Access declined. The cancellation is recorded."
             : "Thank you for your feedback."
   return (
     <main className="mx-auto flex min-h-svh max-w-2xl flex-col gap-5 px-4 py-8 sm:py-16">
@@ -95,6 +99,26 @@ export function ViewingResponseScreen({ token }: { token: string }) {
         title={when.formatRange(new Date(view.startAt), new Date(view.endAt))}
         description="UK time"
       >
+        {view.calendar && (!send.isSuccess || action === "confirm") && (
+          <Button
+            variant="outline"
+            render={
+              <a
+                download="viewing.ics"
+                href={calendarDataUrl({
+                  ...view.calendar,
+                  startAt: view.startAt,
+                  endAt: view.endAt,
+                  summary: "Property viewing",
+                  location: view.address,
+                  description: "Confirmed viewing",
+                })}
+              />
+            }
+          >
+            Add to calendar
+          </Button>
+        )}
         {report ? (
           <>
             <p className="whitespace-pre-wrap text-sm">{report.vendorSafeSummary}</p>
@@ -103,6 +127,41 @@ export function ViewingResponseScreen({ token }: { token: string }) {
               <SettingsFact label="Price" value={report.pricePerception ?? "Unrated"} />
               <SettingsFact label="Condition" value={report.conditionRating ?? "Unrated"} />
             </div>
+            {report.marketing && (
+              <SettingsSection
+                title="Marketing results"
+                description="Figures at the time the agent shared the report."
+              >
+                <div className="grid grid-cols-2 gap-3">
+                  <SettingsFact label="Portal enquiries" value={report.marketing.portalEnquiries} />
+                  <SettingsFact label="Matches sent" value={report.marketing.matchesSent} />
+                  <SettingsFact
+                    label="Unique viewers"
+                    value={report.marketing.uniqueAttendedApplicants}
+                  />
+                  <SettingsFact label="Offers" value={report.marketing.offersCount} />
+                </div>
+                <SettingsFact
+                  label="Price feedback"
+                  value={Object.entries(report.marketing.pricePerceptionBreakdown)
+                    .map(([name, n]) => name + " (" + n + ")")
+                    .join(", ")}
+                />
+                {report.marketing.topObjections.length > 0 && (
+                  <SettingsFact
+                    label="Common concerns"
+                    value={report.marketing.topObjections
+                      .map((o) => text(o.tag) + " (" + o.count + ")")
+                      .join(", ")}
+                  />
+                )}
+                {report.marketing.sharedSummaries.map((quote, i) => (
+                  <blockquote className="border-l-2 pl-3 text-sm" key={quote + i}>
+                    {quote}
+                  </blockquote>
+                ))}
+              </SettingsSection>
+            )}
             {report.positives?.length ? (
               <SettingsFact label="Highlights" value={report.positives.map(text).join(", ")} />
             ) : null}

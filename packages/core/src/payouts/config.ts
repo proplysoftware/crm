@@ -11,6 +11,8 @@ export const PAYOUTS = {
   cooldown: 48 * HOUR_MS,
   feedLifetime: DAY_MS,
   idempotencyLifetime: DAY_MS,
+  scheduleLookaheadDays: 14,
+  scheduledMaker: "wf10_worker",
   schedulerInterval: 15 * MINUTE_MS,
   holidayTimeout: 10 * SECOND_MS,
   holidaysUrl: "https://www.gov.uk/bank-holidays.json",

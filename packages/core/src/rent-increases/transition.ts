@@ -97,6 +97,18 @@ const proofError = () =>
 const invalidTransition = () =>
   problem("INVALID_TRANSITION", "This action is unavailable at the current stage.", 409)
 export const proposalError = (source: RentReviewSource, p: Proposal, at: Date) => {
+  if (p.tenantFeePence)
+    return problem(
+      "TFA_PROHIBITED_RENT_REVIEW_FEE",
+      "A rent review cannot charge the tenant a fee.",
+    )
+  if (p.depositTopUpPence)
+    return problem(
+      "DEPOSIT_TOP_UP_PROHIBITED_ON_RENT_INCREASE",
+      "The tenancy deposit must stay unchanged.",
+    )
+  if (source.serviceLevel === "rent_collection" && !p.instructionReference)
+    return problem("MISSING_AUTHORITY", "Record the landlord’s written instruction.")
   if (p.mechanism !== "section_13_form_4a")
     return problem(
       "CONTRACTUAL_RENT_REVIEW_VOID_ENGLAND_RRA",
@@ -141,6 +153,7 @@ export interface Transition {
   state: ReviewState
   at: Date
   action: InternalAction
+  unchangedInstruction?: boolean
   partyId?: string
   evidenceId?: string
 }
@@ -474,6 +487,30 @@ export const transition = Effect.fn("RentIncrease.transition")(function* (input:
       }
       const error = proposalError(source, proposal, at)
       if (error) return yield* error
+      if (
+        input.unchangedInstruction &&
+        source.ownersVerified &&
+        source.serviceLevel === "fully_managed" &&
+        source.reviewFeePence === 0n &&
+        state.approvedAt &&
+        source.owners.length === state.approvedBy.length &&
+        source.owners.every((owner) => state.approvedBy.includes(owner.id)) &&
+        state.defect !== "DEFECTIVE_PARTY_OR_ADDRESS" &&
+        !state.referral &&
+        state.outcome?.basis !== "negotiated_lower" &&
+        p.effectiveDate > today
+      )
+        return step(
+          {
+            ...initial,
+            proposal,
+            approvedAt: state.approvedAt,
+            approvedBy: state.approvedBy,
+            status: "NoticeReady",
+          },
+          "proposed",
+          "notice_ready",
+        )
       return step({ ...initial, proposal, status: "DraftProposed" }, "review_due", "proposed")
     }
   }

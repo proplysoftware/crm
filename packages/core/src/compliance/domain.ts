@@ -29,6 +29,8 @@ export const eicrExpiry = (inspection: string, recommended: string | null) =>
 export const mandatoryDefects = (codes: readonly DefectCode[]) => [
   ...new Set(codes.filter((code) => code !== "C3" && code !== "NCS")),
 ]
+export const deliveryDeadline = (inspection: string, start: string, opening: boolean) =>
+  opening || inspection < start ? start : addLondonDays(inspection, C.deliveryDays)
 export const remedialDeadline = (
   inspection: string,
   codes: readonly DefectCode[],
@@ -141,6 +143,10 @@ export function invalidInspection(
 }
 export const hasRemedials = (event: ComplianceEvent) =>
   event.status === "remedials_raised" || event.status === "completed_remedials_raised"
+export const hasUnresolvedDefects = (event: ComplianceEvent) =>
+  hasRemedials(event) ||
+  (["awaiting_review", "in_progress"].includes(event.status) &&
+    mandatoryDefects(event.data.certificate?.defects ?? []).length > 0)
 export const openForUpload = (event: ComplianceEvent) =>
   ["pending", "instruction_requested", "awaiting_approval", "in_progress"].includes(event.status)
 export function assess(
@@ -154,10 +160,11 @@ export function assess(
   const expiry = cert
     ? effectiveExpiry(cert, owners, Boolean(verified?.data.exemptionInvalidatedAt))
     : null
-  const booked = current.status === "in_progress" && current.data.appointmentDate !== null
-  const failed = hasRemedials(current)
+  const booked = current.status === "in_progress" && current.data.contractorId !== null
+  const failed = hasUnresolvedDefects(current)
   const due = failed ? current.data.deadline : expiry
-  const band = cert && !expiry && !failed ? "overdue" : alertBand(today, due)
+  const missed = !cert && !programme.notApplicable && current.dueDate < today
+  const band = !failed && ((cert && !expiry) || missed) ? "overdue" : alertBand(today, due)
   const isVerified = Boolean(
     cert &&
     verified?.status === "complete" &&

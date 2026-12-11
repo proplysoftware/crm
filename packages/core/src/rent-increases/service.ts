@@ -29,10 +29,11 @@ import { now } from "../platform"
 import { createCharge } from "../accounting"
 import { commitChange, scheduleBilling } from "./billing"
 import { REVIEW } from "./config"
-import { saveDocument } from "./documents"
+import { saveDocument, tribunalPack } from "./documents"
 import { billingError, duplicate, forbidden, inactive, stale } from "./errors"
 import { resolveLink } from "./links"
-import { reviewTask, updateReminders } from "./reminders"
+import { reviewTask } from "./tasks"
+import { updateReminders } from "./reminders"
 import { noOtherReview, sourceFor } from "./source"
 import {
   atomic,
@@ -173,11 +174,9 @@ const finalise = Effect.fn("RentIncrease.finalise")(function* (
     }
   }
   if (events.includes("tribunal_referred") && review.source.serviceLevel === "fully_managed") {
-    yield* saveDocument(review, "tribunal_pack", [
-      "Tribunal reference: " + state.referral?.reference,
-      "Form 4A SHA-256: " + state.formHash,
-      "Attach the signed agreement, condition reports, certificates, notice and proof of service.",
-    ])
+    yield* tribunalPack(review, note).pipe(
+      Effect.catch(() => reviewTask(review, "Compile the tribunal bundle manually", true)),
+    )
   }
   if (events.includes("scheduled")) {
     yield* scheduleBilling(review)
@@ -246,7 +245,13 @@ export const changeLocked = Effect.fn("RentIncrease.changeLocked")(function* (
   if (applied || clone) yield* noOtherReview(t.id)
   const exit =
     action.type === "cancel-tenancy" || action.type === "invalidate" || action.type === "withdraw"
-  const source = exit || applied ? original : yield* sourceFor(t)
+  const occupiedAt =
+    action.type === "apply"
+      ? old.state.outcome?.effectiveDate
+      : action.type === "expire"
+        ? old.state.proposal?.effectiveDate
+        : undefined
+  const source = exit || applied ? original : yield* sourceFor(t, { occupiedAt })
   if (!clone && !isDeepStrictEqual(matchingFacts(source), matchingFacts(original)))
     return yield* stale()
   if (clone) {
@@ -260,6 +265,7 @@ export const changeLocked = Effect.fn("RentIncrease.changeLocked")(function* (
   const { state, events } = yield* transition({
     source,
     state: old.state,
+    unchangedInstruction: clone && isDeepStrictEqual(source, original),
     action,
     at,
     partyId,
@@ -351,7 +357,6 @@ export const syncRentReviewLifecycle = (actor: StaffActor, input: RentReviewLife
       )
         return yield* forbidden()
       const t = yield* lockTenancy(input.organisationId, [input.branchId], input.tenancyId)
-      if (t.version < input.version) return yield* stale()
       const db = yield* Database
       const row = yield* db.query.rentIncreaseSettings
         .findFirst({ where: { tenancyId: t.id, organisationId: t.organisationId } })
@@ -364,6 +369,7 @@ export const syncRentReviewLifecycle = (actor: StaffActor, input: RentReviewLife
         })
         .pipe(Effect.orDie)
       if (!latest) return
+      if (input.version !== t.version || input.vacateDate !== t.vacateDate) return yield* stale()
       const review = yield* readCase(latest.id, actor, true)
       const s = review.state
       const at = yield* now

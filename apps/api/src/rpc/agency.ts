@@ -5,7 +5,13 @@ import { AgencyAppraisalRpcs } from "@proply/contracts/appraisal"
 import { ViewingRpcs } from "@proply/contracts/viewing"
 import { viewingHandlers } from "./handlers/viewings"
 import { LettingsRpcs } from "@proply/contracts/lettings"
-import { lettingsAct, lettingsList, lettingsGet, lettingsListings } from "@proply/core/lettings"
+import {
+  lettingsAddContact,
+  lettingsAct,
+  lettingsList,
+  lettingsGet,
+  lettingsListings,
+} from "@proply/core/lettings"
 import { VaultLive } from "@proply/core/accounting"
 import { withActor } from "./shared"
 import { StaffSessionLive } from "@proply/core/platform"
@@ -29,6 +35,7 @@ import { workspaceHandlers } from "./handlers/workspace"
 const AgencyGroup = AgencyAppraisalRpcs.merge(ViewingRpcs, LettingsRpcs)
 const AgencyHandlersLive = AgencyGroup.toLayer({
   ...viewingHandlers,
+  LettingsAddContact: (input) => withActor((actor) => lettingsAddContact(actor, input)),
   LettingsListings: ({ query }) => withActor((actor) => lettingsListings(actor, query)),
   LettingsList: (input) => withActor((actor) => lettingsList(actor, input)),
   LettingsGet: (target) => withActor((actor) => lettingsGet(actor, target)),

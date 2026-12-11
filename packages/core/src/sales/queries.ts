@@ -26,7 +26,6 @@ import {
   parties,
   properties,
   propertySales,
-  salesDocuments,
   salesOffers,
   sql,
 } from "@proply/db"
@@ -46,6 +45,7 @@ import {
   type SalesContext,
 } from "./context"
 import { calculateFee, fail, intakeStates, progress, summaryOfChain } from "./domain"
+import { salesInvoices } from "./receipts"
 import { readChain } from "./chain"
 
 const read = (actor: StaffActor) =>
@@ -80,6 +80,8 @@ export const salesCatalog = Effect.fn("Sales.catalog")(function* (
         eq(branches.organisationId, org),
         eq(properties.organisationId, org),
         eq(instructions.status, "active"),
+        isNull(instructions.revokedAt),
+        eq(instructions.propertyId, properties.id),
         eq(instructions.kind, "sales"),
         eq(listings.kind, "sale"),
         inArray(instructions.branchId, branchIds),
@@ -117,7 +119,9 @@ export const salesCatalog = Effect.fn("Sales.catalog")(function* (
             eq(parties.organisationId, org),
             f.buyerPartyId ? eq(parties.id, f.buyerPartyId) : undefined,
             f.search
-              ? or(ilike(parties.displayName, "%" + f.search + "%"), ilike(parties.email, f.search))
+              ? f.search.includes("@")
+                ? sql`lower(${parties.email})=${f.search.toLowerCase()}`
+                : ilike(parties.displayName, "%" + f.search.replaceAll(/[\\%_]/g, "\\$&") + "%")
               : undefined,
           ),
         )
@@ -425,6 +429,7 @@ export const salesDetail = Effect.fn("Sales.saleDetail")(function* (actor: Staff
     ...common,
     sale,
     saleSummary: { ...common.summary, ...summary(sale) },
+    invoices: yield* salesInvoices(ctx, sale),
     chain,
     chainSummary: summaryOfChain(chain),
     adjustments,

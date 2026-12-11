@@ -3,8 +3,8 @@ import { Effect, Schema } from "effect"
 import { Posting, type Action, type Rate, type Demand } from "@proply/contracts/arrears"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import { and, arrearsPostings, Database, eq, lettingInvoices } from "@proply/db"
-import { createLateInterest, settleScheduledDebt, getTenancyBalances } from "../accounting"
-import { cash, credit, debit, post } from "../accounting/ledger"
+import { createLateInterest, settleScheduledDebt } from "../accounting/adjustments"
+import { cash, credit, debit, post, getTenancyBalances } from "../accounting/ledger"
 import { item } from "../accounting/invoices"
 import { addLondonDays } from "../appraisal/domain/dates"
 import { activePlan, assured, blockers, interest, overdue, principal } from "./rules"
@@ -39,7 +39,7 @@ const confirmed = Effect.fn("Arrears.confirmed")(function* (
 const insuranceJournal = Effect.fn("Arrears.insuranceJournal")(function* (
   review: Review,
   userId: string | null,
-  kind: "rgi_claim_payout" | "rgi_subrogation" | "rgi_reimbursement",
+  kind: "rgi_claim_payout" | "rgi_subrogation" | "rgi_reimbursement" | "rgi_recovery_reversed",
   amount: bigint,
   reference: string,
 ) {
@@ -52,15 +52,20 @@ const insuranceJournal = Effect.fn("Arrears.insuranceJournal")(function* (
   const lines =
     kind === "rgi_claim_payout"
       ? [cash("client_account", amount), credit("landlord_payable", amount, kind, landlord)]
-      : kind === "rgi_subrogation"
+      : kind === "rgi_recovery_reversed"
         ? [
-            debit("landlord_payable", amount, kind, landlord),
-            credit("suspense", amount, "rgi_insurer_reimbursement_payable"),
-          ]
-        : [
             debit("suspense", amount, "rgi_insurer_reimbursement_payable"),
-            cash("client_account", -amount),
+            credit("landlord_payable", amount, kind, landlord),
           ]
+        : kind === "rgi_subrogation"
+          ? [
+              debit("landlord_payable", amount, kind, landlord),
+              credit("suspense", amount, "rgi_insurer_reimbursement_payable"),
+            ]
+          : [
+              debit("suspense", amount, "rgi_insurer_reimbursement_payable"),
+              cash("client_account", -amount),
+            ]
   const ctx = { ...scope(a), userId }
   const id = yield* post(ctx, {
     propertyId: p.propertyId,
@@ -77,7 +82,7 @@ const insuranceJournal = Effect.fn("Arrears.insuranceJournal")(function* (
       propertyId: p.propertyId,
       tenancyId: p.tenancyId,
       kind,
-      amountPence: kind === "rgi_claim_payout" ? amount : -amount,
+      amountPence: kind === "rgi_subrogation" ? -amount : amount,
       vatPence: 0n,
       date: today,
     })
@@ -90,11 +95,26 @@ const insuranceJournal = Effect.fn("Arrears.insuranceJournal")(function* (
       ? "rgi.payout.recorded"
       : kind === "rgi_reimbursement"
         ? "rgi.subrogation.reimbursed"
-        : "rgi.subrogation.reserved",
+        : kind === "rgi_recovery_reversed"
+          ? "rgi.subrogation.reversed"
+          : "rgi.subrogation.reserved",
     reference,
   )
 })
 const paid = (d: Demand) => d.allocations.reduce((n, x) => (x.reversed ? n : n + x.amountPence), 0n)
+const reserved = (list: readonly Posting[]) =>
+  sumPostings(list, "rgi_subrogation") - sumPostings(list, "rgi_recovery_reversed")
+const recoverable = (review: Review) => {
+  const { account: a, position: p } = review
+  let recovered = 0n
+  for (const tranche of a.state.indemnities) {
+    const d = p.demands.find((x) => x.id === tranche.invoiceId)
+    if (!d) continue
+    const repaid = paid(d) - tranche.baselinePence
+    if (repaid > 0n) recovered += min(repaid, tranche.pence)
+  }
+  return recovered
+}
 export const insurancePayment = Effect.fn("Arrears.insurancePayment")(function* (
   review: Review,
   actor: StaffActor,
@@ -104,7 +124,8 @@ export const insurancePayment = Effect.fn("Arrears.insurancePayment")(function* 
   if (!a.state.claimReference) return yield* blocked("Record the insurer claim first.")
   const list = yield* readPostings(a)
   if (input.kind === "reimburse") {
-    const available = sumPostings(list, "rgi_subrogation") - sumPostings(list, "rgi_reimbursement")
+    const available =
+      min(reserved(list), recoverable(review)) - sumPostings(list, "rgi_reimbursement")
     if (input.amountPence > available)
       return yield* blocked("Reimbursement exceeds the amount recovered.")
     return yield* insuranceJournal(
@@ -141,24 +162,19 @@ export const insurancePayment = Effect.fn("Arrears.insurancePayment")(function* 
 export const reserveRecovery = Effect.fn("Arrears.reserveRecovery")(function* (review: Review) {
   const { account: a, position: p } = review
   if (!a.state.indemnities.length) return
-  let recovered = 0n
-  for (const tranche of a.state.indemnities) {
-    const d = p.demands.find((x) => x.id === tranche.invoiceId)
-    if (!d) continue
-    const repaid = paid(d) - tranche.baselinePence
-    if (repaid > 0n) recovered += min(repaid, tranche.pence)
-  }
+  const recovered = recoverable(review)
   const list = yield* readPostings(a)
-  const delta = recovered - sumPostings(list, "rgi_subrogation")
-  if (delta > 0n)
+  const reimbursed = sumPostings(list, "rgi_reimbursement")
+  const delta = (recovered > reimbursed ? recovered : reimbursed) - reserved(list)
+  if (delta !== 0n)
     yield* insuranceJournal(
       review,
       null,
-      "rgi_subrogation",
-      delta,
-      "rgi:" + a.state.cycleId + ":" + recovered,
+      delta > 0n ? "rgi_subrogation" : "rgi_recovery_reversed",
+      delta > 0n ? delta : -delta,
+      "rgi:" + a.state.cycleId + ":" + list.length + ":" + recovered,
     )
-  if (delta < 0n)
+  if (recovered < reimbursed)
     yield* task(
       a,
       "subrogation:" + a.state.cycleId,
@@ -291,6 +307,8 @@ export const settle = Effect.fn("Arrears.settle")(function* (
   if (
     !["check_out_completed", "deposit_settlement"].includes(p.status) ||
     !p.depositSettled ||
+    p.accountingHold ||
+    p.decantReview ||
     a.state.stage < 4 ||
     a.state.outcome !== "open" ||
     a.state.holds.length ||

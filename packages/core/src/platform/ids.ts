@@ -20,6 +20,7 @@ export const IdPrefix = {
   lettingCheck: "lck",
   lettingReminder: "lrm",
   viewing: "vw",
+  viewingEnquiry: "veq",
   siteVisit: "vst",
   keySet: "ks",
   keyCheckout: "kco",

@@ -1,7 +1,7 @@
 import { Schema as S } from "effect"
 import { Day, Months } from "../lettings/tenancy"
 import { OfferAmount, Currency, Funding, SaleDate } from "../sales/models"
-import { ListingKind, ListingStatus, ShortText } from "../appraisal"
+import { ListingKind, ListingStatus, RentFrequency, ShortText } from "../appraisal"
 
 export const VIEWING_LIMITS = {
   feedbackChars: 2000,
@@ -118,6 +118,7 @@ export const Qualification = S.Union([
     incomePence: opt(amount),
     rightToRentReady: opt(S.Boolean),
     maxRentPence: opt(amount),
+    rentFrequency: opt(RentFrequency),
   }),
 ])
 export type Qualification = typeof Qualification.Type
@@ -149,6 +150,24 @@ const schedule = {
   notifyPropertyOwner: opt(S.Boolean),
   backdated: opt(S.Boolean),
 }
+export const Enquiry = S.Struct({
+  listingId: id,
+  source: S.Literals(["enquiry", "portal"]),
+  reference: opt(id),
+  applicant: Applicant,
+  qualification: opt(Qualification),
+})
+export const Lead = S.Struct({
+  id,
+  source: S.Literals(["enquiry", "portal", "match"]),
+  displayName: S.String,
+  applicantPartyId: id,
+  reference: nullable(id),
+  requirementId: nullable(id),
+  noShowCount: S.Int,
+})
+export type Lead = typeof Lead.Type
+export const EnquiryConversion = S.Struct({ enquiryId: id, ...schedule })
 export const Booking = S.Struct({
   listingId: id,
   ...schedule,
@@ -174,6 +193,7 @@ export const Reschedule = S.Struct({
   ...target,
   ...guards,
   ...follow,
+  access: opt(Access),
   newStartAt: instant,
   newEndAt: instant,
   rescheduleReason: reason,
@@ -243,7 +263,22 @@ export const StaffViewingFeedback = S.Struct({
   vendorSafeSummary: opt(text),
 })
 export type StaffViewingFeedback = typeof StaffViewingFeedback.Type
+export const MarketingReport = S.Struct({
+  portalEnquiries: S.Int,
+  matchesSent: S.Int,
+  uniqueAttendedApplicants: S.Int,
+  offersCount: S.Int,
+  pricePerceptionBreakdown: S.Struct({
+    underpriced: S.Int,
+    fair: S.Int,
+    overpriced: S.Int,
+    unrated: S.Int,
+  }),
+  topObjections: S.Array(S.Struct({ tag: S.Literals(feedbackTags), count: S.Int })),
+  sharedSummaries: S.Array(text),
+})
 export const OwnerViewingFeedbackReport = S.Struct({
+  marketing: opt(MarketingReport),
   ...ratings,
   vendorSafeSummary: reason,
   sharedWithOwnerAt: instant,
@@ -254,7 +289,11 @@ export const RecordFeedback = S.Struct({
   outcome: ViewingOutcome,
   feedback: StaffViewingFeedback,
 })
-export const ShareFeedback = S.Struct({ ...target, vendorSafeSummary: reason })
+export const ShareFeedback = S.Struct({
+  ...target,
+  vendorSafeSummary: reason,
+  includeMarketing: opt(S.Boolean),
+})
 export const FundingType = Funding
 export const OfferTerms = S.Union([
   S.Struct({
@@ -334,6 +373,7 @@ export const PublicViewing = S.Struct({
   noticeHours: nullable(S.Int),
   shortNotice: S.Boolean,
   report: nullable(OwnerViewingFeedbackReport),
+  calendar: nullable(S.Struct({ uid: id, stampAt: instant })),
 })
 export type PublicViewing = typeof PublicViewing.Type
 

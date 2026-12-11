@@ -16,6 +16,26 @@ import { LETTINGS } from "../lettings/config"
 import { ARREARS_CONFIG as C } from "./arrears-config"
 import { afterWorkingDays, covered, days, workingDay, workingDays } from "./calendar"
 
+export function prohibitedRentFee(tenancyType: string, kind: string, description: string) {
+  if (
+    tenancyType === "company_let" ||
+    !["rent_demand", "tenant_invoice", "deposit_invoice"].includes(kind)
+  )
+    return false
+  const line = description
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+  return (
+    /\b(late fees?|late charges?|late interest|rent interest|interest on rent)\b/.test(line) ||
+    (/\b(late rent|late payment|overdue rent|arrears|rent (chase|chasing|reminder|collection)|reminder letter|letter chasing|payment reminder)\b/.test(
+      line,
+    ) &&
+      /\b(fees?|charges?|costs?|penalty|penalties|interest|admin|administration)\b/.test(line))
+  )
+}
+
 export const defaultPolicy: Policy = {
   region: "england_wales",
   interestBasis: "disabled",
@@ -172,7 +192,7 @@ export const beneficiaries = (
           policy.guarantees.some((g) => g.partyId === person.id))),
   ),
 ]
-const normal = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "")
+export const normal = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "")
 export function suspectedReceipt(p: RentPosition, today: string, region: Region) {
   const keys = [
     p.paymentReference,
@@ -200,9 +220,13 @@ export function blockers(p: RentPosition, s: CaseState, today: string, at: Date,
   const reasons: string[] = s.holds.map((h) => h.reason)
   if (!activeStatus(p.status)) reasons.push(p.status)
   if (p.serviceLevel === "let_only") reasons.push("let_only")
+  if (p.decantReview) reasons.push("decant_review")
   if (p.deceased) reasons.push("sole_tenant_deceased")
   if (s.proceedings) reasons.push("possession")
-  if (s.abatements.some((a) => a.startDate <= today && !s.decantReleases.includes(a.decantId)))
+  if (
+    p.accountingHold ||
+    s.abatements.some((a) => a.startDate <= today && !s.decantReleases.includes(a.decantId))
+  )
     reasons.push("decant_rent_abatement")
   if (
     (s.suspenseUntil && Date.parse(s.suspenseUntil) > at.getTime()) ||

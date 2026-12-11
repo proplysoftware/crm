@@ -49,7 +49,6 @@ import { signOut } from "../lib/auth"
 import { useStaffAccess } from "./instructions/shared/queries"
 import { CommandSearch } from "./command-search"
 import { CommsHubScreen } from "./comms-hub"
-import { ComplaintDetailScreen } from "./complaint-detail"
 import { ComplaintsScreen } from "./complaints"
 import { ComplianceDetailScreen } from "./compliance-detail"
 import { ComplianceScreen } from "./compliance"
@@ -142,6 +141,8 @@ const NAV_ROUTE_MAP: Record<string, string> = {
   "sales-pipeline": "/sales/pipeline",
   "sales-applicants": "/sales/applicants",
   "sales-offers": "/sales/offers",
+  "property-sales": "/sales/property-sales",
+  "sales-report": "/sales/property-sales/pipeline",
   "lettings-properties": "/lettings/properties",
   "lettings-applicants": "/lettings/applicants",
   "lettings-offers": "/lettings/offers",
@@ -211,6 +212,8 @@ function activeNavIdFromPath(pathname: string, detail?: PropertyRecord): string 
   }
   if (pathname.startsWith("/sales/pipeline")) return "sales-pipeline"
   if (pathname.startsWith("/sales/applicants")) return "sales-applicants"
+  if (pathname.startsWith("/sales/property-sales/pipeline")) return "sales-report"
+  if (pathname.startsWith("/sales/property-sales")) return "property-sales"
   if (pathname.startsWith("/sales/offers")) return "sales-offers"
   if (pathname.startsWith("/lettings/properties")) return "lettings-properties"
   if (pathname.startsWith("/lettings/applicants")) return "lettings-applicants"
@@ -283,9 +286,10 @@ function breadcrumbsFromPath(
   }
   const salesOfferId = detailIdAfter(pathname, "/sales/offers/")
   if (salesOfferId) {
-    const match = workflows.salesOffers.find((item) => item.id === salesOfferId)
-    return ["Sales", "Offers", match?.propertyAddress ?? "Not found"]
+    return ["Sales", "Offers", salesOfferId === "new" ? "New offer" : "Offer"]
   }
+  const saleId = detailIdAfter(pathname, "/sales/property-sales/")
+  if (saleId) return ["Sales", "Progression", saleId === "pipeline" ? "Pipeline" : "Property sale"]
   const lettingsApplicantId = detailIdAfter(pathname, "/lettings/applicants/")
   if (lettingsApplicantId) {
     const match = workflows.lettingsApplicants.find((item) => item.id === lettingsApplicantId)
@@ -307,10 +311,7 @@ function breadcrumbsFromPath(
     return ["Maintenance", "Repair"]
   }
   const complianceId = detailIdAfter(pathname, "/compliance/")
-  if (complianceId) {
-    const match = workflows.complianceRecords.find((item) => item.id === complianceId)
-    return ["Compliance", match?.propertyAddress ?? "Not found"]
-  }
+  if (complianceId) return ["Compliance", "Programme"]
   const contractorId = detailIdAfter(pathname, "/contractors/")
   if (contractorId) {
     const match = workflows.contractors.find((item) => item.id === contractorId)
@@ -329,12 +330,12 @@ function breadcrumbsFromPath(
   }
   const complaintId = detailIdAfter(pathname, "/complaints/")
   if (complaintId) {
-    const match = workflows.complaints.find((item) => item.id === complaintId)
-    return ["Complaints", match?.reference ?? "Not found"]
+    return ["Complaints", "Case record"]
   }
 
   if (pathname.startsWith("/sales/pipeline")) return ["Sales", "Valuation pipeline"]
   if (pathname.startsWith("/sales/applicants")) return ["Sales", "Applicants"]
+  if (pathname.startsWith("/sales/property-sales")) return ["Sales", "Progression"]
   if (pathname.startsWith("/sales/offers")) return ["Sales", "Offers"]
   if (pathname.startsWith("/lettings/properties")) return ["Lettings", "Properties"]
   if (pathname.startsWith("/lettings/applicants")) return ["Lettings", "Applicants"]
@@ -731,41 +732,37 @@ export function SalesApplicantDetailRouteView({ applicantId }: { applicantId: st
 }
 
 export function SalesOffersRouteView() {
-  const navigate = useNavigate()
-  const { branchId } = useAgencyState()
   return (
     <>
       <SectionPanel />
-      <SalesOffersScreen
-        branchId={branchId}
-        onOpenOffer={(offerId) =>
-          void navigate({ to: "/sales/offers/$offerId", params: { offerId } })
-        }
-        onOpenProperty={(propertyId) =>
-          void navigate({ to: "/properties/$propertyId", params: { propertyId } })
-        }
-      />
+      <SalesOffersScreen view="offers" />
     </>
   )
 }
-
 export function SalesOfferDetailRouteView({ offerId }: { offerId: string }) {
-  const navigate = useNavigate()
   return (
     <>
       <SectionPanel />
-      <SalesOfferDetailScreen
-        key={offerId}
-        offerId={offerId}
-        onBack={() => void navigate({ to: "/sales/offers" })}
-        onOpenProperty={(propertyId) =>
-          void navigate({ to: "/properties/$propertyId", params: { propertyId } })
-        }
-      />
+      <SalesOfferDetailScreen key={offerId} offerId={offerId} />
     </>
   )
 }
-
+export function SalesProgressionRouteView({ view }: { view: "progression" | "reports" | "new" }) {
+  return (
+    <>
+      <SectionPanel />
+      <SalesOffersScreen view={view} />
+    </>
+  )
+}
+export function PropertySaleRouteView({ saleId }: { saleId: string }) {
+  return (
+    <>
+      <SectionPanel />
+      <SalesOfferDetailScreen key={saleId} saleId={saleId} />
+    </>
+  )
+}
 export function LettingsApplicantsRouteView() {
   const navigate = useNavigate()
   const { branchId } = useAgencyState()
@@ -854,11 +851,10 @@ export function AccountsOverviewRouteView() {
 }
 
 export function LandlordPayoutsRouteView() {
-  const { branchId } = useAgencyState()
   return (
     <>
       <SectionPanel />
-      <LandlordPayoutsScreen branchId={branchId} />
+      <LandlordPayoutsScreen />
     </>
   )
 }
@@ -918,17 +914,12 @@ export function MaintenanceDetailRouteView({ issueId }: { issueId: string }) {
 
 export function ComplianceRouteView() {
   const navigate = useNavigate()
-  const { branchId } = useAgencyState()
   return (
     <>
       <SectionPanel />
       <ComplianceScreen
-        branchId={branchId}
         onOpenCompliance={(complianceId) =>
           void navigate({ to: "/compliance/$complianceId", params: { complianceId } })
-        }
-        onOpenProperty={(propertyId) =>
-          void navigate({ to: "/properties/$propertyId", params: { propertyId } })
         }
       />
     </>
@@ -1035,32 +1026,22 @@ export function TaskDetailRouteView({ taskId }: { taskId: string }) {
   )
 }
 
-export function ComplaintsRouteView() {
+export function ComplaintsRouteView({ complaintId }: { complaintId?: string } = {}) {
   const navigate = useNavigate()
   const { branchId } = useAgencyState()
   return (
     <ComplaintsScreen
       branchId={branchId}
-      onOpenComplaint={(complaintId) =>
-        void navigate({ to: "/complaints/$complaintId", params: { complaintId } })
-      }
-      onOpenProperty={(propertyId) =>
-        void navigate({ to: "/properties/$propertyId", params: { propertyId } })
+      complaintId={complaintId}
+      key={complaintId}
+      onBack={() => void navigate({ to: "/complaints" })}
+      onOpenComplaint={(id) =>
+        void navigate({ to: "/complaints/$complaintId", params: { complaintId: id } })
       }
     />
   )
 }
 
 export function ComplaintDetailRouteView({ complaintId }: { complaintId: string }) {
-  const navigate = useNavigate()
-  return (
-    <ComplaintDetailScreen
-      complaintId={complaintId}
-      key={complaintId}
-      onBack={() => void navigate({ to: "/complaints" })}
-      onOpenProperty={(propertyId) =>
-        void navigate({ to: "/properties/$propertyId", params: { propertyId } })
-      }
-    />
-  )
+  return <ComplaintsRouteView complaintId={complaintId} />
 }

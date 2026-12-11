@@ -22,6 +22,7 @@ export const COMPLIANCE_CONFIG = {
   noticeHours: 24,
   approvalMs: 72 * HOUR_MS,
   tokenMs: 7 * DAY_MS,
+  contractorUrl: "http://localhost:3001",
   sweepMs: HOUR_MS,
   retryMs: 5 * MINUTE_MS,
   batch: 100,

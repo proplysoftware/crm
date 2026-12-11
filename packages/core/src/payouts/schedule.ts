@@ -1,15 +1,16 @@
-import type { Cadence } from "@proply/contracts/payouts"
+import type { Cadence, Region } from "@proply/contracts/payouts"
 import {
   addLondonDays,
   addLondonMonths,
   londonDate,
   londonDayStart,
 } from "../appraisal/domain/dates"
+import { holidays as publishedDates } from "../accounting/bank-holidays"
 import { HOUR_MS } from "../units"
 import { PAYOUTS as C } from "./config"
 
 const monthEnd = (date: string) => addLondonDays(addLondonMonths(date.slice(0, 7) + "-01", 1), -1)
-export function nextDue(date: string, cadence: Cadence): string | null {
+export function nextDue(date: string, cadence: Cadence, firstDue = date): string | null {
   switch (cadence) {
     case "move_in_only":
       return null
@@ -22,7 +23,9 @@ export function nextDue(date: string, cadence: Cadence): string | null {
         ? date.slice(0, 8) + C.fortnightDay
         : addLondonMonths(date.slice(0, 8) + "01", 1)
     case "monthly_eom":
-      return monthEnd(date) === date ? monthEnd(addLondonMonths(date, 1)) : addLondonMonths(date, 1)
+      return monthEnd(firstDue) === firstDue
+        ? monthEnd(addLondonMonths(date, 1))
+        : addLondonMonths(date, 1)
     case "quarter_days":
     case "quarterly": {
       const days = cadence === "quarter_days" ? C.quarterDays : C.quarterEnds
@@ -46,6 +49,19 @@ export const workingCutoff = (nominal: string, holidays: ReadonlySet<string>) =>
     date = addLondonDays(date, -1)
   return date
 }
+const regionalDates = {
+  "england-and-wales": publishedDates.england_wales,
+  scotland: publishedDates.scotland,
+  "northern-ireland": publishedDates.northern_ireland,
+} as const
+
+export const scheduledCutoff = (due: string, region: Region, live: readonly string[] | null) => {
+  const covers = (date: string) => date.slice(0, 4) === due.slice(0, 4)
+  const dates = live?.some(covers) ? live : regionalDates[region]
+  if (!dates.some(covers)) return null
+  return workingCutoff(due, new Set(dates))
+}
+
 export const cutoffPassed = (date: string, cadence: Cadence, now: Date) => {
   if (cadence === "on_receipt" || cadence === "move_in_only") return date <= londonDate(now)
   const hour = cadence === "weekly" ? C.workingHours.weekly : C.workingHours.monthly

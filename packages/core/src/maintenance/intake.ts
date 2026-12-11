@@ -33,6 +33,7 @@ import {
   type Repair,
 } from "./domain"
 import { instruct } from "./dispatch"
+import { inviteParticipants } from "./links"
 import { notifyChanges } from "./notifications"
 import { sourceTarget, verifyCurrent } from "./registry"
 import {
@@ -187,6 +188,7 @@ export const createIssue = Effect.fn("Repair.create")(function* (
     yield* task(p, id, "intake", "Review " + issue.priority + " repair " + reference)
   yield* audit(p, id, "maintenance.issue.created", c.sourceId)
   yield* publish(p, id, "maintenance.issue.created")
+  yield* inviteParticipants(p, issue, at)
   yield* notifyChanges(p, issue, issue.messages)
   return { issueId: id, workOrderId, reference }
 })

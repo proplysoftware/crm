@@ -1,19 +1,17 @@
-import { Effect } from "effect"
+import { Effect, Result } from "effect"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import {
-  AccessLink,
+  SavedRepair,
   Draft,
   GrantKind,
   LinkRequest,
   PortalRequest,
   PortalView,
-  type Issue,
   type RepairAction,
-  type Target,
 } from "@proply/contracts/maintenance"
 import { Database, and, eq, isNull, maintenanceDrafts, maintenanceGrants } from "@proply/db"
 import { Ids, now } from "../platform"
-import { publicLinks, queueMessages } from "../appraisal/services/messages"
+import { eligible, grantLink, onceOnly } from "./links"
 import { REPAIRS as C } from "./config"
 import {
   active,
@@ -26,7 +24,6 @@ import {
   issueStatus,
   missing,
   payable,
-  receivable,
 } from "./domain"
 import { createIssue } from "./intake"
 import { changeIssue } from "./service"
@@ -51,8 +48,6 @@ import {
 
 type Grant = typeof maintenanceGrants.$inferSelect
 export type Credential = { token: string } | { userId: string; grantId: string }
-const onceOnly = (kind: string) =>
-  kind === "quote" || kind === "approve" || kind === "confirm-limits"
 const grantActor = (row: Grant): Principal => ({
   ...scopeOf(row),
   actorId: row.id,
@@ -63,43 +58,10 @@ const grantActor = (row: Grant): Principal => ({
   role:
     row.kind === "report" || row.kind === "track"
       ? "tenant"
-      : row.kind === "approve" || row.kind === "confirm-limits"
+      : row.kind === "approve" || row.kind === "confirm-limits" || row.kind === "notice"
         ? "landlord"
         : "contractor",
 })
-function eligible(target: Target, l: LinkRequest, i: Issue | null) {
-  if (i && (i.target.id !== target.id || i.target.version !== target.version || i.mergedInto))
-    return false
-  const terms = target.terms
-  if (l.kind === "report") return !i && !l.subjectId && terms.occupiers.includes(l.partyId)
-  if (!i) return false
-  switch (l.kind) {
-    case "track":
-      return !l.subjectId && terms.occupiers.includes(l.partyId)
-    case "jobs":
-      return i.orders.some((o) => o.id === l.subjectId && o.contractorId === l.partyId && active(o))
-    case "quote":
-      return (
-        !i.closedReason &&
-        i.quotes.some(
-          (q) => q.id === l.subjectId && q.contractorId === l.partyId && q.status === "requested",
-        )
-      )
-    case "approve":
-      return (
-        !i.closedReason &&
-        terms.landlordId === l.partyId &&
-        i.quotes.some((q) => q.id === l.subjectId && q.status === "awaiting_approval")
-      )
-    case "confirm-limits":
-      return (
-        !i.closedReason &&
-        !l.subjectId &&
-        terms.landlordId === l.partyId &&
-        i.authority === "landlord_self_managed"
-      )
-  }
-}
 export const repairLink = (actor: StaffActor, input: LinkRequest) =>
   atomic(
     Effect.gen(function* () {
@@ -107,52 +69,12 @@ export const repairLink = (actor: StaffActor, input: LinkRequest) =>
       const p = yield* staffPrincipal(actor, l.branchId)
       if (!deskUser(p)) return yield* forbidden()
       const at = yield* now
-      const db = yield* Database
       const i = l.issueId ? yield* readIssue(p, l.issueId, true) : null
       const target = yield* targetFor(p, l.targetId)
       yield* verifyCurrent(p, target)
-      if (!eligible(target, l, i)) return yield* forbidden()
-      const ids = yield* Ids
-      const token = yield* ids.token
-      const id = yield* ids.make("repair")
-      const expiresAt = new Date(
-        Math.min(
-          at.getTime() + (onceOnly(l.kind) ? C.decisionTtl : C.linkTtl),
-          Date.parse(i?.quotes.find((q) => q.id === l.subjectId)?.deadline ?? "") || Infinity,
-        ),
-      )
-      if (expiresAt <= at) return yield* fail("The quote deadline has passed.")
-      const who = yield* db.query.parties
-        .findFirst({ where: { organisationId: p.organisationId, id: l.partyId } })
-        .pipe(Effect.orDie)
-      if (!who) return yield* missing()
-      yield* db
-        .insert(maintenanceGrants)
-        .values({
-          ...l,
-          organisationId: p.organisationId,
-          id,
-          tokenHash: hash(token),
-          expiresAt,
-          targetVersion: target.version,
-        })
-        .pipe(Effect.orDie)
-      yield* audit(p, id, "maintenance.link_created", l.kind + " " + l.partyId)
-      const path = "/" + l.kind + "/" + token
-      const origin =
-        l.kind === "jobs"
-          ? process.env.CONTRACTOR_APP_URL?.trim() || "http://localhost:3001"
-          : (yield* publicLinks).residentUrl
-      yield* queueMessages([who], ["email"], {
-        organisationId: p.organisationId,
-        template: "maintenance_update",
-        relatedEntity: "maintenance",
-        relatedId: id,
-        subject: "Your private repair link",
-        body:
-          "Open your repair securely. Keep this link private.\n" + origin.replace(/\/$/, "") + path,
-      })
-      return { path, token }
+      const result = yield* grantLink(p, target, l, i, at, false)
+      if (!result) return yield* missing()
+      return result
     }),
   )
 
@@ -181,12 +103,23 @@ const open = Effect.fn("Repair.open")(function* (row: Grant) {
   yield* verifyCurrent(row, target)
   return { kind, issue, target }
 })
+const saved = Effect.fn("Repair.saved")(function* (g: Grant) {
+  const { kind, issue, target } = yield* open(g)
+  const reference =
+    issue?.orders.find((o) => o.id === g.subjectId)?.reference ?? issue?.reference ?? target.label
+  return yield* decode(SavedRepair, {
+    id: g.id,
+    kind,
+    reference,
+    expiresAt: g.expiresAt.toISOString(),
+  })
+})
 export const saveRepairLink = (userId: string, token: string) =>
   atomic(
     Effect.gen(function* () {
       const g = yield* findGrant({ token }, true)
       if (g.userId && g.userId !== userId) return yield* forbidden()
-      yield* open(g)
+      const summary = yield* saved(g)
       const db = yield* Database
       yield* db
         .update(maintenanceGrants)
@@ -194,7 +127,7 @@ export const saveRepairLink = (userId: string, token: string) =>
         .where(eq(maintenanceGrants.id, g.id))
         .pipe(Effect.orDie)
       yield* audit({ ...grantActor(g), userId }, g.id, "maintenance.link_saved")
-      return yield* decode(AccessLink, { ...g, expiresAt: g.expiresAt.toISOString() })
+      return summary
     }),
   )
 export const myRepairLinks = Effect.fn("Repair.links")(function* (userId: string) {
@@ -210,9 +143,12 @@ export const myRepairLinks = Effect.fn("Repair.links")(function* (userId: string
       orderBy: { createdAt: "desc" },
     })
     .pipe(Effect.orDie)
-  return yield* Effect.forEach(rows, (g) =>
-    decode(AccessLink, { ...g, expiresAt: g.expiresAt.toISOString() }),
-  )
+  const links: (typeof SavedRepair.Type)[] = []
+  for (const row of rows) {
+    const summary = yield* Effect.result(saved(row))
+    if (Result.isSuccess(summary)) links.push(summary.success)
+  }
+  return links
 })
 
 export const portalView = Effect.fn("Repair.view")(function* (credential: Credential) {
@@ -274,6 +210,7 @@ export const portalView = Effect.fn("Repair.view")(function* (credential: Creden
         reference: o.reference,
         trade: o.trade,
         status: o.status,
+        estimatedCompletion: o.estimatedCompletion,
         startsAt: v?.startsAt ?? null,
         endsAt: v?.endsAt ?? null,
         visitId: v?.id ?? null,
@@ -301,7 +238,7 @@ export const portalView = Effect.fn("Repair.view")(function* (credential: Creden
       deadline: q.deadline,
       trade: q.trade,
       status: q.status,
-      price: q.amounts ? (kind === "approve" ? receivable(q.amounts) : payable(q.amounts)) : null,
+      price: q.amounts ? (kind === "approve" ? q.amounts.landlordPence : payable(q.amounts)) : null,
       lines: q.lines.map((l) => l.description),
     }))
   const messages =
@@ -315,16 +252,23 @@ export const portalView = Effect.fn("Repair.view")(function* (credential: Creden
               : m.audience === "landlord_visible",
         )
   const files =
-    communal || (supplier && !!i.closedReason) || kind === "quote"
-      ? []
-      : [
-          ...i.reportFiles,
-          ...(supplier
-            ? i.orders.flatMap((o) =>
-                o.id === g.subjectId && o.completionFile ? [o.completionFile] : [],
-              )
-            : []),
-        ]
+    kind === "notice"
+      ? (i.landlordNotices ?? []).filter((d) => d.id === g.subjectId)
+      : communal || (supplier && !!i.closedReason) || kind === "quote"
+        ? []
+        : [
+            ...i.reportFiles,
+            ...(tenant
+              ? i.orders.flatMap((o) =>
+                  o.visits.flatMap((v) => (v.noticeProof ? [v.noticeProof] : [])),
+                )
+              : []),
+            ...(supplier
+              ? i.orders.flatMap((o) =>
+                  o.id === g.subjectId && o.completionFile ? [o.completionFile] : [],
+                )
+              : []),
+          ]
   return yield* decode(PortalView, {
     kind,
     communal,
@@ -364,6 +308,11 @@ function allows(kind: typeof GrantKind.Type, c: RepairAction, scope: Grant) {
       c["_tag"] === "dispute" ||
       c["_tag"] === "message"
     )
+  if (
+    (kind === "confirm-limits" || kind === "approve" || kind === "notice") &&
+    c["_tag"] === "message"
+  )
+    return true
   if (kind === "confirm-limits") return c["_tag"] === "authority" && !c.evidence
   if (kind === "approve") return c["_tag"] === "decide" && c.quoteId === scope.subjectId
   if (kind === "quote") return c["_tag"] === "submitQuote" && c.quoteId === scope.subjectId
@@ -401,7 +350,7 @@ const execute = Effect.fn("Repair.portalCommand")(function* (g: Grant, input: Po
     )
       return yield* forbidden()
     const result = yield* changeIssue(p, c.issueId, c.version, c.action, at)
-    if (onceOnly(g.kind))
+    if (onceOnly(g.kind) && c.action["_tag"] !== "message")
       yield* db
         .update(maintenanceGrants)
         .set({ usedAt: at })
@@ -480,7 +429,8 @@ export const portalCommand = (credential: Credential, input: PortalRequest) =>
   atomic(
     Effect.gen(function* () {
       const request = yield* decode(PortalRequest, input)
-      const g = yield* findGrant(credential, true)
+      const row = yield* findGrant(credential, true)
+      const g = "token" in credential ? { ...row, userId: null } : row
       return yield* once(grantActor(g), request.key, request.command, execute(g, request))
     }),
   )

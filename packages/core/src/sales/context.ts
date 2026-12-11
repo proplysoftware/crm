@@ -191,6 +191,12 @@ export const changeListing = Effect.fn("Sales.changeListing")(function* (
     entityId: listing.id,
     topic: "listing.syndication_requested",
   })
+  yield* task(
+    ctx,
+    listing.id,
+    "Confirm portal listing status as " + status.replaceAll("_", " "),
+    false,
+  )
   if (["sold_stc", "completed", "available", "withdrawn", "suspended"].includes(status)) {
     const board =
       status === "completed"

@@ -2,7 +2,8 @@ import type { BankGate, Region } from "@proply/contracts/arrears"
 import { addLondonDays, londonDate } from "../appraisal/domain/dates"
 import { DAY_MS } from "../units"
 import { ARREARS_CONFIG as C } from "./arrears-config"
-import { UK_HOLIDAYS } from "./holidays"
+import { holidays } from "../accounting/bank-holidays"
+const UK_HOLIDAYS: Readonly<Record<Region, readonly string[]>> = holidays
 
 const londonHour = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",

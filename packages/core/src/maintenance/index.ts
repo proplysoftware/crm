@@ -14,4 +14,5 @@ export {
   myRepairLinks,
   saveRepairLink,
 } from "./portal"
+export { renewalLink, openRenewal, submitRenewal, renewalDocument } from "./renewals"
 export { MAINTENANCE_JOBS } from "./jobs"

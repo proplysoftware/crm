@@ -1,6 +1,7 @@
 import { occupationCharge } from "./billing"
 import { utilityHandover } from "./move"
 import { checkAgreement } from "./agreements"
+import { beginChecks, cancelChecks } from "./checks"
 import { Effect } from "effect"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import type { Command, Source, State, Settlement } from "@proply/contracts/tenancy"
@@ -9,7 +10,7 @@ import { addLondonDays as days, londonDate } from "../appraisal/domain/dates"
 import { hasRole, requireRole } from "../platform"
 import { TENANCY_LIFECYCLE_CONFIG as C } from "./lifecycle-config"
 import { reconcileKeys, issuedKeys, afterCheckout, holdover, scheduleMove, withdraw } from "./move"
-import { completeSwap, fee, validateSwap } from "./parties"
+import { completeSwap, fee, piRoster, validateSwap } from "./parties"
 import { readBalances, unpaidRent } from "./ports"
 import {
   arrearsGround,
@@ -98,16 +99,16 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
   const db = yield* Database
   const active = stage === "active" || stage === "expiring"
   if (stage === "terminated") return yield* invalid("This tenancy is closed.")
-  if (c._tag === "release") yield* requireRole(actor, ["manager", "admin"])
+  if (c["_tag"] === "release") yield* requireRole(actor, ["manager", "admin"])
   else if (
-    c._tag === "moveOut" ||
-    c._tag === "reviewLink" ||
-    c._tag === "cancelSwap" ||
-    c._tag === "cancelRenewal"
+    c["_tag"] === "moveOut" ||
+    c["_tag"] === "reviewLink" ||
+    c["_tag"] === "cancelSwap" ||
+    c["_tag"] === "cancelRenewal"
   )
     yield* requireRole(actor, ["manager", "admin", "negotiator"])
   else yield* requireRole(actor, ["admin", "manager"])
-  switch (c._tag) {
+  switch (c["_tag"]) {
     case "setup": {
       const issued = yield* issuedKeys(actor, s.tenancyId)
       if (issued.length !== c.keySets.length || issued.some((k) => !c.keySets.includes(k.keySetId)))
@@ -185,6 +186,7 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
           "Resolve the current change or outstanding prescribed information first.",
         )
       yield* validateSwap(s, state, c)
+      yield* beginChecks(actor, s, c, today)
       yield* prompt(
         s,
         "swap",
@@ -197,22 +199,33 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
       })
     }
     case "completeSwap": {
-      const piDue = yield* completeSwap(actor, s, state, c, today)
-      return change(state, "tenancy.parties_updated", { stage: "active", swap: null, piDue })
+      const protection = yield* completeSwap(actor, s, state, c, today)
+      return change(state, "tenancy.parties_updated", {
+        stage: "active",
+        swap: null,
+        ...protection,
+      })
     }
     case "cancelSwap":
       if (!state.swap) return yield* invalid("There is no pending change of sharer.")
+      yield* cancelChecks(s, state.swap)
       yield* cancelPrompts(s, ["swap"])
       return change(state, "tenancy.sharer_swap_cancelled", { stage: "active", swap: null })
     case "servePI": {
       if (!state.piDue) return yield* invalid("There is no pending prescribed information.")
+      const required = yield* piRoster(s, state)
+      if (
+        c.recipients.length !== required.length ||
+        required.some((p) => !c.recipients.includes(p.partyId))
+      )
+        return yield* evidence("Confirm service on each tenant and any third-party deposit payer.")
       yield* db
         .update(tenancies)
         .set({ prescribedInfoServedAt: at })
         .where(eq(tenancies.id, s.tenancyId))
         .pipe(Effect.orDie)
       yield* cancelPrompts(s, ["pi"])
-      return change(state, "deposit.pi_served", { piDue: null })
+      return change(state, "deposit.pi_served", { piDue: null, piTenantIds: [] })
     }
     case "notice": {
       if ((!active && stage !== "renewing") || state.renewal?.signed)
@@ -221,6 +234,8 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
         return yield* evidence("Written authority is required for this service level.")
       if (c.kind === "mutual_surrender")
         yield* checkAgreement(actor, s, c.agreement, "mutual_surrender")
+      if (c.kind === "section_8" && state.piDue)
+        return yield* evidence("Serve the updated prescribed information first.")
       const invoices = c.kind === "section_8" && arrearsGround(c) ? yield* unpaidRent(actor, s) : []
       const problem = noticeProblem(
         s,
@@ -265,7 +280,12 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
     }
     case "moveOut": {
       const moveOut = yield* scheduleMove(s, state, c, actor, today)
-      return change(state, "tenancy.ending", { stage: "ending", moveOut, rentSyncDue: true })
+      return change(state, "tenancy.ending", {
+        stage: "ending",
+        renewal: null,
+        moveOut,
+        rentSyncDue: true,
+      })
     }
     case "holdover":
       yield* holdover(s, state, today)
@@ -304,6 +324,7 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
         s.tenancyType === "company_let"
       )
         return yield* invalid("Use the sole tenant estate procedure only for a sole tenant.")
+      yield* cancelPrompts(s, ["renew", "expiry"])
       yield* prompt(s, "estate", "Pause chasing and verify estate authority", today, true)
       return change(state, "tenancy.sole_tenant_deceased", { deceased: c.evidence })
     }
@@ -348,6 +369,15 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
       const settlement = yield* propose(actor, s, state, c.lines, at)
       if (settlement.stage === "agreed")
         yield* prompt(s, "release", "Return the agreed deposit", today, true)
+      if (settlement.stage === "proposed")
+        yield* prompt(
+          s,
+          "response",
+          state.deceased
+            ? "Obtain the estate representative’s signed response"
+            : "Obtain a response to the deposit proposal",
+          today,
+        )
       return change(
         state,
         "deposit.settlement_proposed",
@@ -360,19 +390,23 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
       )
     }
     case "reviewLink":
+      if (state.deceased)
+        return yield* invalid("Record the estate representative’s signed response.")
       if (d?.stage !== "proposed")
         return yield* invalid("A review link requires proposed deductions.")
       return change(state, "deposit.link_issued", {})
     case "recordResponse":
-      return answer(yield* respond(d, c, at), state)
+      return answer(yield* respond(s, d, c, at), state)
     case "disputeFiled":
       if (!d || d.stage !== "disputed" || d.caseReference)
         return yield* invalid("No unfiled dispute exists.")
+      yield* cancelPrompts(s, ["dispute"])
       return change(state, "deposit.dispute_filed", {
         settlement: { ...d, caseReference: c.caseReference },
       })
     case "adjudicate": {
       const settlement = yield* adjudicate(d, c, at)
+      yield* cancelPrompts(s, ["release"])
       yield* prompt(s, "release", "Execute the recorded deposit award", today, true)
       return change(state, "deposit.adjudicated", { settlement })
     }

@@ -8,7 +8,8 @@ import {
   type WaterfallInput,
   type Beneficiary,
 } from "./domain"
-import { nextDue, workingCutoff, cutoffPassed } from "./schedule"
+import { nrlPeriod } from "./tax"
+import { nextDue, workingCutoff, cutoffPassed, scheduledCutoff } from "./schedule"
 
 const owner: Beneficiary = {
   partyId: "a",
@@ -97,6 +98,16 @@ describe("landlord settlement", () => {
   })
 })
 describe("London calendar", () => {
+  it("keeps a fixed 28th after a non-leap February", () => {
+    expect(nextDue("2026-02-28", "monthly_eom", "2026-01-28")).toBe("2026-03-28")
+    expect(nextDue("2026-02-28", "monthly_eom", "2026-01-31")).toBe("2026-03-31")
+  })
+  it("uses published regional dates when offline and refuses uncovered years", () => {
+    expect(scheduledCutoff("2026-08-31", "england-and-wales", null)).toBe("2026-08-28")
+    expect(scheduledCutoff("2026-08-31", "scotland", null)).toBe("2026-08-31")
+    expect(scheduledCutoff("2039-01-10", "northern-ireland", null)).toBeNull()
+    expect(scheduledCutoff("2026-08-31", "scotland", ["2026-08-31"])).toBe("2026-08-28")
+  })
   it("keeps the nominal date stable across DST, weekends, holidays and February", () => {
     expect(Schema.is(BusinessDate)("2026-02-29")).toBe(false)
     expect(nextDue("2026-01-31", "monthly_eom")).toBe("2026-02-28")
@@ -107,5 +118,18 @@ describe("London calendar", () => {
     expect(workingCutoff("2026-08-31", new Set(["2026-08-31"]))).toBe("2026-08-28")
     expect(cutoffPassed("2026-08-28", "monthly_eom", new Date("2026-08-28T13:59Z"))).toBe(false)
     expect(cutoffPassed("2026-08-28", "monthly_eom", new Date("2026-08-28T14:00Z"))).toBe(true)
+  })
+})
+
+it("closes the scheme year on 31 March and starts the next on 1 April", () => {
+  expect(nrlPeriod("2026-03-31")).toEqual({
+    yearEnd: "2026-03-31",
+    due: "2026-07-05",
+    quarter: "2026-03-31",
+  })
+  expect(nrlPeriod("2026-04-01")).toEqual({
+    yearEnd: "2027-03-31",
+    due: "2027-07-05",
+    quarter: "2026-06-30",
   })
 })

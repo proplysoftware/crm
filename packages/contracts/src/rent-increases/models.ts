@@ -150,6 +150,8 @@ export const Comparable = Schema.Struct({
 })
 export const Proposal = Schema.Struct({
   proposedRentPence: Rent,
+  tenantFeePence: Schema.optionalKey(Amount),
+  depositTopUpPence: Schema.optionalKey(Amount),
   effectiveDate: CalendarDate,
   method: Method,
   plannedDispatchAt: Instant,
@@ -337,6 +339,9 @@ export const ReviewEvent = Schema.Literals([
   "invalidated",
   "remediated",
   "tribunal_hold_rollback",
+  "mandate_prepared",
+  "mandate_active",
+  "mandate_cancelled",
   "payment_notice",
   "link_issued",
   "link_revoked",

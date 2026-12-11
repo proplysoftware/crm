@@ -1,5 +1,6 @@
 import type { RecordFieldProps as Field } from "@proply/ui/components/record-fields"
 import type { PartySummary } from "@proply/contracts/appraisal"
+import { RightToRentMethod } from "@proply/contracts/lettings"
 import {
   Deduction,
   Defect,
@@ -47,10 +48,10 @@ const choices = (values: readonly string[]) =>
 const choose = (
   name: string,
   label: string,
-  choices: NonNullable<Field["choices"]>,
+  options: NonNullable<Field["choices"]>,
   initial?: string,
   optional = false,
-): Field => ({ name, label, initial, choices, optional })
+): Field => ({ name, label, initial, choices: options, optional })
 const check = (name: string, label: string, ticked = false): Field => ({
   name,
   label,
@@ -79,7 +80,7 @@ export function sections(
   results: readonly PartySummary[],
 ): Section[] {
   const { source: s, state, today } = v
-  const { handover: h, notice: n, settlement: d, checkout: out, possession: p, renewal } = state
+  const { handover: h, notice: n, settlement: d, checkout: out, possession, renewal } = state
   const agreements = (category: string) =>
     v.agreements
       .filter((a) => a.category === category)
@@ -175,6 +176,7 @@ export function sections(
           ),
           count("households", "New household count"),
           text("consent", "Landlord consent"),
+          text("contactProof", "Verified contact details and authority to request references"),
         ]),
         section(
           "Variation fee",
@@ -188,19 +190,37 @@ export function sections(
       ]
     case "completeSwap":
       return [
-        section("Incoming tenant", [
+        section("Incoming occupier", [
+          date("dateOfBirth", "Date of birth"),
+          choose("method", "Right to Rent method", choices(RightToRentMethod.literals)),
+          date("checkedOn", "Checked on", today),
           text("rightToRent", "Right to Rent evidence"),
           date("expiresOn", "Time-limited right expires", null, true),
-          text("referencing", "References and affordability"),
-          text("deed", "Signed deed"),
-          opt("depositTransfer", "Deposit share transfer and scheme notification"),
+          ...(s.tenancyType === "company_let"
+            ? []
+            : [
+                text("referencing", "Passed credit, employment and landlord report"),
+                amount("annualIncomePence", "Verified annual income"),
+              ]),
         ]),
+        section(
+          "Assignment",
+          [
+            choose("deed", "Completed assignment deed", agreements("tenancy_assignment_deed")),
+            opt("depositTransfer", "Deposit share transfer and scheme notification"),
+            ...v.keys
+              .filter((k) => k.holderPartyId === state.swap?.outgoingId)
+              .map((k) => text("transfer." + k.keySetId, "Handover receipt for " + k.tag)),
+          ],
+          "The landlord, leaving and incoming sharers, continuing tenants and guarantors must sign the deed.",
+        ),
       ]
     case "servePI":
       return [
         section("Updated deposit protection", [
           text("certificate", "PI certificate and proof of service"),
           text("roster", "Scheme roster confirmation"),
+          ...v.piRecipients.map((p) => check("pi." + p.partyId, "Served on " + p.name)),
         ]),
       ]
     case "notice": {
@@ -273,12 +293,12 @@ export function sections(
     case "possession":
       return [
         section("Court proceedings", [
-          text("claim", "Claim reference", p?.claim),
-          date("issuedOn", "Claim issued", p?.issuedOn),
-          date("hearing", "Hearing", p?.hearing, true),
-          date("order", "Possession order", p?.order, true),
-          opt("warrant", "Warrant or writ reference", p?.warrant),
-          date("eviction", "Bailiff appointment", p?.eviction, true),
+          text("claim", "Claim reference", possession?.claim),
+          date("issuedOn", "Claim issued", possession?.issuedOn),
+          date("hearing", "Hearing", possession?.hearing, true),
+          date("order", "Possession order", possession?.order, true),
+          opt("warrant", "Warrant or writ reference", possession?.warrant),
+          date("eviction", "Bailiff appointment", possession?.eviction, true),
         ]),
       ]
     case "recordDeath":
@@ -419,7 +439,12 @@ export function sections(
               check("dispute." + l.id, l.description + " (" + sterling(l.amountPence) + ")"),
             ),
             opt("reason", "Resident’s reason for any dispute"),
-            text("proof", "Signed response reference"),
+            text(
+              "proof",
+              state.deceased
+                ? "Signed response from the estate representative"
+                : "Signed response reference",
+            ),
           ],
           "Leaving all items unchecked records full agreement.",
         ),

@@ -4,6 +4,7 @@ import {
   Trade,
   type Desk,
   type LinkRequest,
+  type RenewalRequest,
   type StaffCommand,
   type Supplier,
   type Target,
@@ -11,6 +12,10 @@ import {
 } from "@proply/contracts/maintenance"
 import {
   ActionForm,
+  Documents,
+  choice,
+  gbp,
+  type Download,
   Check,
   Field,
   Expand,
@@ -32,6 +37,8 @@ export interface Office {
   desk: Desk
   command: (command: StaffCommand, key: string) => Promise<Receipt>
   link: (input: LinkRequest) => Promise<string>
+  renewal: (input: RenewalRequest) => Promise<string>
+  renewalDocument: Download
 }
 type InviteProps = Pick<Office, "link" | "desk"> &
   Pick<LinkRequest, "subjectId" | "partyId" | "kind"> & { target: Target }
@@ -104,6 +111,105 @@ export function ActiveLinks({ desk, command }: Pick<Office, "desk" | "command">)
     </Expand>
   )
 }
+function Renewals({ office, supplier }: { office: Office; supplier: Supplier }) {
+  const { desk, command, renewal, renewalDocument } = office
+  const [url, setUrl] = useState("")
+  const requests = desk.renewals.filter((r) => r.contractorId === supplier.id)
+  return (
+    <Expand
+      title={"Credential requests (" + requests.length + ")"}
+      open={requests.some((r) => !!r.details)}
+    >
+      {requests.map((r) => (
+        <div key={r.id} className="grid gap-2 border-b pb-3">
+          <strong>{human(r.kind)}</strong>
+          {r.details ? (
+            <>
+              <p>{r.details.reference}</p>
+              <span>Expires {r.details.expiryDate}</span>
+              {!!r.details.coverPence && <span>Cover {gbp(r.details.coverPence)}</span>}
+              <Documents
+                download={renewalDocument}
+                files={[{ id: r.id, name: r.details.name, mediaType: "application/pdf" }]}
+              />
+              <ActionForm
+                label="Record review"
+                submit={(f, key) =>
+                  command(
+                    {
+                      _tag: "reviewRenewal",
+                      id: r.id,
+                      decision: choice(f, "decision", ["verify", "reject"]),
+                      reason: value(f, "reason"),
+                    },
+                    key,
+                  )
+                }
+              >
+                <Pick name="decision" label="Decision" items={["verify", "reject"]} />
+                <Field name="reason" label="Evidence checked and reason" />
+              </ActionForm>
+            </>
+          ) : (
+            <>
+              <span>Link expires {when(r.expiresAt)}</span>
+              <ActionForm
+                secondary
+                label="Revoke request"
+                submit={(f, key) =>
+                  command(
+                    {
+                      _tag: "reviewRenewal",
+                      id: r.id,
+                      decision: "revoke",
+                      reason: value(f, "reason"),
+                    },
+                    key,
+                  )
+                }
+              >
+                <Field name="reason" label="Reason for revocation" />
+              </ActionForm>
+            </>
+          )}
+        </div>
+      ))}
+      {supplier.active && (
+        <ActionForm
+          secondary
+          label="Request a certificate"
+          success="Link created"
+          submit={async (f) => {
+            const kind = choice(f, "kind", Credential.literals)
+            setUrl(await renewal({ branchId: desk.branchId, contractorId: supplier.id, kind }))
+          }}
+        >
+          <Pick name="kind" label="Credential" items={Credential.literals} />
+        </ActionForm>
+      )}
+      {url && (
+        <>
+          <Input
+            aria-label="Private certificate link"
+            readOnly
+            value={url}
+            onFocus={(e) => e.currentTarget.select()}
+          />
+          <ActionForm
+            label="Copy private link"
+            secondary
+            success="Copied"
+            submit={() => navigator.clipboard.writeText(url)}
+          />
+          <span className="text-muted-foreground text-xs">
+            Share only with {supplier.name}. Email requires a configured sender and recipient.
+          </span>
+        </>
+      )}
+    </Expand>
+  )
+}
+
 function SupplierForm({
   supplier: s,
   command,
@@ -423,7 +529,12 @@ export function Registry({ office }: { office: Office }) {
             <Expand title={s.name} key={s.id + s.version}>
               <p>{s.trades.map(human).join(", ")}</p>
               {manager ? (
-                <SupplierForm supplier={s} command={command} />
+                <>
+                  <Renewals office={office} supplier={s} />
+                  <Expand title="Edit contractor">
+                    <SupplierForm supplier={s} command={command} />
+                  </Expand>
+                </>
               ) : (
                 s.certificates.map((c) => (
                   <p key={c.kind}>

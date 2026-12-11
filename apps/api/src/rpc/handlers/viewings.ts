@@ -11,6 +11,8 @@ export const viewingHandlers = {
   ViewingGetListingSummary: (i) => withActor((a) => V.listingSummary(a, i)),
   ViewingListDiary: (i) => withActor((a) => V.listDiary(a, i)),
   ViewingListFollowUps: (i) => withActor((a) => V.listFollowUps(a, i)),
+  ViewingListDemand: (i) => withActor((a) => V.listDemand(a, i)),
+  ViewingRecordEnquiry: (i) => withActor((a) => V.recordEnquiry(a, i)),
   ViewingBook: (i) => withActor((a) => V.book(a, i)),
   ViewingBookFollowOn: (i) => withActor((a) => V.bookFollowOn(a, i)),
   ViewingUpdate: (i) => withActor((a) => V.updateViewing(a, i)),

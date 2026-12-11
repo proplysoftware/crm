@@ -105,6 +105,7 @@ export const withViewings = <A, E, R>(use: (fixture: Fixture) => Effect.Effect<A
           for (const table of [
             "viewing_site_visits",
             "viewing_defaults",
+            "viewing_enquiries",
             "interested_applicants",
             "property_matches",
           ])

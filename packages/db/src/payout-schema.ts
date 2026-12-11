@@ -325,7 +325,7 @@ export const payoutFiles = pgTable(
   {
     ...scope(),
     id: text("id").notNull(),
-    kind: text("kind").$type<"statement" | "top_up" | "export">().notNull(),
+    kind: text("kind").$type<"statement" | "top_up" | "export" | "nrl6">().notNull(),
     name: text("name").notNull(),
     data: text("data").notNull(),
     sha256: text("sha256").notNull(),

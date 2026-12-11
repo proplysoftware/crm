@@ -65,6 +65,7 @@ export const GrantKind = S.Literals([
   "report",
   "track",
   "confirm-limits",
+  "notice",
   "approve",
   "quote",
   "jobs",
@@ -247,6 +248,7 @@ export const Visit = S.Struct({
   reason: n(text),
   confirmedAt: n(instant),
   noticeAt: n(instant),
+  noticeProof: S.optionalKey(DocumentRef),
   arrivedAt: n(instant),
   proof: n(DocumentRef),
 })
@@ -297,6 +299,9 @@ export const WorkOrder = S.Struct({
   signedAt: n(instant),
   rating: n(S.Int),
   invoice: n(Invoice),
+  reversed: S.optionalKey(
+    S.Array(S.Struct({ invoice: Invoice, at: instant, reason: text, receiptId: id })),
+  ),
 })
 export type WorkOrder = typeof WorkOrder.Type
 export const Message = S.Struct({
@@ -354,6 +359,7 @@ export const Issue = S.Struct({
   mergedInto: n(id),
   files: S.Array(DocumentRef),
   reportFiles: S.Array(DocumentRef),
+  landlordNotices: S.optionalKey(S.Array(DocumentRef)),
   quotes: S.Array(Quote),
   orders: S.Array(WorkOrder),
   messages: S.Array(Message),

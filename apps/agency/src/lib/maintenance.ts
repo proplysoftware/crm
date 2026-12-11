@@ -1,5 +1,5 @@
 import { makeMaintenanceClient } from "@proply/client/maintenance"
-import type { LinkRequest } from "@proply/contracts/maintenance"
+import type { LinkRequest, RenewalRequest } from "@proply/contracts/maintenance"
 import { apiOrigin } from "./rpc"
 
 export const repairs = makeMaintenanceClient(apiOrigin)
@@ -11,11 +11,22 @@ export function useMaintenance(
   issueId: string | null,
   cursor: string | null,
 ) {
-  const { query, command, link, document } = repairs.useDesk({ branchId, issueId, cursor })
+  const { query, command, link, document, renewal, renewalDocument } = repairs.useDesk({
+    branchId,
+    issueId,
+    cursor,
+  })
   const share = async (input: LinkRequest) => {
     const result = await link(input)
-    return new URL(result.path, input.kind === "jobs" ? contractor : resident).href
+    return new URL(
+      result.path,
+      input.kind === "jobs" || input.kind === "quote" ? contractor : resident,
+    ).href
   }
-  const office = query.data ? { desk: query.data, command, link: share } : null
+  const requestRenewal = async (input: RenewalRequest) =>
+    new URL((await renewal(input)).path, contractor).href
+  const office = query.data
+    ? { desk: query.data, command, link: share, renewal: requestRenewal, renewalDocument }
+    : null
   return { query, office, document }
 }

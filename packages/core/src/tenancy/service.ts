@@ -27,9 +27,10 @@ import { TENANCY_LIFECYCLE_CONFIG as C } from "./lifecycle-config"
 import { notifyRepairs, unpaidRent, readBalances, syncRent } from "./ports"
 import { depositCap, claimable, failure } from "./rules"
 import { issuedKeys } from "./move"
+import { piRoster } from "./parties"
 import { nextAction } from "./schedule"
-import { releasePlan } from "./settlement"
-import { digest, load, prompt, scope, updateMaster } from "./store"
+import { amountDue, releasePlan } from "./settlement"
+import { cancelPrompts, digest, load, prompt, scope, updateMaster } from "./store"
 import { editable, financial, manager, transition, type Step } from "./transitions"
 
 export const atomic = <A, E, R>(work: Effect.Effect<A, E, R>) =>
@@ -61,6 +62,7 @@ export const loadLifecycle = Effect.fn("Tenancy.get")(function* (actor: StaffAct
     source,
     state,
     keys: yield* issuedKeys(actor, id),
+    piRecipients: yield* piRoster(source, state),
     agreements: manager(actor) && !state.checkout ? yield* signedDocuments(source) : [],
     history: history.map((e) => ({
       version: e.version,
@@ -71,8 +73,8 @@ export const loadLifecycle = Effect.fn("Tenancy.get")(function* (actor: StaffAct
     })),
     today,
     nextTermStart: source.endDate ? addLondonDays(source.endDate, 1) : null,
-    unpaidRent: invoices.map(({ id, invoiceNumber, dueDate, balancePence }) => ({
-      id,
+    unpaidRent: invoices.map(({ id: invoiceId, invoiceNumber, dueDate, balancePence }) => ({
+      id: invoiceId,
       invoiceNumber,
       dueDate,
       balancePence,
@@ -86,13 +88,14 @@ export const loadLifecycle = Effect.fn("Tenancy.get")(function* (actor: StaffAct
     canEdit: editable(actor),
     balances: checked,
     balanceError: balances && Result.isFailure(balances) ? balances.failure.message : null,
-    release: release
-      ? {
-          refundPence: release.refundPence,
-          deductionsPence: release.deductionsPence,
-          reservePence: release.reservePence,
-        }
-      : null,
+    release:
+      release && amountDue(release)
+        ? {
+            refundPence: release.refundPence,
+            deductionsPence: release.deductionsPence,
+            reservePence: release.reservePence,
+          }
+        : null,
   } satisfies LifecycleView
 }, atomic)
 
@@ -199,21 +202,33 @@ export const persist = Effect.fn("Tenancy.persist")(function* (
         ),
       )
       .pipe(Effect.orDie)
-    if (topic === "deposit.dispute_opened" || topic === "deposit.agreed")
-      yield* prompt(
-        s,
-        "release",
-        topic === "deposit.agreed"
-          ? "Release the agreed deposit"
-          : "File the dispute and release the undisputed amount",
-        londonDate(at),
-        true,
-      )
+    if (topic === "deposit.dispute_opened" || topic === "deposit.agreed") {
+      yield* cancelPrompts(s, ["response"])
+      if (topic === "deposit.dispute_opened")
+        yield* prompt(
+          s,
+          "dispute",
+          "File the disputed lines with the deposit scheme",
+          londonDate(at),
+          true,
+        )
+      if (state.settlement?.dueOn)
+        yield* prompt(
+          s,
+          "release",
+          topic === "deposit.agreed"
+            ? "Release the agreed deposit"
+            : "Release the undisputed amount and confirm any required scheme transfer",
+          londonDate(at),
+          true,
+        )
+    }
   }
   let reviewUrl: string | null = null
   if (
-    topic === "deposit.link_issued" ||
-    (topic === "deposit.settlement_proposed" && state.settlement?.stage === "proposed")
+    !state.deceased &&
+    (topic === "deposit.link_issued" ||
+      (topic === "deposit.settlement_proposed" && state.settlement?.stage === "proposed"))
   ) {
     const token = yield* (yield* Ids).token
     yield* db
@@ -274,6 +289,7 @@ export const executeLifecycle = Effect.fn("Tenancy.execute")(function* (
   const at = yield* now
   const step = yield* transition(actor, s, state, input.command, at)
   const next = yield* handOff(actor, s, step.state)
+  if (state.maintenanceDue && !next.maintenanceDue) yield* cancelPrompts(s, ["repair"])
   if (next.maintenanceDue && !state.maintenanceDue)
     yield* prompt(s, "repair", "Send lost keys and repairs to maintenance", londonDate(at), true)
   return yield* persist(s, { ...step, state: next }, event, at, actor)

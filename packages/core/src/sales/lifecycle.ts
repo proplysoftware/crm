@@ -1,3 +1,4 @@
+import { checkOccupancy, possessionAtRisk, occupancies } from "./occupancy"
 import { Effect } from "effect"
 import {
   SALES,
@@ -67,7 +68,7 @@ export const updateMilestones = Effect.fn("Sales.milestones")(function* (
   const prior = sale.progression
   const patch = c.changes
   if (!Object.keys(patch).length) return yield* invalid("Choose at least one field.")
-  const next = { ...prior, ...patch }
+  const next = { ...prior, ...patch, tenancies: yield* occupancies(ctx) }
   if (next.surveyCompletedAt && next.surveyWaivedAt)
     return yield* invalid("Record either a survey or a written waiver.")
   if (next.surveyWaivedAt && next.mortgageMilestoneStatus !== "not_applicable_cash")
@@ -87,7 +88,10 @@ export const updateMilestones = Effect.fn("Sales.milestones")(function* (
       [
         "saleConditions",
         "inclusions",
-        "tenancy",
+        "tenancies",
+        "cp12Status",
+        "epcStatus",
+        "eicrStatus",
         "vacantPossessionRequired",
         "targetCompletionDate",
         "managingAgent",
@@ -191,12 +195,19 @@ export const exchange = Effect.fn("Sales.exchange")(function* (
     (offer.terms.fundingType === "chain_dependent" && !chain.lowerCount)
   )
     warnings.push("CHAIN_NOT_READY")
+  const occupancy = yield* checkOccupancy(ctx, p)
   if (
-    p.tenancy &&
     p.vacantPossessionRequired &&
-    (!p.tenancy.noticeReference || !p.tenancy.endsAt || p.tenancy.endsAt >= c.targetCompletionDate)
-  )
+    possessionAtRisk(occupancy, ctx.today, c.targetCompletionDate)
+  ) {
+    if (auction)
+      return yield* fail(
+        "VACANT_POSSESSION_AT_RISK",
+        "Confirm possession before exchanging at auction.",
+        412,
+      )
     warnings.push("VACANT_POSSESSION_AT_RISK")
+  }
   if (
     offer.terms.saleMethod === "modern_method_auction" &&
     (c.contractsExchangedAt > addLondonDays(p.acceptedDate, SALES.auctionDays) ||
@@ -239,14 +250,19 @@ const handover = Effect.fn("Sales.handover")(function* (
   sale: PropertySale,
   reference: string,
 ) {
-  if (sale.status !== "completed" || sale.progression.keysReleasedAt) return yield* invalidSale()
+  if (
+    sale.status !== "completed" ||
+    sale.progression.keysReleasedAt ||
+    sale.progression.keyReleaseAuthorisedAt
+  )
+    return yield* invalidSale()
   yield* record(ctx, "sale", sale.id, "sales.keys.release_authorised", reference)
   yield* task(ctx, sale.id, "Release keys to the buyer and record the handover")
   return {
     ...sale,
     progression: {
       ...sale.progression,
-      keysReleasedAt: ctx.at.toISOString(),
+      keyReleaseAuthorisedAt: ctx.at.toISOString(),
       fundsReference: reference,
     },
   }
@@ -257,6 +273,25 @@ export const releaseKeys = Effect.fn("Sales.releaseKeys")(function* (
   reference: string,
 ) {
   yield* saveSale(yield* handover(ctx, sale, reference))
+})
+export const confirmKeyHandover = Effect.fn("Sales.confirmKeyHandover")(function* (
+  ctx: SalesContext,
+  sale: PropertySale,
+  offer: SalesOffer,
+  c: Command<"confirmKeyHandover">,
+) {
+  const p = sale.progression
+  if (
+    sale.status !== "completed" ||
+    p.keysReleasedAt ||
+    !p.keyReleaseAuthorisedAt ||
+    !p.fundsReference
+  )
+    return yield* invalidSale()
+  if (!buyerIds(offer).includes(c.recipientPartyId))
+    return yield* invalid("Choose a buyer on this sale.")
+  yield* saveSale({ ...sale, progression: { ...p, keysReleasedAt: ctx.at.toISOString() } })
+  yield* record(ctx, "sale", sale.id, "sales.keys.handed_over", JSON.stringify(c))
 })
 const setOwners = Effect.fn("Sales.setOwners")(function* (
   ctx: SalesContext,
@@ -299,7 +334,10 @@ export const complete = Effect.fn("Sales.complete")(function* (
     })
   }
   if (sale.status !== "exchanged" || !sale.contractsExchangedAt) return yield* invalidSale()
-  if (sale.progression.memorandumRevisionRequired)
+  if (
+    sale.progression.memorandumRevisionRequired ||
+    (sale.progression.memorandumVersion > 0 && !sale.progression.memorandumSentAt)
+  )
     return yield* fail(
       "AMENDED_MEMORANDUM_REQUIRED",
       "Reissue the amended memorandum before completion.",
@@ -307,6 +345,18 @@ export const complete = Effect.fn("Sales.complete")(function* (
     )
   if (actual < sale.contractsExchangedAt)
     yield* checkWarnings(ctx.actor, c, ["COMPLETION_BEFORE_EXCHANGE"], true)
+  const occupied = yield* checkOccupancy(ctx, sale.progression)
+  if (occupied.length) {
+    if (sale.progression.vacantPossessionRequired && possessionAtRisk(occupied, ctx.today, actual))
+      yield* checkWarnings(ctx.actor, c, ["VACANT_POSSESSION_AT_RISK"], true)
+    yield* task(
+      ctx,
+      sale.id,
+      sale.progression.vacantPossessionRequired
+        ? "Confirm tenancy closure and deposit return"
+        : "Confirm transfer of landlord, rent and deposit responsibilities with lettings",
+    )
+  }
   yield* updateDue(ctx, sale, actual)
   const priorOwners = yield* db
     .select({
@@ -429,7 +479,7 @@ export const reopen = Effect.fn("Sales.reopen")(function* (
     if (owners.length !== expected.length || owners.some((o) => !expected.includes(o.partyId)))
       return yield* fail("OWNERSHIP_CHANGED", "Ownership has changed since this completion.")
     yield* setOwners(ctx, sale, p.priorOwners)
-    if (p.keysReleasedAt)
+    if (p.keysReleasedAt || p.keyReleaseAuthorisedAt)
       yield* task(ctx, sale.id, "Review key custody after reopening the completed sale")
   }
   if (p.chargeId) yield* task(ctx, sale.id, "Accounts review of sale charges, credits and receipts")
@@ -445,11 +495,17 @@ export const reopen = Effect.fn("Sales.reopen")(function* (
     progression: {
       ...p,
       keysReleasedAt: null,
+      keyReleaseAuthorisedAt: null,
       fundsReference: null,
       credited: c.preserveExchange ? zeroFee : p.credited,
     },
   }
   yield* saveSale(next)
+  yield* saveOffer({
+    ...offer,
+    status: c.preserveExchange ? "contracts_exchanged" : "accepted",
+    terms: { ...offer.terms, completedAt: null, exchangedAt: next.contractsExchangedAt },
+  })
   yield* changeListing(
     ctx,
     c.preserveExchange ? "exchanged" : p.memorandumSentAt ? "sold_stc" : "under_offer",

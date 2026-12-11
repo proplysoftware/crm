@@ -10,7 +10,14 @@ import {
   ScenarioServices,
   withScenarioOrganisation,
 } from "../appraisal/services/test-scenarios"
-import { annualRent, depositCaps, firstDemand, getTenancy, listActiveOccupiers } from "./tenancy"
+import {
+  annualRent,
+  depositCaps,
+  firstDemand,
+  getTenancy,
+  getTenancyForDecant,
+  listActiveOccupiers,
+} from "./tenancy"
 
 const fourWeekly = {
   rentPence: 100001n,
@@ -134,6 +141,34 @@ describe.skipIf(!hasDatabase)("tenancy master", () => {
               { tenancyId: id, partyIds: [lead] },
             ])
             assert.instanceOf(yield* Effect.flip(getTenancy(manager, id)), Forbidden)
+            const projected = yield* getTenancyForDecant(manager, id)
+            assert.equal(projected.rentPence, 100001n)
+            assert.sameMembers(
+              projected.parties.map((p) => p.partyId),
+              [lead, id + "_child"],
+            )
+            assert.notProperty(projected, "tenantBankReference")
+            assert.notProperty(projected, "managementFeeValue")
+            assert.notProperty(projected.parties[0], "dateOfBirth")
+            assert.instanceOf(
+              yield* Effect.flip(getTenancyForDecant({ ...manager, branchIds: [] }, id)),
+              Forbidden,
+            )
+            assert.instanceOf(
+              yield* Effect.flip(getTenancyForDecant({ ...manager, role: "accounts" }, id)),
+              Forbidden,
+            )
+            assert.instanceOf(
+              yield* Effect.flip(
+                getTenancyForDecant(
+                  { ...manager, organisationId: OrganisationId.make("other") },
+                  id,
+                ),
+              ),
+              NotFound,
+            )
+            yield* db.update(tenancies).set({ status: "ending" }).where(eq(tenancies.id, id))
+            assert.instanceOf(yield* Effect.flip(getTenancyForDecant(manager, id)), NotFound)
             const sale = BranchId.make("br_booking")
             assert.instanceOf(
               yield* Effect.flip(

@@ -7,12 +7,14 @@ import {
   and,
   eq,
   billingAccounts,
+  type demandPricing,
   lettingInvoices,
   statementItems,
   sql,
   tenancies,
 } from "@proply/db"
 import { addLondonDays } from "../appraisal/domain/dates"
+import { prohibitedRentFee } from "../arrears/rules"
 import { days, periodCredit } from "./abatements"
 import { annualRent, depositCaps, getTenancy, nextRentDate } from "../lettings/tenancy"
 import { LIMITS } from "@proply/contracts/lettings"
@@ -162,7 +164,13 @@ export const feeLines = (net: bigint, vat: bigint, landlord: string | undefined)
   ])
 export const creditFee = Effect.fn(function* (
   ctx: Context,
-  cmd: { invoiceId: string; amountPence: bigint; sourceId: string; reason: string },
+  cmd: {
+    invoiceId: string
+    amountPence: bigint
+    sourceId: string
+    reason: string
+    vatPence?: bigint
+  },
 ) {
   const db = yield* Database
   const bill = yield* invoice(ctx, cmd.invoiceId)
@@ -175,7 +183,7 @@ export const creditFee = Effect.fn(function* (
   const amount = cmd.amountPence
   if (amount + waived > bill.totalPence) return yield* fail("Waiver exceeds the remaining fee.")
   const tax = (n: bigint) => halfUp(bill.vatPence * n, bill.totalPence)
-  const vat = tax(waived + amount) - tax(waived)
+  const vat = cmd.vatPence ?? tax(waived + amount) - tax(waived)
   const paid = bill.balancePence === 0n
   if (!paid) yield* setBalance(bill, bill.balancePence - amount)
   const location = { propertyId: bill.propertyId, tenancyId: bill.tenancyId }
@@ -243,6 +251,11 @@ export const raiseCharge = Effect.fn("Accounts.charge")(function* (
       t.rentFrequencyUnit === "weekly" ? ("weekly" as const) : ("monthly" as const),
   }
   const { kind, dueDate } = input
+  if (prohibitedRentFee(t.tenancyType, kind, input.description))
+    return yield* fail(
+      "Fixed rent collection fees are prohibited. Use the verified late interest calculation.",
+      "TFA_PROHIBITED_LATE_FEE",
+    )
   const location = { tenancyId: t.id, propertyId: t.propertyId }
   const rent = kind === "rent_demand"
   const deposit = kind === "deposit_invoice"
@@ -387,12 +400,17 @@ export const clearedFee = Effect.fn(function* (
 ) {
   if (bill.kind !== "rent_demand" || !bill.tenancyId) return
   const db = yield* Database
+  const pricing = yield* db.query.demandPricing
+    .findFirst({ where: { invoiceId: bill.linkedId ?? bill.id } })
+    .pipe(Effect.orDie)
+  if (pricing) return yield* reconcilePricing(ctx, pricing, allocationId)
   const config = yield* db.query.billingAccounts
     .findFirst({ where: { ...scope(ctx), tenancyId: bill.tenancyId } })
     .pipe(Effect.orDie)
   if (!config) return
   const t = yield* tenancy(ctx, bill.tenancyId)
   const start = bill.totalPence - bill.balancePence
+  if (t.managementFeeType === "fixed" && bill.linkedId) return
   const rate = BigInt(config.feeBps)
   const chargeAt = (n: bigint) =>
     t.managementFeeType === "fixed" && t.managementFeeValue !== null
@@ -489,4 +507,95 @@ export const outstandingRent = Effect.fn(function* (actor: StaffActor, input: Te
       totalPence: b.totalPence,
       balancePence: b.balancePence,
     }))
+})
+
+type Pricing = typeof demandPricing.$inferSelect
+export const reconcilePricing = Effect.fn(function* (
+  ctx: Context,
+  pricing: Pricing,
+  sourceId: string,
+) {
+  const db = yield* Database
+  const root = yield* invoice(ctx, pricing.invoiceId)
+  if (root.kind !== "rent_demand" || !root.tenancyId) return yield* missing("Rent demand")
+  const supplements = yield* db.query.lettingInvoices
+    .findMany({
+      where: { ...scope(ctx), kind: "rent_demand", linkedId: root.id, status: { ne: "cancelled" } },
+    })
+    .pipe(Effect.orDie)
+  const family = [root, ...supplements]
+  const due = family.reduce((n, b) => n + b.balancePence, 0n)
+  const abatements = yield* db.query.accountingAdjustments
+    .findMany({ where: { invoiceId: { in: family.map((b) => b.id) }, kind: "abatement" } })
+    .pipe(Effect.orDie)
+  const earned = pricing.effectivePence - due - abatements.reduce((n, r) => n + r.amountPence, 0n)
+  const target = (value: bigint) =>
+    earned > 0n && pricing.effectivePence > 0n ? halfUp(earned * value, pricing.effectivePence) : 0n
+  const fees = yield* db.query.lettingInvoices
+    .findMany({
+      where: {
+        ...scope(ctx),
+        pairedDemandId: { in: family.map((b) => b.id) },
+        kind: "landlord_invoice",
+        status: { ne: "cancelled" },
+      },
+      orderBy: { invoiceNumber: "desc" },
+    })
+    .pipe(Effect.orDie)
+  const moves = fees.length
+    ? yield* db.query.statementItems
+        .findMany({ where: { invoiceId: { in: fees.map((b) => b.id) }, kind: "fee" } })
+        .pipe(Effect.orDie)
+    : []
+  const net = target(pricing.feePence) - moves.reduce((n, r) => n + r.amountPence - r.vatPence, 0n)
+  const vat = target(pricing.vatPence) - moves.reduce((n, r) => n + r.vatPence, 0n)
+  let netCredit = net < 0n ? -net : 0n
+  let vatCredit = vat < 0n ? -vat : 0n
+  for (const fee of fees) {
+    if (!netCredit && !vatCredit) break
+    const entries = moves.filter((m) => m.invoiceId === fee.id)
+    const netLeft = entries.reduce((n, r) => n + r.amountPence - r.vatPence, 0n)
+    const taxLeft = entries.reduce((n, r) => n + r.vatPence, 0n)
+    const amount = netCredit < netLeft ? netCredit : netLeft
+    const tax = vatCredit < taxLeft ? vatCredit : taxLeft
+    if (amount + tax > 0n)
+      yield* creditFee(ctx, {
+        invoiceId: fee.id,
+        amountPence: amount + tax,
+        vatPence: tax,
+        sourceId,
+        reason: "Management fee adjustment for " + root.invoiceNumber,
+      })
+    netCredit -= amount
+    vatCredit -= tax
+  }
+  if (net > 0n || vat > 0n) {
+    const fee = net > 0n ? net : 0n
+    const tax = vat > 0n ? vat : 0n
+    const location = { propertyId: root.propertyId, tenancyId: root.tenancyId }
+    const t = yield* tenancy(ctx, root.tenancyId)
+    const newFee = yield* issue(
+      ctx,
+      {
+        ...location,
+        partyId: t.landlordPartyId,
+        kind: "landlord_invoice",
+        description: "Management fee for " + root.invoiceNumber,
+        pairedDemandId: root.id,
+        linkedId: sourceId,
+        dueDate: yield* today,
+        totalPence: fee + tax,
+        vatPence: tax,
+      },
+      feeLines(fee, tax, t.landlordPartyId),
+    )
+    yield* item(ctx, {
+      ...location,
+      id: newFee,
+      invoiceId: newFee,
+      kind: "fee",
+      amountPence: fee + tax,
+      vatPence: tax,
+    })
+  }
 })

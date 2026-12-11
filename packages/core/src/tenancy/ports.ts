@@ -41,7 +41,11 @@ export interface LifecyclePorts {
   getTenancyBalances: Call<Scope, typeof balances.Type>
   getClosingStatus: Call<PropertyScope, typeof closing.Type>
   countPendingRecharges: Call<Scope, number>
-  releaseDeposit: Call<DepositPosting, typeof posted.Type>
+  releaseDeposit: Call<
+    DepositPosting,
+    typeof posted.Type,
+    Effect.Services<ReturnType<typeof releaseDeposit>>
+  >
   outstandingRent: Call<Scope, typeof unpaid.Type>
   createCharge: Call<Charge, typeof posted.Type>
   syncRentReviewLifecycle: Call<

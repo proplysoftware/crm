@@ -5,8 +5,9 @@ import {
   Database,
   eq,
   isNull,
+  ne,
   lt,
-  ilike,
+  sql,
   outboundMessages,
   rentIncreaseRequests as requests,
   tasks,
@@ -15,35 +16,13 @@ import {
 import { addLondonDays, londonDate } from "../appraisal/domain/dates"
 import { publicLinks, queueMessages } from "../appraisal/services/messages"
 import { OutboundMessaging } from "../integrations"
-import { Tasks } from "../platform"
+import { reviewTask } from "./tasks"
+import { enqueueMandate, firstCollection, paymentAccount } from "./collections"
 import { REVIEW } from "./config"
 import { addWorkingDays, later, workingDay } from "./dates"
 import { money, saveDocument } from "./documents"
 import { issueLink, revokeLinks } from "./links"
 import { record, type ReviewCase } from "./store"
-
-export const reviewTask = Effect.fn("RentIncrease.task")(function* (
-  review: ReviewCase,
-  title: string,
-  urgent = false,
-) {
-  const queue = yield* Tasks
-  const t = review.source
-  yield* queue.create({
-    organisationId: t.organisationId,
-    branchId: t.branchId,
-    kind: "rent_review",
-    title: title + " (" + t.reference + ")",
-    detail: "/tenancies/rent-increases?tenancyId=" + encodeURIComponent(t.tenancyId),
-    dueAt: review.updatedAt,
-    urgent,
-    assigneeUserId: null,
-    valuationId: null,
-    instructionId: t.instructionId,
-    legKind: "lettings",
-    dedupeKey: "rent:" + review.id + ":" + review.version + ":" + title,
-  })
-})
 
 export const notify = Effect.fn("RentIncrease.notify")(function* (
   review: ReviewCase,
@@ -83,9 +62,7 @@ export const paymentDates = (
   if (method === "direct_debit") {
     const first = workingDay(due) ? due : addWorkingDays(due, 1)
     const lead = addWorkingDays(first, -REVIEW.debitLead)
-    return [
-      { on: later(today, lead), collection: later(first, addWorkingDays(today, REVIEW.debitLead)) },
-    ]
+    return [{ on: later(today, lead), collection: firstCollection(due, today) }]
   }
   if (method === "standing_order") {
     const dates = new Set(
@@ -121,6 +98,7 @@ export const cancelRequests = Effect.fn("RentIncrease.cancelRequests")(function*
       and(
         eq(requests.caseId, review.id),
         lt(requests.version, review.version),
+        ne(requests.kind, "dd_cancel"),
         isNull(requests.cancelledAt),
         isNull(requests.acknowledgedAt),
       ),
@@ -128,7 +106,7 @@ export const cancelRequests = Effect.fn("RentIncrease.cancelRequests")(function*
     .pipe(Effect.orDie)
   yield* db
     .update(outboundMessages)
-    .set({ status: "cancelled" })
+    .set({ status: "cancelled", body: "Private link removed" })
     .where(
       and(
         eq(outboundMessages.relatedEntity, "rent_increase"),
@@ -171,7 +149,8 @@ export const updateReminders = Effect.fn("RentIncrease.updateReminders")(functio
           eq(tasks.organisationId, t.organisationId),
           eq(tasks.kind, "rent_review"),
           eq(tasks.status, "open"),
-          ilike(tasks.dedupeKey, "rent:" + review.id + ":%"),
+          sql`starts_with(${tasks.dedupeKey}, ${"rent:" + review.id + ":"})`,
+          sql`not starts_with(${tasks.dedupeKey}, ${"rent:" + review.id + ":" + review.version + ":"})`,
         ),
       )
       .pipe(Effect.orDie)
@@ -182,6 +161,17 @@ export const updateReminders = Effect.fn("RentIncrease.updateReminders")(functio
     events.includes("landlord_declined")
   )
     yield* revokeLinks(review.id, review.updatedAt)
+  if (end || events.includes("tribunal_referred")) yield* enqueueMandate(review, "cancel")
+  if (events.includes("applied")) {
+    yield* enqueueMandate(review, "activate")
+    if (
+      t.serviceLevel !== "let_only" &&
+      t.paymentMethod === "standing_order" &&
+      s.outcome &&
+      s.outcome.rentPence > t.rentPence
+    )
+      yield* enqueue(review, "standing_order", s.outcome.effectiveDate)
+  }
   if (events.includes("review_due")) {
     if (t.serviceLevel === "fully_managed") yield* reviewTask(review, "Review comparable rents")
     else
@@ -253,6 +243,7 @@ export const updateReminders = Effect.fn("RentIncrease.updateReminders")(functio
     (events.includes("notice_served") || (events.includes("scheduled") && replaces))
   ) {
     const due = s.outcome?.effectiveDate ?? p.effectiveDate
+    yield* enqueueMandate(review, "prepare")
     for (const date of paymentDates(t.paymentMethod, due, today))
       yield* enqueue(review, "payment", date.on, date.collection)
   }
@@ -307,7 +298,8 @@ export const runReminder = Effect.fn("RentIncrease.reminder")(function* (
     const amount = s.outcome?.rentPence ?? s.proposal.proposedRentPence
     const dd = t.paymentMethod === "direct_debit"
     const collection = paymentDates(t.paymentMethod, due, today)[0]?.collection ?? due
-    const subject = dd ? "Direct Debit advance notice" : "Standing order reminder"
+    const subject = dd ? "Direct Debit payment update" : "Standing order reminder"
+    const account = dd ? null : yield* paymentAccount(t)
     const body = [
       subject,
       "Rent from " + due + ": " + money(amount),
@@ -315,8 +307,23 @@ export const runReminder = Effect.fn("RentIncrease.reminder")(function* (
       dd ? "Earliest collection: " + collection : "Update your standing order with your bank.",
       "If you have challenged the notice, contact your agency and keep paying the current amount.",
     ]
-    yield* saveDocument(review, "payment_notice", body)
-    yield* notify(review, t.tenants, subject, body.join("\n"))
+    const routing = account
+      ? [
+          "Payee: " + account.payee,
+          "Sort code: " + account.sortCode,
+          "Account: " + account.accountNumber,
+        ]
+      : []
+    yield* saveDocument(review, "payment_notice", [...body, ...routing])
+    if (!account && !dd)
+      yield* reviewTask(review, "Confirm standing order details with the tenant", true)
+    yield* notify(
+      review,
+      t.tenants,
+      subject,
+      body.join("\n") + "\nReview the payment notice in your private link.",
+      true,
+    )
     if (dd)
       yield* reviewTask(
         review,

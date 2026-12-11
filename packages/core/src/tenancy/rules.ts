@@ -190,7 +190,7 @@ export function checkoutProblem(
     return "Reconcile each issued key set and each utility exactly once."
   if (
     c.meters.some(
-      (m) => m._tag === "reading" && (m.takenOn > today || m.takenOn < s.originalTermStartDate),
+      (m) => m["_tag"] === "reading" && (m.takenOn > today || m.takenOn < s.originalTermStartDate),
     )
   )
     return "Check the meter dates."

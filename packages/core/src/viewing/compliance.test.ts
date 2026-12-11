@@ -34,10 +34,10 @@ describe.skipIf(!hasDatabase)("compliance on re-lets", () => {
               .where(where)
               .pipe(Effect.map((rows) => rows[0]?.status))
           yield* set("let_marketing")
-          yield* runComplianceExpiry()
+          yield* runComplianceExpiry(priced.propertyId)
           assert.equal(yield* read(), "suspended")
           yield* set("available")
-          yield* runComplianceExpiry().pipe(
+          yield* runComplianceExpiry(priced.propertyId).pipe(
             Effect.provideService(
               Transaction,
               Transaction.of({ run: (effect) => tx.run(set("let").pipe(Effect.andThen(effect))) }),

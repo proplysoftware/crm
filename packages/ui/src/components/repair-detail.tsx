@@ -254,6 +254,7 @@ function Order(props: Context & { order: WorkOrder }) {
           </span>
           {v.reason && <span>{v.reason}</span>}
           {v.custody && <strong>Keys {v.custody}</strong>}
+          {v.noticeProof && <Documents files={[v.noticeProof]} download={download} />}
           {v.proof && <Documents files={[v.proof]} download={download} />}
         </div>
       ))}
@@ -286,7 +287,14 @@ function Order(props: Context & { order: WorkOrder }) {
             />
           </>
         )}
-      <StaffInvoice order={o} role={desk.role} change={change} />
+      {o.reversed?.map((r) => (
+        <Expand key={r.receiptId} title={"Reversed invoice " + r.invoice.number}>
+          <p>{when(r.at)}</p>
+          <p>{r.reason}</p>
+          <Documents files={[r.invoice.document]} download={download} />
+        </Expand>
+      ))}
+      <StaffInvoice closed={!!i.closedReason} order={o} role={desk.role} change={change} />
     </Section>
   )
 }
@@ -476,6 +484,44 @@ export function RepairDetail({
               <>
                 <Badge variant={i.remediation ? "success" : "error"}>{human(i.hazard)}</Badge>
                 {i.findingsDueAt && <span>Findings due {when(i.findingsDueAt)}</span>}
+                {officeUser &&
+                  i.escalated &&
+                  i.target.terms.landlordId &&
+                  ["admin", "manager"].includes(desk.role) && (
+                    <Expand title="Prepare a formal landlord notice">
+                      <ActionForm
+                        label="Create PDF and request delivery"
+                        submit={(f, key) =>
+                          change({ _tag: "landlordNotice", body: value(f, "body") }, key)
+                        }
+                      >
+                        <Field name="body" type="textarea" label="Agency-approved notice text" />
+                        <Check
+                          name="reviewed"
+                          required
+                          label="I have checked the wording and recipient."
+                        />
+                        <span>
+                          Check delivery separately. Download and serve the PDF if email is
+                          unavailable.
+                        </span>
+                      </ActionForm>
+                    </Expand>
+                  )}
+                {officeUser &&
+                  i.landlordNotices?.map(
+                    (doc) =>
+                      i.target.terms.landlordId && (
+                        <Invite
+                          key={doc.id}
+                          {...office}
+                          target={i.target}
+                          partyId={i.target.terms.landlordId}
+                          subjectId={doc.id}
+                          kind="notice"
+                        />
+                      ),
+                  )}
                 {officeUser && !i.remediation && (
                   <Expand title="Record hazard evidence">
                     <ActionForm

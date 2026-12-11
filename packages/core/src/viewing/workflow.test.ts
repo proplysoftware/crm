@@ -87,8 +87,12 @@ describe.skipIf(!hasDatabase)("viewing workflow", () => {
               feedback: { overallRating: "okay" },
             }),
           )
+          assert.isNull((yield* publicViewingGet(token)).calendar)
           yield* publicViewingRespond(token, { action: "confirm" })
           yield* confirmParty(actor, { viewingId, action: "agent" })
+          const invite = (yield* publicViewingGet(token)).calendar
+          assert.isOk(invite)
+          assert.notInclude(JSON.stringify(invite), token)
           yield* attendance(actor, { viewingId }, true)
           yield* Effect.flip(publicViewingGet(token))
           const feedback = yield* link("feedback")
@@ -114,10 +118,24 @@ describe.skipIf(!hasDatabase)("viewing workflow", () => {
             feedback: { internalNotes: "Private note" },
           })
           yield* Effect.flip(link("report"))
-          yield* shareFeedback(actor, { viewingId, vendorSafeSummary: "Consider the asking price" })
+          yield* shareFeedback(actor, {
+            viewingId,
+            vendorSafeSummary: "Consider the asking price",
+            includeMarketing: true,
+          })
           const owner = yield* link("report")
           const report = yield* publicViewingGet(owner)
           assert.equal(report.report?.pricePerception, "overpriced")
+          assert.equal(report.report?.marketing?.uniqueAttendedApplicants, 1)
+          assert.isNull(report.calendar)
+          assert.notInclude(JSON.stringify(report), f.sale.id)
+          yield* Effect.flip(
+            recordFeedback(actor, {
+              viewingId,
+              outcome: "not_interested",
+              feedback: { vendorSafeSummary: "Changed" },
+            }),
+          )
           for (const value of ["Private", f.applicantPartyId, "internalNotes", "applicantComments"])
             assert.notInclude(JSON.stringify(report), value)
           yield* publicViewingGet(owner)

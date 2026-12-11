@@ -1,7 +1,7 @@
 import { useState } from "react"
 import {
   Fault,
-  type AccessLink,
+  type SavedRepair,
   type PortalCommand,
   type PortalView,
   type Receipt,
@@ -36,7 +36,7 @@ import {
 import { ResidentActions, VisitTime, WorkActions } from "./repair-work"
 
 type Send = (command: PortalCommand, key: string) => Promise<Receipt>
-type Link = typeof AccessLink.Type
+type Link = typeof SavedRepair.Type
 type Resource<T> = {
   data?: T | undefined
   isPending: boolean
@@ -61,6 +61,7 @@ const linkNames = {
   jobs: "Work order",
   quote: "Quote request",
   approve: "Quote decision",
+  notice: "Landlord notice",
   "confirm-limits": "Grant one-off authority",
 }
 function Account({ access, token }: { access: AccessProps; token?: string }) {
@@ -204,6 +205,7 @@ function RepairView({
   const change: Change = (action, key) =>
     send({ _tag: "change", issueId: i.id, version: i.version, action }, key)
   const supplier = view.kind === "jobs"
+  const owner = view.kind === "approve" || view.kind === "confirm-limits" || view.kind === "notice"
   const closed = i.status === "closed"
   return (
     <>
@@ -260,6 +262,7 @@ function RepairView({
             </p>
           )}
           {o.invoiceNumber && <p>Invoice {o.invoiceNumber}</p>}
+          {o.estimatedCompletion && <p>Estimated finish {when(o.estimatedCompletion)} (London)</p>}
           <VisitTime start={o.startsAt} end={o.endsAt} />
           {o.access && <p>Access by {human(o.access).toLowerCase()}</p>}
           {o.accessNotes && <p>{o.accessNotes}</p>}
@@ -270,10 +273,10 @@ function RepairView({
           )}
         </Section>
       ))}
-      {!view.communal && (i.messages.length > 0 || supplier || view.kind === "track") && (
+      {!view.communal && (i.messages.length > 0 || owner || supplier || view.kind === "track") && (
         <Section title="Updates">
           <Messages items={i.messages} />
-          {!closed && (supplier || view.kind === "track") && (
+          {!closed && (owner || supplier || view.kind === "track") && (
             <ActionForm
               label="Send message"
               reset
@@ -282,7 +285,11 @@ function RepairView({
                   {
                     _tag: "message",
                     body: value(f, "message"),
-                    audience: supplier ? "contractor_visible" : "tenant_visible",
+                    audience: owner
+                      ? "landlord_visible"
+                      : supplier
+                        ? "contractor_visible"
+                        : "tenant_visible",
                     contractorId: null,
                   },
                   key,
@@ -290,7 +297,9 @@ function RepairView({
               }
             >
               <Field
-                label={supplier ? "Message the agency" : "Message the agency and co-tenants"}
+                label={
+                  owner || supplier ? "Message the agency" : "Message the agency and co-tenants"
+                }
                 type="textarea"
                 name="message"
               />
@@ -324,7 +333,7 @@ export function RepairAccess({
         ? ["report", "track"].includes(l.kind)
         : role === "contractor"
           ? ["quote", "jobs"].includes(l.kind)
-          : ["approve", "confirm-limits"].includes(l.kind),
+          : ["approve", "confirm-limits", "notice"].includes(l.kind),
     ) ?? []
   const title =
     role === "tenant"
@@ -370,14 +379,14 @@ export function RepairAccess({
           {!access.links.isError &&
             !access.links.isPending &&
             (links.length ? (
-              links.map((l, n) => (
+              links.map((l) => (
                 <div
                   className="flex flex-wrap items-center justify-between gap-2 border-b pb-3"
                   key={l.id}
                 >
                   <div className="grid gap-1">
                     <strong>
-                      {linkNames[l.kind]} {n + 1}
+                      {linkNames[l.kind]} {l.reference}
                     </strong>
                     <span className="text-muted-foreground text-xs">
                       Expires {when(l.expiresAt)} (London)

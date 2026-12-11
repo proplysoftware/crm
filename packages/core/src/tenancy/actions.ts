@@ -1,6 +1,6 @@
 import type { Command, Source, State, Balances } from "@proply/contracts/tenancy"
 import { assured, zeroBalanceProblem } from "./rules"
-import { releasePlan } from "./settlement"
+import { amountDue, releasePlan } from "./settlement"
 
 export function availableActions(
   s: Source,
@@ -39,8 +39,11 @@ export function availableActions(
       out.push("notice")
     }
     if (
-      stage === "notice_served" ||
-      (manage && deceased && !notice && (stage === "active" || stage === "expiring"))
+      (stage === "notice_served" && (manage || !deceased)) ||
+      (manage &&
+        deceased &&
+        !notice &&
+        (stage === "active" || stage === "expiring" || stage === "renewing"))
     )
       out.push("moveOut")
     if (manage) {
@@ -63,14 +66,12 @@ export function availableActions(
   } else if (!d && manage) out.push("propose")
   if (checkout && piDue && manage) out.push("servePI")
   if (d?.stage === "proposed") {
-    out.push("reviewLink")
+    if (!deceased) out.push("reviewLink")
     if (manage) out.push("recordResponse")
   }
   if (manage && d) {
     if (d.stage === "disputed") out.push(d.caseReference ? "adjudicate" : "disputeFiled")
-    const plan = releasePlan(s, d)
-    if (plan && plan.refundPence + plan.reservePence + plan.deductionsPence > 0n)
-      out.push("release")
+    if (amountDue(releasePlan(s, d))) out.push("release")
     if (
       d.stage === "released" &&
       !piDue &&

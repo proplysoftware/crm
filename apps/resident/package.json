@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@proply/auth": "workspace:*",
     "@proply/client": "workspace:*",
     "@proply/contracts": "workspace:*",
     "@proply/ui": "workspace:*",

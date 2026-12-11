@@ -8,9 +8,11 @@ import {
   complianceProgrammes,
   eq,
   and,
+  isNull,
 } from "@proply/db"
 import {
   postMaintenanceInvoice,
+  reverseMaintenanceInvoice,
   adjustMaintenanceRecharge,
   disputeMaintenanceRecharge,
 } from "../accounting"
@@ -32,7 +34,9 @@ import { getSupplier } from "./registry"
 import { attach, finance, lock, manager, publish, scopeOf, task, type Principal } from "./store"
 import { orderFor } from "./work"
 
-type Bill = Action<"invoice" | "approveInvoice" | "returnInvoice" | "dispute" | "resolve">
+type Bill = Action<
+  "invoice" | "approveInvoice" | "reverseInvoice" | "returnInvoice" | "dispute" | "resolve"
+>
 const record = Effect.fn("Repair.posting")(function* (
   p: Principal,
   i: Repair,
@@ -58,7 +62,12 @@ const record = Effect.fn("Repair.posting")(function* (
       invoiceNumber: "supplierInvoiceNumber" in input ? input.supplierInvoiceNumber : null,
       actorId: p.actorId,
       state,
-      tenantPence: "tenantPence" in input ? input.tenantPence : input.creditPence,
+      tenantPence:
+        "tenantPence" in input
+          ? input.tenantPence
+          : "creditPence" in input
+            ? input.creditPence
+            : 0n,
       postedAt: at,
       accountingId,
       tenantInvoiceId,
@@ -85,6 +94,18 @@ export const billing = Effect.fn("Repair.billing")(function* (
     if (c.file.mediaType !== "application/pdf")
       return yield* fail("Attach the supplier invoice PDF.")
     const number = c.number.trim().toUpperCase()
+    const db = yield* Database
+    const used = yield* db.query.maintenancePostings
+      .findFirst({
+        where: {
+          organisationId: p.organisationId,
+          contractorId: o.contractorId,
+          invoiceNumber: number,
+        },
+        columns: { id: true },
+      })
+      .pipe(Effect.orDie)
+    if (used) return yield* fail("Use a new supplier invoice number.", "CONFLICT")
     const amounts = price(c.lines, o.allocation, t.markupBps)
     if (!amounts || payable(amounts) > o.authorisedLimitPence || budget(amounts) > o.committedPence)
       return yield* fail("The invoice exceeds the approved spend.")
@@ -122,6 +143,60 @@ export const billing = Effect.fn("Repair.billing")(function* (
   }
   const a = invoice.amounts
   if (t.tenancyId && a.tenantPence) yield* lock("recharge:" + t.tenancyId)
+  if (c["_tag"] === "reverseInvoice") {
+    if (!staff || !manager(p)) return yield* forbidden()
+    if (o.status !== "invoiced" || !invoice.postingId || invoice.dispute)
+      return yield* fail("Only posted, undisputed invoices can be reversed.")
+    const input = {
+      branchId: p.branchId,
+      invoiceId: invoice.postingId,
+      workOrderId: o.id,
+      reason: c.reason.trim(),
+      idempotencyKey: "wf06:reverse:" + invoice.postingId,
+    }
+    const reversed = yield* reverseMaintenanceInvoice(staff, input).pipe(
+      Effect.mapError(accountingFailure),
+    )
+    yield* record(p, i, o, input, at, reversed.id, invoice.tenantInvoiceId)
+    const db = yield* Database
+    const postings = maintenancePostings
+    const updated = yield* db
+      .update(postings)
+      .set({ reversedBy: input.idempotencyKey })
+      .where(
+        and(
+          eq(postings.organisationId, p.organisationId),
+          eq(postings.branchId, p.branchId),
+          eq(postings.workOrderId, o.id),
+          eq(postings.invoiceNumber, invoice.number),
+          eq(postings.accountingId, invoice.postingId),
+          isNull(postings.reversedBy),
+        ),
+      )
+      .returning({ id: postings.id })
+      .pipe(Effect.orDie)
+    if (updated.length !== 1) return yield* fail("Check the original posting.", "CONFLICT")
+    setOrder(i, {
+      ...o,
+      status: "confirmed",
+      invoice: null,
+      reversed: [
+        ...(o.reversed ?? []),
+        { invoice, at: at.toISOString(), reason: input.reason, receiptId: input.idempotencyKey },
+      ],
+    })
+    note(
+      i,
+      at,
+      "contractor_visible",
+      "The invoice was reversed. Submit a corrected invoice with a new reference.",
+      o.contractorId,
+    )
+    if (a.tenantPence) note(i, at, "tenant_visible", "The repair charge has been reversed.")
+    if (a.landlordPence) note(i, at, "landlord_visible", "The repair invoice has been reversed.")
+    yield* publish(p, i.id, "maintenance.work_order.invoice_reversed")
+    return
+  }
   if (c["_tag"] === "approveInvoice") {
     if (!staff || !finance(p)) return yield* forbidden()
     if (o.status !== "invoice_submitted")
@@ -165,7 +240,7 @@ export const billing = Effect.fn("Repair.billing")(function* (
       contractorId: o.contractorId,
       supplierInvoiceNumber: invoice.number,
       documentId: invoice.document.id,
-      idempotencyKey: "wf06:" + o.id,
+      idempotencyKey: "wf06:" + o.id + (o.reversed?.length ? ":" + o.reversed.length : ""),
       entryDate: londonDate(at),
       costCodeId: o.allocation.costCodeId,
       netPence: BigInt(a.netPence),

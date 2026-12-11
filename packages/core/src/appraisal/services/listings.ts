@@ -16,6 +16,7 @@ import {
   propertyChangeLog,
 } from "@proply/db"
 
+import { reprice } from "../../viewing/pricing"
 import { Audit } from "../../platform/audit"
 import { Ids } from "../../platform/ids"
 import { encodeStored } from "../../platform/stored"
@@ -72,8 +73,21 @@ const findListingRow = Effect.fn("Listings.findRow")(function* (
   listingId: string,
 ) {
   const db = yield* Database
-  const row = yield* db.query.listings
-    .findFirst({ where: { id: listingId, organisationId } })
+  const [row] = yield* db
+    .select({
+      listing: listings,
+      hold: properties.decantHold,
+    })
+    .from(listings)
+    .innerJoin(properties, eq(properties.id, listings.propertyId))
+    .where(
+      and(
+        eq(listings.organisationId, organisationId),
+        eq(properties.organisationId, organisationId),
+        eq(listings.id, listingId),
+      ),
+    )
+    .for("update")
     .pipe(Effect.orDie)
   if (row === undefined) return yield* new NotFound({ entity: "listing", id: listingId })
   return row
@@ -83,9 +97,9 @@ const requireListing = Effect.fn("Listings.requireListing")(function* (
   actor: StaffActor,
   listingId: string,
 ) {
-  const listing = yield* findListingRow(actor.organisationId, listingId)
+  const { listing, hold } = yield* findListingRow(actor.organisationId, listingId)
   const instruction = yield* requireInstructionRow(actor, listing.instructionId)
-  return { listing, instruction }
+  return { listing, instruction, hold }
 })
 
 export const listingGet = Effect.fn("Listings.get")(function* (
@@ -111,7 +125,12 @@ export const listingUpdateMaterialInfo = Effect.fn("Listings.updateMaterialInfo"
   const transaction = yield* Transaction
   const updated = yield* transaction.run(
     Effect.gen(function* () {
-      const { listing, instruction } = yield* requireListing(actor, input.listingId)
+      const { listing, instruction, hold } = yield* requireListing(actor, input.listingId)
+      if (hold)
+        return yield* preconditionFailed(
+          "INVALID_TRANSITION",
+          "Marketing is blocked during a decant.",
+        )
       yield* requireOpenInstruction(instruction)
       yield* requireNoHold(instruction)
       if (input.primaryPhotoMediaId !== undefined && input.primaryPhotoMediaId !== null) {
@@ -128,6 +147,22 @@ export const listingUpdateMaterialInfo = Effect.fn("Listings.updateMaterialInfo"
           return yield* new NotFound({ entity: "media", id: input.primaryPhotoMediaId })
         }
       }
+      if (
+        listing.kind === "sale" &&
+        listing.pricePence !== input.materialInfo.priceOrRentPence &&
+        [
+          "under_offer",
+          "reserved",
+          "exchanged",
+          "under_offer_marketing",
+          "sold_stc",
+          "completed",
+        ].includes(listing.status)
+      )
+        return yield* preconditionFailed(
+          "INVALID_TRANSITION",
+          "Change the agreed price in sales progression. The accepted marketing price is fixed.",
+        )
       const before = yield* decodeMaterialInfo(listing)
       const encoded = yield* encodeStored(MaterialInfoPartA, {
         table: "listings",
@@ -187,6 +222,7 @@ export const listingUpdateMaterialInfo = Effect.fn("Listings.updateMaterialInfo"
         entityId: listing.id,
         action: "listing.material_info_updated",
       })
+      yield* reprice(actor, instruction.branchId, saved, before, input.materialInfo)
       const topic =
         listing.pricePence === saved.pricePence ? "listing.updated" : "listing.price_changed"
       yield* emitEvent(listing.organisationId, instruction.branchId, "listing", listing.id, topic)
@@ -291,7 +327,12 @@ export const listingSetMarketState = Effect.fn("Listings.setMarketState")(functi
   const transaction = yield* Transaction
   const updated = yield* transaction.run(
     Effect.gen(function* () {
-      const { listing, instruction } = yield* requireListing(actor, input.listingId)
+      const { listing, instruction, hold } = yield* requireListing(actor, input.listingId)
+      if (hold && (input.target === "public" || input.target === "discreet"))
+        return yield* preconditionFailed(
+          "INVALID_TRANSITION",
+          "Marketing is blocked during a decant.",
+        )
       return yield* transitionListing({
         listing,
         instruction,
@@ -306,11 +347,18 @@ export const listingSetMarketState = Effect.fn("Listings.setMarketState")(functi
   return yield* listingOf(updated)
 })
 
-export const runComplianceExpiry = Effect.fn("Listings.runComplianceExpiry")(function* () {
+const expiredGate = (gate: { code: string }) =>
+  ["EPC_MISSING_OR_EXPIRED", "MEES_BELOW_MINIMUM_BAND_E", "LICENCE_REQUIRED_MISSING"].includes(
+    gate.code,
+  )
+export const runComplianceExpiry = Effect.fn("Listings.runComplianceExpiry")(function* (
+  propertyId?: string,
+) {
   const db = yield* Database
   const audit = yield* Audit
   const transaction = yield* Transaction
-  const eligible = and(
+  const marketed = and(
+    propertyId ? eq(listings.propertyId, propertyId) : undefined,
     eq(listings.kind, "letting"),
     inArray(listings.status, ["available", "let_marketing"]),
     eq(listings.onMarket, true),
@@ -322,7 +370,7 @@ export const runComplianceExpiry = Effect.fn("Listings.runComplianceExpiry")(fun
     const rows = yield* db
       .select({ id: listings.id })
       .from(listings)
-      .where(and(eligible, gt(listings.id, cursor)))
+      .where(and(marketed, gt(listings.id, cursor)))
       .orderBy(asc(listings.id))
       .limit(JOBS.batchSize)
       .pipe(Effect.orDie)
@@ -331,38 +379,43 @@ export const runComplianceExpiry = Effect.fn("Listings.runComplianceExpiry")(fun
       cursor = row.id
       suspended += yield* transaction.run(
         Effect.gen(function* () {
-          const [current] = yield* db
+          const [active] = yield* db
             .select({ listing: listings, instruction: instructions })
             .from(listings)
-            .innerJoin(instructions, eq(instructions.id, listings.instructionId))
-            .innerJoin(properties, eq(properties.id, listings.propertyId))
-            .where(
+            .innerJoin(
+              instructions,
               and(
-                eq(listings.id, row.id),
-                eligible,
+                eq(instructions.id, listings.instructionId),
                 eq(instructions.organisationId, listings.organisationId),
-                eq(instructions.propertyId, properties.id),
-                eq(properties.organisationId, listings.organisationId),
-                isNull(instructions.revokedAt),
+                eq(instructions.propertyId, listings.propertyId),
               ),
             )
+            .innerJoin(
+              properties,
+              and(
+                eq(properties.id, listings.propertyId),
+                eq(properties.organisationId, listings.organisationId),
+              ),
+            )
+            .where(and(eq(listings.id, row.id), marketed, isNull(instructions.revokedAt)))
             .for("update")
             .pipe(Effect.orDie)
-          if (!current) return 0
-          const { listing, instruction } = current
+          if (!active) return 0
+          const { listing, instruction } = active
           yield* db
             .select({ id: propertyIntelligence.propertyId })
             .from(propertyIntelligence)
             .where(
               and(
                 eq(propertyIntelligence.propertyId, listing.propertyId),
-                eq(propertyIntelligence.capability, "epc"),
+                inArray(propertyIntelligence.capability, ["epc", "epc:manual"]),
               ),
             )
             .for("update")
             .pipe(Effect.orDie)
-          const result = yield* evaluateGatesFor(instruction, listing, "public")
-          const lapsed = result.failed.find((g) => g.code === "EPC_MISSING_OR_EXPIRED")
+          const lapsed = (yield* evaluateGatesFor(instruction, listing, "public")).failed.find(
+            expiredGate,
+          )
           if (!lapsed) return 0
           yield* writeListingState(
             listing,

@@ -267,6 +267,13 @@ export const listRegister = Effect.fn("Compliance.register")(function* (actor: S
   const programmes: ProgrammeSummary[] = []
   const assets: Asset[] = []
   const result = {
+    branches: yield* db.query.branches
+      .findMany({
+        where: { organisationId, id: { in: [...actor.branchIds] } },
+        columns: { id: true, name: true },
+        orderBy: { name: "asc" },
+      })
+      .pipe(Effect.orDie),
     definitions,
     programmes,
     assets,

@@ -1,10 +1,10 @@
 import { Effect } from "effect"
 import type { StatementItem } from "@proply/contracts/payouts"
 import { type Desk, decodeItems, decodeSnapshot } from "./shared"
-import { insufficient, sum } from "./domain"
+import { insufficient, sum, conflict } from "./domain"
 
 export const unpaidCosts = Effect.fn("Payout.unpaidCosts")(function* (
-  ctx: Desk,
+  ctx: Pick<Desk, "db" | "scope">,
   propertyId: string,
 ) {
   const where = { ...ctx.scope, propertyId }
@@ -21,12 +21,38 @@ export const unpaidCosts = Effect.fn("Payout.unpaidCosts")(function* (
   for (const cycle of cycles) {
     for (const item of yield* decodeItems(cycle)) {
       const claim = bySource.get(item.id)
-      if ((item.kind === "contractor" || item.kind === "fee") && !item.paid && !claim?.entryId) {
+      if (
+        (item.kind === "contractor" || item.kind === "fee") &&
+        item.amountPence > 0n &&
+        !item.paid &&
+        !claim?.entryId
+      ) {
         unpaid.push({ item, claimed: !!claim, cycleId: cycle.id, closed: !!cycle.closedAt })
       }
     }
   }
-  return unpaid
+  if (!unpaid.length) return []
+  const bills = yield* ctx.db.query.lettingInvoices
+    .findMany({
+      where: { ...where, id: { in: unpaid.map((c) => c.item.id) } },
+      columns: { id: true, status: true, balancePence: true },
+    })
+    .pipe(Effect.orDie)
+  const byId = new Map(bills.map((bill) => [bill.id, bill]))
+  for (const { item } of unpaid) {
+    const bill = byId.get(item.id)
+    if (
+      !bill ||
+      (bill.status !== "cancelled" &&
+        bill.status !== "paid" &&
+        bill.balancePence < item.amountPence)
+    )
+      return yield* conflict("Review the ledger balance on the invoice before disbursement.")
+  }
+  return unpaid.filter(({ item }) => {
+    const bill = byId.get(item.id)
+    return bill && bill.status !== "cancelled" && bill.status !== "paid"
+  })
 })
 
 export const requireCash = Effect.fn("Payout.requireCash")(function* (

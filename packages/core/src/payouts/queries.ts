@@ -8,9 +8,13 @@ import {
   eq,
   inArray,
   isNull,
+  isNotNull,
+  instructions,
   properties,
+  parties,
   payoutPayees,
   payoutStatements,
+  sql,
   staffMemberships,
   tenancies,
   user,
@@ -18,10 +22,22 @@ import {
 import { Transaction } from "../platform"
 import { PAYOUTS as C } from "./config"
 import { missing } from "./domain"
-import { bankKey, loadFile } from "./files"
+import { bankKey, loadFile, readProof } from "./files"
 import { exportFile } from "./runs"
-import { ownersAt } from "./setup"
-import { contextFor, decodeSnapshot, invalidStored, type Statement } from "./shared"
+import { taxReports } from "./tax"
+import { managedVacancy, ownersAt, portalMatches, sameContact, verifiedContact } from "./setup"
+import { topUpRef, contextFor, decodeSnapshot, invalidStored, type Statement } from "./shared"
+
+const groupBy = <T>(rows: readonly T[], keyOf: (row: T) => string) => {
+  const groups = new Map<string, T[]>()
+  for (const row of rows) {
+    const key = keyOf(row)
+    const group = groups.get(key)
+    if (group) group.push(row)
+    else groups.set(key, [row])
+  }
+  return groups
+}
 
 const present = Effect.fn("Payout.present")(function* (row: Statement) {
   const snapshot = yield* decodeSnapshot(row)
@@ -99,6 +115,41 @@ export const payoutDesk = Effect.fn("Payout.desk")(function* (
     )
     .orderBy(properties.line1)
     .pipe(Effect.orDie)
+  const occupied = new Set(locations.map((t) => t.propertyId))
+  const managed = yield* db
+    .selectDistinct({
+      propertyId: properties.id,
+      line1: properties.line1,
+      town: properties.town,
+      postcode: properties.postcode,
+    })
+    .from(properties)
+    .innerJoin(instructions, eq(instructions.propertyId, properties.id))
+    .where(
+      and(
+        eq(properties.organisationId, scope.organisationId),
+        eq(properties.branchId, branchId),
+        eq(instructions.organisationId, scope.organisationId),
+        eq(instructions.branchId, branchId),
+        eq(instructions.kind, "lettings"),
+        isNotNull(instructions.signedAt),
+        isNull(instructions.revokedAt),
+        isNull(properties.archivedAt),
+      ),
+    )
+    .orderBy(properties.line1)
+    .pipe(Effect.orDie)
+  for (const location of managed) {
+    if (occupied.has(location.propertyId)) continue
+    const instruction = yield* managedVacancy(ctx, location.propertyId)
+    if (instruction)
+      locations.push({
+        ...location,
+        instructionId: instruction.id,
+        service: "fully_managed",
+        minimumBalance: 0n,
+      })
+  }
   const propertyPlans = yield* Effect.forEach(locations, (t) =>
     Effect.gen(function* () {
       const plan = plans.find((p) => p.propertyId === t.propertyId)
@@ -119,6 +170,7 @@ export const payoutDesk = Effect.fn("Payout.desk")(function* (
         retention: plan?.retention ?? 0n,
         due: plan?.due ?? null,
         completed: plan?.due === null,
+        emitZero: plan?.emitZero ?? false,
       }
     }),
   )
@@ -149,56 +201,94 @@ export const payoutDesk = Effect.fn("Payout.desk")(function* (
         status: true,
         cooldownUntil: true,
         maker: true,
+        proof: true,
       },
     })
     .pipe(Effect.orDie)
   const bankById = new Map(banks.map((b) => [b.id, b]))
-  const payees = recipients.map((r) => {
-    const bank = bankById.get(r.bankId ?? "")
-    return {
-      id: r.partyId,
-      name: r.name,
-      portalUser: r.portalUser,
-      bankId: r.bankId,
-      status: bank?.status ?? null,
-      lastFour: bank?.lastFour ?? null,
-      cooldownUntil: bank?.cooldownUntil.toISOString() ?? null,
-      maker: bank?.maker ?? null,
-    }
-  })
+  const owners = new Set(
+    (yield* db.query.payoutOwners
+      .findMany({ where: scope, columns: { partyId: true } })
+      .pipe(Effect.orDie)).map((o) => o.partyId),
+  )
+  const bankingEnabled = !!(yield* bankKey)
+  const candidates = yield* portalMatches(ctx)
+  const payees = yield* Effect.forEach(recipients, (r) =>
+    Effect.gen(function* () {
+      const bank = bankById.get(r.bankId ?? "")
+      const proof =
+        bankingEnabled &&
+        actor.role === "admin" &&
+        bank?.status === "verified" &&
+        bank.maker !== actor.userId &&
+        bank.cooldownUntil > ctx.at &&
+        bank.proof
+          ? yield* readProof(bank.id, bank.proof)
+          : null
+      return {
+        id: r.partyId,
+        name: r.name,
+        portalUser: actor.role === "accounts" ? null : r.portalUser,
+        portalCandidate: owners.has(r.partyId) ? (candidates.get(r.partyId) ?? null) : null,
+        isOwner: owners.has(r.partyId),
+        earlyRelease: proof?.match === "exact_match" ? { request: proof.release ?? null } : null,
+        bankId: r.bankId,
+        status: bank?.status ?? null,
+        lastFour: bank?.lastFour ?? null,
+        cooldownUntil: bank?.cooldownUntil.toISOString() ?? null,
+        maker: bank?.maker ?? null,
+      }
+    }),
+  )
   const batches = yield* db.query.payoutRuns
     .findMany({ where: scope, orderBy: { createdAt: "desc" } })
     .pipe(Effect.orDie)
   const entries = yield* db.query.payoutItems.findMany({ where: scope }).pipe(Effect.orDie)
-  const runs = batches.map((run) => ({
-    id: run.id,
-    rail: run.rail,
-    status: run.status,
-    total: run.total,
-    maker: run.maker,
-    checker: run.checker,
-    senior: run.senior,
-    sha256: run.sha256,
-    createdAt: run.createdAt.toISOString(),
-    items: entries
-      .filter((i) => i.runId === run.id)
-      .map((i) => ({
-        name: i.name,
-        amount: i.amount,
-        reference: i.reference,
-        lastFour: bankById.get(i.bankId ?? "")?.lastFour ?? null,
-      })),
-  }))
   const records = yield* db.query.payoutStatements
     .findMany({ where: { ...scope, status: { ne: "deleted" } }, orderBy: { createdAt: "desc" } })
     .pipe(Effect.orDie)
   const payments = yield* db.query.bankPayments
     .findMany({
-      where: { ...scope, kind: "landlord_payout", reconciliationId: { isNotNull: true } },
-      columns: { journalEntryId: true },
+      where: {
+        ...scope,
+        kind: { in: ["landlord_payout", "contractor_payout", "agency_fee_transfer"] },
+      },
+      columns: { journalEntryId: true, reconciliationId: true, kind: true },
     })
     .pipe(Effect.orDie)
-  const reconciled = new Set(payments.map((p) => p.journalEntryId))
+  const reconciled = new Set(
+    payments
+      .filter((p) => p.kind === "landlord_payout" && !!p.reconciliationId)
+      .map((p) => p.journalEntryId),
+  )
+  const byEntry = groupBy(payments, (p) => p.journalEntryId)
+  const byRun = groupBy(entries, (i) => i.runId)
+  const runs = batches.map((run) => {
+    const items = byRun.get(run.id) ?? []
+    const movements = items.flatMap((item) =>
+      item.entryId ? (byEntry.get(item.entryId) ?? []) : [],
+    )
+    return {
+      movementCount: movements.length,
+      reconciledCount: movements.filter((m) => m.reconciliationId !== null).length,
+      id: run.id,
+      rail: run.rail,
+      status: run.status,
+      total: run.total,
+      maker: run.maker,
+      checker: run.checker,
+      senior: run.senior,
+      automatic: run.maker === C.scheduledMaker,
+      sha256: run.sha256,
+      createdAt: run.createdAt.toISOString(),
+      items: items.map((i) => ({
+        name: i.name,
+        amount: i.amount,
+        reference: i.reference,
+        lastFour: bankById.get(i.bankId ?? "")?.lastFour ?? null,
+      })),
+    }
+  })
   const byId = new Map(entries.map((e) => [e.id, e]))
   const statements = yield* Effect.forEach(records, (row) =>
     Effect.gen(function* () {
@@ -214,11 +304,13 @@ export const payoutDesk = Effect.fn("Payout.desk")(function* (
         reconciled: row.status === "paid" && !!entry && reconciled.has(entry),
         sweepId: row.sweepId,
         topUp: row.topUp,
+        topUpReference: row.topUp ? topUpRef(row.id) : null,
         carryApproved: !!row.carryProof,
       }
     }),
   )
   const view: PayoutDesk = {
+    taxReports: actor.role === "accounts" ? [] : yield* taxReports(ctx),
     actorId: actor.userId,
     role: actor.role,
     branchId,
@@ -227,7 +319,7 @@ export const payoutDesk = Effect.fn("Payout.desk")(function* (
     limit: staff.find((s) => s.id === actor.userId)?.limit ?? 0n,
     attestedAt: position.latestFeedAt,
     today: ctx.today,
-    bankingEnabled: !!(yield* bankKey),
+    bankingEnabled,
     properties: propertyPlans,
     statements,
     runs,
@@ -253,10 +345,11 @@ export const payoutDesk = Effect.fn("Payout.desk")(function* (
 interface Download {
   readonly id: string
   readonly branchId: string
-  readonly kind: "statement" | "top_up" | "export"
+  readonly kind: "statement" | "top_up" | "export" | "nrl6"
 }
 export const payoutFile = Effect.fn("Payout.file")(function* (actor: StaffActor, input: Download) {
   const ctx = yield* contextFor(actor, input.branchId)
+  if (input.kind === "nrl6" && actor.role === "accounts") return yield* missing()
   if (input.kind === "export") return yield* (yield* Transaction).run(exportFile(ctx, input.id))
   const row = yield* ctx.db.query.payoutStatements
     .findFirst({ where: { ...ctx.scope, id: input.id } })
@@ -276,7 +369,7 @@ export const payoutFile = Effect.fn("Payout.file")(function* (actor: StaffActor,
   )
 })
 
-const linked = Effect.fn("Payout.linked")(function* (userId: string, id?: string) {
+const linked = Effect.fn("Payout.linked")(function* (userId: string, id?: string, topUp = false) {
   const db = yield* Database
   return yield* db
     .select({ statement: payoutStatements })
@@ -289,31 +382,74 @@ const linked = Effect.fn("Payout.linked")(function* (userId: string, id?: string
         eq(payoutPayees.branchId, payoutStatements.branchId),
       ),
     )
-    .innerJoin(user, and(eq(user.id, payoutPayees.portalUser), eq(user.emailVerified, true)))
+    .innerJoin(parties, sameContact)
+    .innerJoin(user, and(eq(user.id, payoutPayees.portalUser), verifiedContact))
     .where(
       and(
         eq(user.id, userId),
         id ? eq(payoutStatements.id, id) : undefined,
-        inArray(payoutStatements.status, ["paid", "returned", "settled_zero"]),
+        topUp
+          ? and(
+              eq(payoutStatements.status, "held"),
+              eq(payoutStatements.hold, "negative_balance"),
+              sql`${payoutStatements.topUp} > 0`,
+            )
+          : inArray(payoutStatements.status, ["paid", "returned", "settled_zero"]),
       ),
     )
     .orderBy(desc(payoutStatements.finalizedAt))
     .pipe(Effect.orDie)
 })
+export const myTopUps = Effect.fn("Payout.myTopUps")(function* (userId: string) {
+  const rows = yield* linked(userId, undefined, true)
+  return yield* Effect.forEach(rows, ({ statement }) =>
+    Effect.gen(function* () {
+      const snapshot = yield* decodeSnapshot(statement)
+      const deficit = -snapshot.breakdown.available
+      if (deficit <= 0n || !statement.topUp) return yield* invalidStored()
+      return {
+        statementId: statement.id,
+        amount: deficit < statement.topUp ? deficit : statement.topUp,
+        address: snapshot.address,
+        reference: topUpRef(statement.id),
+      }
+    }),
+  )
+})
 export const myStatements = Effect.fn("Payout.myStatements")(function* (userId: string) {
   const rows = yield* linked(userId)
-  return yield* Effect.forEach(rows, (row) => present(row.statement))
+  const db = yield* Database
+  const files = rows.length
+    ? yield* db.query.payoutFiles
+        .findMany({
+          where: { kind: "nrl6", id: { in: rows.map((r) => r.statement.id) } },
+          columns: { id: true, name: true, organisationId: true },
+        })
+        .pipe(Effect.orDie)
+    : []
+  return yield* Effect.forEach(rows, (row) =>
+    present(row.statement).pipe(
+      Effect.map((statement) => ({
+        ...statement,
+        taxCertificate:
+          files.find(
+            (f) => f.id === statement.id && f.organisationId === row.statement.organisationId,
+          )?.name ?? null,
+      })),
+    ),
+  )
 })
 export const myStatementPdf = Effect.fn("Payout.myPdf")(function* (
   userId: string,
   statementId: string,
+  kind: "statement" | "nrl6" | "top_up" = "statement",
 ) {
-  const [row] = yield* linked(userId, statementId)
+  const [row] = yield* linked(userId, statementId, kind === "top_up")
   if (!row) return yield* missing()
   return yield* loadFile(
     row.statement.organisationId,
     statementId,
-    "statement",
-    row.statement.sha256,
+    kind,
+    kind === "statement" ? row.statement.sha256 : undefined,
   )
 })

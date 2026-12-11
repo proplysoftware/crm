@@ -9,6 +9,7 @@ export const DocumentCategory = Schema.Literals([
   "tenancy_agreement_ast",
   "guarantor_deed",
   "tenancy_renewal_addendum",
+  "tenancy_assignment_deed",
   "landlord_works_authority",
   "decant_agreement",
   "mutual_surrender",

@@ -76,6 +76,26 @@ export const requirements = pgTable(
   (t) => [index().on(t.organisationId, t.applicantPartyId, t.kind)],
 )
 
+export const viewingEnquiries = pgTable(
+  "viewing_enquiries",
+  {
+    id: id(),
+    organisationId: org(),
+    branchId: branch(),
+    listingId: listing(),
+    applicantPartyId: applicant(),
+    requirementId: text("requirement_id").references(() => requirements.id),
+    source: text("source").notNull(),
+    reference: text("reference"),
+    createdAt: created(),
+  },
+  (t) => [
+    uniqueIndex().on(t.organisationId, t.source, t.reference),
+    index().on(t.listingId, t.createdAt),
+    check("viewing_enquiry_source", sql`${t.source} in ('portal','enquiry')`),
+  ],
+)
+
 export const propertyMatches = pgTable(
   "property_matches",
   {

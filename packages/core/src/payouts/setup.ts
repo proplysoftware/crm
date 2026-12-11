@@ -1,6 +1,6 @@
 import { Effect, Schema } from "effect"
 import { verifyBankAccount } from "uk-account-check"
-import { LettingsServiceLevel } from "@proply/contracts/appraisal"
+import { LettingsServiceLevel, LettingsTerms } from "@proply/contracts/appraisal"
 import { BankDetails, type Command, type HoldReason } from "@proply/contracts/payouts"
 import {
   and,
@@ -19,13 +19,14 @@ import {
   payoutStatements,
   sql,
   tenancies,
+  user,
   verifications,
 } from "@proply/db"
 import { requireRole } from "../platform"
 import { queueMessages } from "../appraisal/services/messages"
 import { PAYOUTS as C } from "./config"
 import { conflict, failure, invalid, missing, sharesValid } from "./domain"
-import { seal } from "./files"
+import { readBank, seal, readProof, saveProof } from "./files"
 import { validDue } from "./schedule"
 import {
   type Desk,
@@ -55,8 +56,30 @@ export const occupants = Effect.fn("Payout.occupancy")(function* (ctx: Desk, pro
     .orderBy(asc(tenancies.id))
     .for("update")
     .pipe(Effect.orDie)
-  if (!rows.length) return yield* conflict("An active or ending tenancy is required.")
   return rows
+})
+
+export const managedVacancy = Effect.fn("Payout.managedVacancy")(function* (
+  ctx: Desk,
+  propertyId: string,
+) {
+  const signed = yield* ctx.db.query.instructions
+    .findMany({
+      where: {
+        ...ctx.scope,
+        propertyId,
+        kind: "lettings",
+        signedAt: { isNotNull: true },
+        revokedAt: { isNull: true },
+      },
+    })
+    .pipe(Effect.orDie)
+  const instruction = signed[0]
+  if (!instruction || signed.length !== 1) return null
+  const terms = yield* Schema.decodeUnknownEffect(LettingsTerms)(instruction.terms).pipe(
+    Effect.mapError(() => invalid("Check the signed lettings terms.")),
+  )
+  return terms.proposedServiceLevel === "fully_managed" ? instruction : null
 })
 
 export const setDue = Effect.fn("Payout.setDue")(function* (
@@ -134,8 +157,11 @@ export const configure = Effect.fn("Payout.configure")(function* (
   const [property] = yield* lockProperties(ctx, [propertyId])
   if (!property || property.archivedAt) return yield* missing()
   const active = yield* occupants(ctx, propertyId)
+  const vacancy = !active.length ? yield* managedVacancy(ctx, propertyId) : null
+  if (!active.length && !vacancy)
+    return yield* conflict("A vacant property requires one signed full management agreement.")
   const service = yield* Schema.decodeUnknownEffect(LettingsServiceLevel)(
-    active[0]?.serviceLevel,
+    vacancy ? "fully_managed" : active[0]?.serviceLevel,
   ).pipe(Effect.mapError(() => invalid("Invalid service level.")))
   if (active.some((t) => t.serviceLevel !== service))
     return yield* invalid("Room tenancies must share the same service level.")
@@ -150,7 +176,13 @@ export const configure = Effect.fn("Payout.configure")(function* (
   const where = { ...ctx.scope, propertyId }
   const existing = yield* ctx.db.query.payoutSchedules.findFirst({ where }).pipe(Effect.orDie)
   if (input["_tag"] === "changeSchedule") {
-    if (!existing || !existing.due || existing.service !== service) return yield* missing()
+    if (
+      !existing ||
+      !existing.due ||
+      existing.service !== service ||
+      (vacancy && vacancy.id !== existing.instructionId)
+    )
+      return yield* missing()
     if (existing.lastCutoff && firstDue < existing.lastCutoff)
       return yield* invalid("Choose a date after the last statement.")
     const current = yield* ctx.db.query.payoutCycles
@@ -160,7 +192,7 @@ export const configure = Effect.fn("Payout.configure")(function* (
       return yield* conflict("Resolve the open statements before changing the agreement.")
     yield* ctx.db
       .update(payoutSchedules)
-      .set({ ...fields, retention: input.retention })
+      .set({ ...fields, retention: input.retention, createdBy: ctx.actor.userId })
       .where(eq(payoutSchedules.propertyId, propertyId))
       .pipe(Effect.orDie)
     yield* signal(ctx, "accounts.payout_schedule.changed", {
@@ -177,9 +209,11 @@ export const configure = Effect.fn("Payout.configure")(function* (
       !instruction ||
       !instruction.signedAt ||
       instruction.revokedAt ||
-      !active.some((t) => t.instructionId === instruction.id)
+      (vacancy
+        ? vacancy.id !== instruction.id
+        : active.some((t) => t.instructionId !== instruction.id))
     )
-      return yield* invalid("A signed lettings instruction for the active tenancy is required.")
+      return yield* invalid("Check the signed lettings agreement for this property.")
     if (
       service === "let_only" &&
       (!input.depositResolved ||
@@ -196,6 +230,9 @@ export const configure = Effect.fn("Payout.configure")(function* (
     if (
       !sharesValid(rows) ||
       rows.length !== input.owners.length ||
+      (vacancy &&
+        (rows.length !== vacancy.ownerPartyIds.length ||
+          rows.some((r) => !vacancy.ownerPartyIds.includes(r.partyId)))) ||
       active.some((t) => !rows.some((r) => r.partyId === t.landlordPartyId))
     )
       return yield* invalid("Verify owners and shares totalling 100% on the property.")
@@ -313,6 +350,7 @@ export const ownerGate = Effect.fn("Payout.ownerGate")(function* (
     if (
       !check ||
       check.status !== "passed" ||
+      check.identity !== "passed" ||
       check.sanctions !== "clear" ||
       (check.expiresOn !== null && check.expiresOn <= ctx.today)
     )
@@ -354,8 +392,33 @@ export const setBank = Effect.fn("Payout.setBank")(function* (
 ) {
   const { partyId, holder, accountNumber, sortCode } = input
   const payee = yield* payeeFor(ctx, partyId)
-  if (!payee.phone || !payee.email)
-    return yield* conflict("Verify a phone number and email on the payee record first.")
+  if (!payee.phone || !payee.email) {
+    const contact = yield* ctx.db.query.parties
+      .findFirst({ where: { id: partyId, organisationId: ctx.scope.organisationId } })
+      .pipe(Effect.orDie)
+    if (payee.bankId || !contact?.phone?.trim() || !contact.email?.trim())
+      return yield* conflict("Verify a phone number and email on the payee record first.")
+    yield* ctx.db
+      .update(payoutPayees)
+      .set({ email: payee.email ?? contact.email, phone: payee.phone ?? contact.phone })
+      .where(and(eq(payoutPayees.branchId, ctx.scope.branchId), eq(payoutPayees.partyId, partyId)))
+      .pipe(Effect.orDie)
+  }
+  const rejected = yield* ctx.db.query.payoutBanks
+    .findMany({
+      where: {
+        ...ctx.scope,
+        partyId,
+        status: "rejected_by_bank",
+        lastFour: accountNumber.slice(-4),
+      },
+    })
+    .pipe(Effect.orDie)
+  for (const version of rejected) {
+    const old = yield* readBank(version.id, version.sealed)
+    if (old.sortCode === sortCode && old.accountNumber === accountNumber)
+      return yield* conflict("Use a different account from the one rejected by the bank.")
+  }
   const details = { holder, accountNumber, sortCode }
   const validation = verifyBankAccount(details)
   if (!validation.isValid || !validation.summary.checksPerformed)
@@ -464,7 +527,7 @@ export const verifyBank = Effect.fn("Payout.verifyBank")(function* (
       "APPROVAL_REQUIRED",
       "Use a different approver and the trusted callback number. Name mismatches require an administrator and bank proof.",
     )
-  const proof = yield* seal(bank.id + ":proof", Buffer.from(JSON.stringify(input)))
+  const proof = yield* saveProof(bank.id, input)
   yield* ctx.db
     .update(payoutBanks)
     .set({ status: "verified", checker: ctx.actor.userId, verifiedAt: ctx.at, proof })
@@ -476,6 +539,101 @@ export const verifyBank = Effect.fn("Payout.verifyBank")(function* (
     reason: input.match,
   })
   return result(bank.id)
+})
+
+export const earlyRelease = Effect.fn("Payout.earlyRelease")(function* (
+  ctx: Desk,
+  input: Command<"requestEarlyRelease" | "approveEarlyRelease">,
+) {
+  yield* requireRole(ctx.actor, ["admin"])
+  const bank = yield* ctx.db.query.payoutBanks
+    .findFirst({ where: { ...ctx.scope, id: input.bankId } })
+    .pipe(Effect.orDie)
+  if (
+    !bank ||
+    !bank.proof ||
+    bank.status !== "verified" ||
+    !bank.checker ||
+    bank.cooldownUntil <= ctx.at ||
+    bank.maker === ctx.actor.userId
+  )
+    return yield* conflict("Only an independent administrator can review an active verified hold.")
+  const current = yield* payeeFor(ctx, bank.partyId)
+  if (current.bankId !== bank.id) return yield* missing()
+  const proof = yield* readProof(bank.id, bank.proof)
+  if (proof.bankId !== bank.id || proof.match !== "exact_match" || proof.approval)
+    return yield* conflict("An exact Confirmation of Payee match is required.")
+  const { id, partyId } = bank
+  if (input["_tag"] === "requestEarlyRelease") {
+    if (proof.release) return yield* conflict("An emergency release is already awaiting approval.")
+    const release = {
+      id: makeId(),
+      requester: ctx.actor.userId,
+      reason: input.reason,
+      until: bank.cooldownUntil.toISOString(),
+    }
+    const sealed = yield* saveProof(id, { ...proof, release })
+    yield* ctx.db
+      .update(payoutBanks)
+      .set({ proof: sealed })
+      .where(eq(payoutBanks.id, id))
+      .pipe(Effect.orDie)
+    yield* signal(ctx, "party.bank_account.early_release_requested", {
+      id,
+      partyId,
+      related: [release.id],
+      reason: input.reason,
+    })
+    yield* task(
+      ctx,
+      "emergency:" + id,
+      "Review emergency bank hold release",
+      "A second independent administrator must review the request for " + current.name + ".",
+    )
+    return result(release.id)
+  }
+  const request = proof.release
+  if (
+    !request ||
+    request.id !== input.requestId ||
+    request.requester === ctx.actor.userId ||
+    request.requester === bank.maker ||
+    request.until !== bank.cooldownUntil.toISOString()
+  )
+    return yield* failure(
+      "APPROVAL_REQUIRED",
+      "A second administrator must authorise this request.",
+    )
+  const staff = yield* ctx.db.query.staffMemberships
+    .findFirst({
+      where: { userId: request.requester, organisationId: ctx.scope.organisationId, role: "admin" },
+    })
+    .pipe(Effect.orDie)
+  if (!staff?.branchIds.includes(ctx.scope.branchId)) return yield* missing()
+  const sealed = yield* saveProof(id, {
+    ...proof,
+    approval: { approver: ctx.actor.userId, reason: input.reason },
+  })
+  yield* ctx.db
+    .update(payoutBanks)
+    .set({ cooldownUntil: ctx.at, proof: sealed })
+    .where(eq(payoutBanks.id, id))
+    .pipe(Effect.orDie)
+  yield* signal(ctx, "party.bank_account.early_release_approved", {
+    id,
+    partyId,
+    related: [request.id, request.requester],
+    reason: input.reason,
+  })
+  yield* notify(
+    ctx,
+    partyId,
+    id,
+    "Bank change hold released early",
+    "Two administrators authorised early release of your account hold. Call your branch immediately if you did not request this.",
+    true,
+  )
+  return result(id)
 })
 
 export const setLimit = Effect.fn("Payout.setLimit")(function* (
@@ -505,27 +663,52 @@ export const setLimit = Effect.fn("Payout.setLimit")(function* (
   yield* signal(ctx, "accounts.approval_limit.changed", { id: input.userId, amount: input.limit })
   return result(input.userId)
 })
+export const sameContact = and(
+  eq(parties.id, payoutPayees.partyId),
+  eq(parties.organisationId, payoutPayees.organisationId),
+  sql`lower(${parties.email})=lower(${payoutPayees.email})`,
+)
+export const verifiedContact = and(
+  eq(user.emailVerified, true),
+  sql`lower(${user.email})=lower(${payoutPayees.email})`,
+)
+export const portalMatches = Effect.fn("Payout.portalMatches")(function* (
+  ctx: Desk,
+  partyId?: string,
+) {
+  const matches = new Map<string, string | null>()
+  if (ctx.actor.role !== "manager" && ctx.actor.role !== "admin") return matches
+  const rows = yield* ctx.db
+    .select({ partyId: payoutPayees.partyId, userId: user.id })
+    .from(payoutPayees)
+    .innerJoin(parties, sameContact)
+    .innerJoin(user, verifiedContact)
+    .where(
+      and(
+        eq(payoutPayees.organisationId, ctx.scope.organisationId),
+        eq(payoutPayees.branchId, ctx.scope.branchId),
+        partyId ? eq(payoutPayees.partyId, partyId) : undefined,
+      ),
+    )
+    .pipe(Effect.orDie)
+  for (const row of rows) matches.set(row.partyId, matches.has(row.partyId) ? null : row.userId)
+  return matches
+})
+
 export const grantPortal = Effect.fn("Payout.grantPortal")(function* (
   ctx: Desk,
   input: Command<"grantPortalAccess">,
 ) {
   yield* requireRole(ctx.actor, ["admin", "manager"])
-  const payee = yield* payeeFor(ctx, input.partyId)
   const owner = yield* ctx.db.query.payoutOwners
     .findFirst({ where: { ...ctx.scope, partyId: input.partyId } })
     .pipe(Effect.orDie)
   if (!owner) return yield* missing()
-  if (input.userId) {
-    const user = yield* ctx.db.query.user
-      .findFirst({ where: { id: input.userId } })
-      .pipe(Effect.orDie)
-    if (
-      !user?.emailVerified ||
-      !payee.email ||
-      user.email.toLowerCase() !== payee.email.toLowerCase()
-    )
-      return yield* invalid("Choose a verified user with the same trusted email as the owner.")
-  }
+  if (
+    input.userId &&
+    (yield* portalMatches(ctx, input.partyId)).get(input.partyId) !== input.userId
+  )
+    return yield* invalid("Choose a verified user with the same trusted email as the owner.")
   yield* ctx.db
     .update(payoutPayees)
     .set({ portalUser: input.userId })

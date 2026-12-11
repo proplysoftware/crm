@@ -27,8 +27,9 @@ export const signed = Effect.fn("WF05.sign")(function* (
   actor: StaffActor,
   branchId: string,
   linkedEntityId: string,
-  category: "tenancy_renewal_addendum" | "mutual_surrender",
+  category: "tenancy_renewal_addendum" | "mutual_surrender" | "tenancy_assignment_deed",
   tenancyId = linkedEntityId,
+  otherTenants: readonly string[] = [],
 ) {
   const db = yield* Database
   const t = yield* db.query.tenancies.findFirst({ where: { id: tenancyId } })
@@ -56,6 +57,12 @@ export const signed = Effect.fn("WF05.sign")(function* (
       signers: [
         { name: "Tenant", role: "tenant", signOrder: 1, email: "tenant@example.test" },
         { name: "Owner", role: "landlord", signOrder: 1, email: "owner@example.test" },
+        ...otherTenants.map((email) => ({
+          name: "Tenant",
+          role: "tenant" as const,
+          signOrder: 1,
+          email,
+        })),
       ],
     },
   })

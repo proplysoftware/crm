@@ -5,7 +5,7 @@ import { getTenancy } from "../lettings"
 import { Transaction } from "../platform"
 import { missing, sum } from "./domain"
 import { ledger, type PropertyScope } from "./ledger"
-import { decodeItems } from "./shared"
+import { unpaidCosts } from "./funds"
 
 interface ClosingQuery extends PropertyScope {
   readonly tenancyId: string
@@ -34,27 +34,8 @@ export const getClosingStatus = Effect.fn("Payout.getClosingStatus")(function* (
           where: { ...scope, status: { in: ["held", "draft", "finalized", "returned"] } },
         })
         .pipe(Effect.orDie)
-      const cycles = yield* db.query.payoutCycles
-        .findMany({ where: { ...scope, lockedAt: { isNotNull: true } } })
-        .pipe(Effect.orDie)
-      const settled = yield* db.query.payoutItems
-        .findMany({
-          where: { ...scope, entryId: { isNotNull: true }, kind: { in: ["contractor", "fee"] } },
-        })
-        .pipe(Effect.orDie)
-      const paid = new Set(settled.map((s) => s.sourceId))
-      let outstanding = 0n
-      for (const cycle of cycles) {
-        for (const item of yield* decodeItems(cycle)) {
-          if (
-            (item.kind === "contractor" || item.kind === "fee") &&
-            !item.paid &&
-            !paid.has(item.id)
-          )
-            outstanding += item.amountPence
-        }
-      }
-
+      const costs = yield* unpaidCosts({ db, scope }, input.propertyId)
+      const outstanding = sum(costs.map((c) => c.item.amountPence))
       return {
         unstatedPence:
           sum(sources.map((s) => abs(s.amountPence))) +

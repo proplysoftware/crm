@@ -65,6 +65,43 @@ export const maintenanceSuppliers = pgTable(
   (t) => [index().on(t.organisationId, t.branchId)],
 )
 
+export const maintenanceRenewals = pgTable(
+  "maintenance_renewals",
+  {
+    id: id(),
+    ...scope(),
+    contractorId: text("contractor_id")
+      .notNull()
+      .references(() => maintenanceSuppliers.id),
+    kind: text("kind").notNull(),
+    credentialHash: text("credential_hash").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    expiresAt: time("expires_at").notNull(),
+    createdAt: created(),
+    submittedAt: time("submitted_at"),
+    state: jsonb("state"),
+    content: text("content"),
+    reviewedAt: time("reviewed_at"),
+    reviewedBy: text("reviewed_by"),
+    decision: text("decision"),
+    reason: text("reason"),
+  },
+  (t) => [
+    index().on(t.organisationId, t.branchId, t.reviewedAt),
+    uniqueIndex("maintenance_pending_credential")
+      .on(t.contractorId, t.kind)
+      .where(sql`${t.submittedAt} IS NOT NULL AND ${t.reviewedAt} IS NULL`),
+    check(
+      "maintenance_renewal_evidence",
+      sql`num_nonnulls(${t.submittedAt},${t.state},${t.content}) IN (0, 3)`,
+    ),
+    check(
+      "maintenance_renewal_decision",
+      sql`num_nonnulls(${t.reviewedAt},${t.reviewedBy},${t.decision},${t.reason}) IN (0, 4)`,
+    ),
+  ],
+)
+
 export const maintenanceLimits = pgTable(
   "maintenance_limits",
   {
@@ -232,12 +269,13 @@ export const maintenancePostings = pgTable(
     postedAt: time("posted_at"),
     accountingId: text("accounting_id"),
     tenantInvoiceId: text("tenant_invoice_id"),
+    reversedBy: text("reversed_by"),
   },
   (t) => [
     uniqueIndex().on(t.organisationId, t.contractorId, t.invoiceNumber),
-    uniqueIndex("maintenance_post_once")
+    uniqueIndex("maintenance_active_invoice")
       .on(t.workOrderId)
-      .where(sql`${t.invoiceNumber} IS NOT NULL`),
+      .where(sql`${t.invoiceNumber} IS NOT NULL AND ${t.reversedBy} IS NULL`),
     index().on(t.organisationId, t.branchId, t.tenancyId, t.postedAt),
     check("maintenance_posting_ack", sql`(${t.accountingId} IS NULL) = (${t.postedAt} IS NULL)`),
   ],

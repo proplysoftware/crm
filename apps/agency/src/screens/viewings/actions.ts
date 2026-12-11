@@ -6,6 +6,7 @@ import { describeError } from "../instructions/shared/errors"
 import { penceToPoundsInput } from "../instructions/shared/format"
 
 export const titles = {
+  enquiry: "Log enquiry",
   book: "Book viewing",
   add: "Add applicant",
   next: "Book follow-on",
@@ -37,6 +38,7 @@ export const titles = {
 export type Action = keyof typeof titles
 export interface Command {
   action: Action
+  lead?: V.Lead
   listing: V.ListingChoice
   viewing?: V.Viewing
 }
@@ -99,7 +101,7 @@ export function initialValues({ listing, viewing: v, action }: Command) {
     name: "",
     phone: "",
     email: "",
-    source: "direct",
+    source: action === "enquiry" ? "enquiry" : "direct",
     enquiryId: "",
     assigned: "",
     mode: "individual",
@@ -155,6 +157,7 @@ export const initialFlags = ({ viewing: v, action }: Command) => ({
   backdated: false,
   keep: false,
   revoke: false,
+  marketing: false,
   qualify: false,
   pets: v?.qualification?.kind === "renting" && v.qualification.pets === true,
   smokers: v?.qualification?.kind === "renting" && v.qualification.smokers === true,
@@ -200,7 +203,7 @@ export interface Receipt {
   offerId?: string
 }
 export async function perform(
-  { action, listing, viewing: v }: Command,
+  { action, listing, viewing: v, lead }: Command,
   f: Values,
   b: Flags,
   ratings: V.ApplicantFeedback,
@@ -233,7 +236,25 @@ export async function perform(
     notifyApplicant: b.notifyApplicant,
     notifyPropertyOwner: b.notifyOwner,
   })
+  const contact = () => ({
+    applicant: {
+      displayName: f.name.trim(),
+      ...(f.email.trim() && { email: f.email.trim() }),
+      ...(f.phone.trim() && { phone: f.phone.trim() }),
+    },
+    source: f.source,
+    ...(b.qualify && { qualification: makeQualification(f, b, listing.kind) }),
+  })
   switch (action) {
+    case "enquiry": {
+      const data = checked(V.Enquiry, {
+        listingId,
+        ...contact(),
+        ...(f.enquiryId.trim() && { reference: f.enquiryId.trim() }),
+      })
+      await rpc.agency((c) => c.ViewingRecordEnquiry(data))
+      return {}
+    }
     case "register":
       await rpc.agency((c) =>
         c.ViewingRegisterKey(checked(V.RegisterKey, { listingId, tag: f.tag.trim() })),
@@ -258,14 +279,11 @@ export async function perform(
         ...schedule(),
         ...mode,
         listingId,
-        applicant: {
-          displayName: f.name.trim(),
-          ...(f.email.trim() && { email: f.email.trim() }),
-          ...(f.phone.trim() && { phone: f.phone.trim() }),
-        },
-        source: f.source,
-        ...(f.enquiryId && { enquiryId: f.enquiryId.trim() }),
-        ...(b.qualify && { qualification: makeQualification(f, b, listing.kind) }),
+        ...(lead
+          ? lead.source === "match"
+            ? { source: "match", matchId: lead.id, applicantPartyId: lead.applicantPartyId }
+            : { enquiryId: lead.id }
+          : contact()),
       })
       const booked = await rpc.agency((c) => c.ViewingBook(data))
       return { selected: booked.id }
@@ -290,6 +308,7 @@ export async function perform(
         ...target,
         ...guards,
         ...follow,
+        access,
         newStartAt: instant(f.start),
         newEndAt: instant(f.end),
         rescheduleReason: reason,
@@ -348,7 +367,11 @@ export async function perform(
     case "share":
       await rpc.agency((c) =>
         c.ViewingShareFeedbackWithOwner(
-          checked(V.ShareFeedback, { ...target, vendorSafeSummary: f.summary.trim() }),
+          checked(V.ShareFeedback, {
+            ...target,
+            vendorSafeSummary: f.summary.trim(),
+            includeMarketing: b.marketing,
+          }),
         ),
       )
       break

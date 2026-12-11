@@ -30,7 +30,12 @@ const openReview = Effect.fn("Tenancy.review")(function* (token: string, write: 
   )
   const current = yield* find()
   const at = yield* now
-  if (!current || source.leadTenantId !== current.partyId || current.expiresAt <= at)
+  if (
+    state.deceased ||
+    !current ||
+    source.leadTenantId !== current.partyId ||
+    current.expiresAt <= at
+  )
     return yield* inactive()
   return { source, state, at, current }
 })
@@ -65,7 +70,7 @@ export const depositRespond = Effect.fn("Tenancy.depositRespond")(function* (inp
   const prior = yield* replay(source, event)
   if (prior) return { accepted: true }
   if (current.consumedAt || state.settlement?.stage !== "proposed") return yield* inactive()
-  const next = yield* respond(state.settlement, input.response, at)
+  const next = yield* respond(source, state.settlement, input.response, at)
   yield* persist(source, answer(next, state), event, at)
   return { accepted: true }
 }, atomic)

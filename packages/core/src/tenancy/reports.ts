@@ -57,7 +57,7 @@ const utilityReport = (state: State) => {
       : "Landlord responsible during vacancy",
     "Closing meter readings",
     ...pack.meters.flatMap((m) =>
-      m._tag === "reading"
+      m["_tag"] === "reading"
         ? [
             m.utility + "  " + m.serial + "  " + (m.supplyId ?? ""),
             m.reading + " on " + m.takenOn,
@@ -79,7 +79,11 @@ const protectionReport = Effect.fn("Tenancy.protectionReport")(function* (s: Sou
     : null
   if (s.depositPayerPartyId && !payer) return yield* invalid("Verify the deposit payer.")
   const tenants = s.parties
-    .filter((p) => !p.movedOutDate && (p.role === "tenant" || p.role === "lead_tenant"))
+    .filter((p) =>
+      state.piTenantIds
+        ? state.piTenantIds.includes(p.partyId)
+        : !p.movedOutDate && (p.role === "tenant" || p.role === "lead_tenant"),
+    )
     .map((p) => p.name)
   const data = {
     address: s.address,

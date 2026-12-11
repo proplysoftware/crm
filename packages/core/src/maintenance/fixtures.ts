@@ -12,6 +12,7 @@ const tables = [
   "maintenance_appointments",
   "maintenance_issues",
   "maintenance_targets",
+  "maintenance_renewals",
   "maintenance_suppliers",
   "maintenance_limits",
 ] as const

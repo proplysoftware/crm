@@ -1,4 +1,4 @@
-import { DAY_MS, MINUTE_MS } from "../units"
+import { DAY_MS, MINUTE_MS, SECOND_MS } from "../units"
 
 export const REVIEW = {
   commencement: "2026-05-01",
@@ -19,7 +19,10 @@ export const REVIEW = {
   followUpDays: [30, 14],
   standingOrderDays: [14, 5],
   graceDays: 7,
+  standingCheckMs: 15 * MINUTE_MS,
   debitLead: 10,
+  providerTimeoutMs: 8 * SECOND_MS,
+  providerRetryMs: 5 * MINUTE_MS,
   linkLifeMs: 30 * DAY_MS,
   batchSize: 50,
   tickMs: MINUTE_MS,

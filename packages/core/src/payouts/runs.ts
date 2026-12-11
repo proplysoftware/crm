@@ -7,6 +7,8 @@ import {
   inArray,
   isNull,
   payoutBanks,
+  payoutOwners,
+  sql,
   payoutItems,
   payoutReturns,
   payoutRuns,
@@ -15,7 +17,7 @@ import {
 import { londonDate } from "../appraisal/domain/dates"
 import { requireRole } from "../platform"
 import { PAYOUTS as C } from "./config"
-import { conflict, failure, invalid, missing, pounds, sum } from "./domain"
+import { apportion, withholds, conflict, failure, invalid, missing, pounds, sum } from "./domain"
 import { loadFile, readBank, saveFile } from "./files"
 import { requireCash, unpaidCosts } from "./funds"
 import { transfer, type Journal } from "./ledger"
@@ -24,6 +26,7 @@ import {
   type Desk,
   type Statement,
   decodeSnapshot,
+  digest,
   findStatement,
   freshBank,
   getPlan,
@@ -89,6 +92,34 @@ const guard = Effect.fn("Payout.guard")(function* (
   yield* freshBank(ctx)
   for (const propertyId of new Set(rows.map((row) => row.propertyId))) {
     yield* requireCash(ctx, propertyId)
+    if (items.some((i) => i.propertyId === propertyId && i.kind === "contractor")) {
+      const partial = yield* ctx.db.query.payoutCycles
+        .findFirst({
+          where: {
+            ...ctx.scope,
+            propertyId,
+            lockedAt: { isNotNull: true },
+            closedAt: { isNull: true },
+          },
+        })
+        .pipe(Effect.orDie)
+      if (partial)
+        return yield* conflict("Finish the co-owner statements before paying contractor costs.")
+    }
+    const costs = yield* unpaidCosts(ctx, propertyId)
+    if (
+      items.some(
+        (item) =>
+          item.propertyId === propertyId &&
+          item.kind !== "landlord" &&
+          !costs.some(
+            (cost) => cost.item.id === item.sourceId && cost.item.amountPence === item.amount,
+          ),
+      )
+    )
+      return yield* conflict(
+        "A supplier bill or fee changed in Accounts. Review the run before continuing.",
+      )
     const plan = yield* getPlan(ctx, propertyId)
     for (const row of rows.filter((s) => s.propertyId === propertyId)) {
       if (yield* ownerGate(ctx, plan, row.ownerId)) return yield* blocked()
@@ -221,7 +252,15 @@ export const createRun = Effect.fn("Payout.createRun")(function* (ctx: Desk, inp
   const senior = total >= C.highBatch || items.some((i) => (i.amount ?? 0n) >= C.highValue)
   yield* ctx.db
     .insert(payoutRuns)
-    .values({ ...ctx.scope, id, rail, total, senior, status: "draft", maker: ctx.actor.userId })
+    .values({
+      ...ctx.scope,
+      id,
+      rail,
+      total,
+      senior,
+      status: "draft",
+      maker: ctx.automated ? C.scheduledMaker : ctx.actor.userId,
+    })
     .pipe(Effect.orDie)
   yield* ctx.db.insert(payoutItems).values(items).pipe(Effect.orDie)
   yield* ctx.db
@@ -243,11 +282,7 @@ export const createRun = Effect.fn("Payout.createRun")(function* (ctx: Desk, inp
   return result(id, ids)
 })
 
-const checkApprover = Effect.fn("Payout.checkApprover")(function* (
-  ctx: Desk,
-  run: Run,
-  userId: string,
-) {
+const checkLimit = Effect.fn("Payout.checkLimit")(function* (ctx: Desk, run: Run, userId: string) {
   const staff = yield* ctx.db.query.staffMemberships
     .findFirst({ where: { userId, organisationId: ctx.scope.organisationId } })
     .pipe(Effect.orDie)
@@ -255,7 +290,6 @@ const checkApprover = Effect.fn("Payout.checkApprover")(function* (
     .findFirst({ where: { ...ctx.scope, userId } })
     .pipe(Effect.orDie)
   if (
-    run.maker === userId ||
     !staff?.branchIds.includes(ctx.scope.branchId) ||
     !["accounts", "manager", "admin"].includes(staff.role) ||
     (run.senior && staff.role !== "admin") ||
@@ -263,6 +297,15 @@ const checkApprover = Effect.fn("Payout.checkApprover")(function* (
     limit.limit < run.total
   )
     return yield* approval()
+})
+const checkApprover = Effect.fn("Payout.checkApprover")(function* (
+  ctx: Desk,
+  run: Run,
+  userId: string,
+) {
+  if (run.maker === userId) return yield* approval()
+  if (run.senior) yield* checkLimit(ctx, run, run.maker)
+  yield* checkLimit(ctx, run, userId)
 })
 const csvField = (value: string) => '"' + value.replaceAll('"', '""') + '"'
 const exportBatch = Effect.fn("Payout.exportBatch")(function* (ctx: Desk, run: Run, items: Item[]) {
@@ -307,6 +350,24 @@ const exportBatch = Effect.fn("Payout.exportBatch")(function* (ctx: Desk, run: R
     }
   }
   return Buffer.from(csv.join("\r\n") + "\r\n", "utf8")
+})
+
+const verifiedExport = Effect.fn("Payout.verifiedExport")(function* (
+  ctx: Desk,
+  run: Run,
+  items: Item[],
+) {
+  if (
+    !run.sha256 ||
+    !items.length ||
+    sum(items.map((i) => i.amount)) !== run.total ||
+    digest(yield* exportBatch(ctx, run, items)) !== run.sha256
+  )
+    return yield* failure(
+      "INTEGRITY_ERROR",
+      "The payment instructions differ from the approved export.",
+    )
+  return yield* loadFile(ctx.scope.organisationId, run.id, "export", run.sha256)
 })
 
 const journalFor = Effect.fn("Payout.journalFor")(function* (
@@ -358,6 +419,36 @@ const journalFor = Effect.fn("Payout.journalFor")(function* (
   return yield* ctx.ledger.post(ctx.actor, input)
 })
 
+const applyPaidExpense = Effect.fn("Payout.applyPaidExpense")(function* (ctx: Desk, item: Item) {
+  const { propertyId } = item
+  const scope = { ...ctx.scope, propertyId }
+  const review = yield* ctx.db.query.payoutDeductions
+    .findFirst({
+      where: { ...scope, itemId: item.sourceId, decision: "approved", allowable: true },
+    })
+    .pipe(Effect.orDie)
+  if (!review) return
+  const owners = yield* ctx.db.query.payoutOwners
+    .findMany({ where: scope, orderBy: { partyId: "asc" } })
+    .pipe(Effect.orDie)
+  const amounts = apportion(item.amount, owners)
+  for (const [index, owner] of owners.entries()) {
+    const amount = amounts[index] ?? 0n
+    if (!withholds(owner, ctx.today) || amount <= 0n) continue
+    yield* ctx.db
+      .update(payoutOwners)
+      .set({ loss: sql`${payoutOwners.loss}+${amount}` })
+      .where(and(eq(payoutOwners.propertyId, propertyId), eq(payoutOwners.partyId, owner.partyId)))
+      .pipe(Effect.orDie)
+    yield* signal(ctx, "accounts.nrl.expense_paid", {
+      id: item.id,
+      partyId: owner.partyId,
+      propertyId,
+      amount,
+    })
+  }
+})
+
 const complete = Effect.fn("Payout.complete")(function* (
   ctx: Desk,
   run: Run,
@@ -370,16 +461,55 @@ const complete = Effect.fn("Payout.complete")(function* (
     .pipe(Effect.orDie)
   if (duplicate) return yield* conflict("That bank acknowledgement is already recorded.")
   const entries: string[] = []
+  const bankPaymentIds: string[] = []
+  const client = yield* ctx.ledger.bank(ctx.actor, {
+    branchId: ctx.scope.branchId,
+    bank: "client_account",
+  })
+  const office =
+    run.rail === "fee_sweep"
+      ? yield* ctx.ledger.bank(ctx.actor, { branchId: ctx.scope.branchId, bank: "office_account" })
+      : null
   for (const item of items) {
     const row = rows.find((r) => r.id === item.statementId)
     if (!row || item.entryId) return yield* invalidStored()
     const entry = yield* journalFor(ctx, item, row, bankReference)
     entries.push(entry.id)
+    if (item.kind === "contractor") yield* applyPaidExpense(ctx, item)
     yield* ctx.db
       .update(payoutItems)
       .set({ entryId: entry.id })
       .where(eq(payoutItems.id, item.id))
       .pipe(Effect.orDie)
+    const movements = yield* ctx.db.query.bankPayments
+      .findMany({
+        where: {
+          ...ctx.scope,
+          propertyId: item.propertyId,
+          journalEntryId: entry.id,
+          kind:
+            item.kind === "fee"
+              ? "agency_fee_transfer"
+              : item.kind === "contractor"
+                ? "contractor_payout"
+                : "landlord_payout",
+          amountPence: item.amount,
+        },
+        columns: { id: true, bankAccountId: true, direction: true },
+      })
+      .pipe(Effect.orDie)
+    const debit = movements.find(
+      (p) => p.bankAccountId === client.bankAccountId && p.direction === "out",
+    )
+    const credit = movements.find(
+      (p) => p.bankAccountId === office?.bankAccountId && p.direction === "in",
+    )
+    if (
+      !debit ||
+      (item.kind === "fee" ? !credit || movements.length !== 2 : movements.length !== 1)
+    )
+      return yield* invalidStored()
+    bankPaymentIds.push(...movements.map((p) => p.id))
     if (item.kind === "landlord") {
       yield* ctx.db
         .update(payoutStatements)
@@ -391,6 +521,7 @@ const complete = Effect.fn("Payout.complete")(function* (
         amount: item.amount,
         partyId: row.ownerId,
         related: [item.id, entry.id],
+        bankPaymentId: debit.id,
       })
       yield* dispatchStatement(ctx, row, !!item.replacementFor)
     }
@@ -403,7 +534,7 @@ const complete = Effect.fn("Payout.complete")(function* (
   yield* signal(
     ctx,
     run.rail === "fee_sweep" ? "accounts.fee_sweep.completed" : "accounts.payment_run.completed",
-    { id: run.id, amount: run.total, related: entries, reason: bankReference },
+    { id: run.id, amount: run.total, related: entries, bankPaymentIds, reason: bankReference },
   )
   return result(run.id, entries)
 })
@@ -454,6 +585,10 @@ export const changeRun = Effect.fn("Payout.changeRun")(function* (ctx: Desk, inp
       return yield* approval()
     if (!reject && (run.status !== "draft" || run.maker !== ctx.actor.userId))
       yield* requireRole(ctx.actor, ["manager", "admin"])
+    if (run.status === "exported" && (input["_tag"] !== "cancelPaymentRun" || !input.unsubmitted))
+      return yield* conflict(
+        "Verify that the bank has no pending submission before cancelling an export.",
+      )
     if (run.confirmedAt || run.bankReference)
       return yield* conflict("A confirmed run cannot be cancelled.")
     yield* ctx.db
@@ -485,11 +620,15 @@ export const changeRun = Effect.fn("Payout.changeRun")(function* (ctx: Desk, inp
   }
   yield* guard(ctx, rows, items)
   if (input["_tag"] === "submitPaymentRun") {
-    if (run.status !== "draft" || run.maker !== ctx.actor.userId)
+    if (
+      run.status !== "draft" ||
+      (run.maker !== C.scheduledMaker && run.maker !== ctx.actor.userId)
+    )
       return yield* conflict("Only the maker can submit their draft.")
+    if (run.senior) yield* checkLimit(ctx, run, ctx.actor.userId)
     yield* ctx.db
       .update(payoutRuns)
-      .set({ status: "awaiting_dual_approval", submittedAt: ctx.at })
+      .set({ status: "awaiting_dual_approval", submittedAt: ctx.at, maker: ctx.actor.userId })
       .where(eq(payoutRuns.id, id))
       .pipe(Effect.orDie)
     yield* signal(ctx, "accounts.payment_run.submitted", { id, amount: run.total })
@@ -517,10 +656,11 @@ export const changeRun = Effect.fn("Payout.changeRun")(function* (ctx: Desk, inp
   }
   if (run.status !== "exported" || !run.checker || sweep !== (input["_tag"] === "confirmFeeSweep"))
     return yield* conflict("Select the correct exported run to confirm.")
+  if (![run.maker, run.checker].includes(ctx.actor.userId)) return yield* approval()
   if (input.sha256 !== run.sha256)
     return yield* failure("INTEGRITY_ERROR", "The bank file does not match the approved export.")
   yield* checkApprover(ctx, run, run.checker)
-  yield* loadFile(ctx.scope.organisationId, id, "export", input.sha256)
+  yield* verifiedExport(ctx, run, items)
   return yield* complete(ctx, run, rows, items, input.bankReference)
 })
 
@@ -550,6 +690,22 @@ export const recordReturn = Effect.fn("Payout.recordReturn")(function* (
     })
     .pipe(Effect.orDie)
   if (!original) return yield* missing()
+  const payment = yield* ctx.db.query.bankPayments
+    .findFirst({
+      where: {
+        ...ctx.scope,
+        journalEntryId: original.id,
+        propertyId: item.propertyId,
+        kind: "landlord_payout",
+        direction: "out",
+      },
+    })
+    .pipe(Effect.orDie)
+  const reversal = yield* ctx.db.query.journalEntries
+    .findFirst({ where: { ...ctx.scope, reversesEntryId: original.id } })
+    .pipe(Effect.orDie)
+  if (!payment || reversal || payment.amountPence !== item.amount)
+    return yield* conflict("Check the original bank payment before recording a return.")
   const common = {
     propertyId: item.propertyId,
     branchId: ctx.scope.branchId,
@@ -644,12 +800,15 @@ export const exportFile = Effect.fn("Payout.exportFile")(function* (ctx: Desk, i
   )
     return yield* missing()
   const items = yield* ctx.db.query.payoutItems
-    .findMany({ where: { ...ctx.scope, runId: id, releasedAt: { isNull: true } } })
+    .findMany({
+      where: { ...ctx.scope, runId: id, releasedAt: { isNull: true } },
+      orderBy: { id: "asc" },
+    })
     .pipe(Effect.orDie)
   const rows = yield* batchRows(ctx, [...new Set(items.map((i) => i.statementId))])
   yield* checkApprover(ctx, run, run.checker)
   yield* guard(ctx, rows, items)
-  const file = yield* loadFile(ctx.scope.organisationId, id, "export", run.sha256)
+  const file = yield* verifiedExport(ctx, run, items)
   yield* signal(ctx, "accounts.payment_run.downloaded", { id, sha256: file.sha256 })
   return file
 })

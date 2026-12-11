@@ -37,3 +37,19 @@ it("refuses to detach a rent receipt from its tenancy", () => {
   expect(Schema.is(StatementItems)([{ ...rent, tenancyId: null }])).toBe(false)
   expect(Schema.is(SourceSnapshot)({ ...rent, amount: 100001n, tenancyId: null })).toBe(false)
 })
+it("preserves a fee charged on a void-property maintenance job", () => {
+  const fee = { ...cost, kind: "fee", contractorId: null }
+  expect(Schema.is(StatementItems)([fee])).toBe(true)
+  expect(Schema.is(SourceSnapshot)({ ...fee, amount: -11000n })).toBe(true)
+})
+
+it("allows a matched property funds receipt and its reversal without a tenancy", () => {
+  for (const amountPence of [12000n, -12000n]) {
+    const receipt = { ...rent, kind: "landlord_receipt", tenancyId: null, amountPence }
+    const frozen = Schema.decodeUnknownSync(StatementItems)([receipt])
+    expect(Schema.decodeUnknownSync(StoredItems)(Schema.encodeSync(StoredItems)(frozen))).toEqual([
+      receipt,
+    ])
+    expect(Schema.is(SourceSnapshot)({ ...receipt, amount: amountPence })).toBe(true)
+  }
+})

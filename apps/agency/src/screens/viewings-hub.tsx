@@ -1,5 +1,5 @@
 import { useDeferredValue, useState } from "react"
-import { useMutation, useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { CalendarPlusIcon, KeyRoundIcon } from "lucide-react"
 import { VIEWING_LIMITS, type Viewing, type KeySummary } from "@proply/contracts/viewing"
 import { Button } from "@proply/ui/components/button"
@@ -67,6 +67,19 @@ const time = (iso: string) =>
 
 export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: Scope) {
   const { workspace } = useStaffAccess()
+  const cache = useQueryClient()
+  const reassign = useMutation({
+    mutationFn: ({ viewing, keySetId }: { viewing: Viewing; keySetId: string }) =>
+      rpc.agency((c) =>
+        c.ViewingUpdate({
+          viewingId: viewing.id,
+          version: viewing.version,
+          access: { ...viewing.access, keySetId },
+        }),
+      ),
+    retry: false,
+    onSuccess: () => cache.invalidateQueries({ queryKey: ["viewing"] }),
+  })
   const repair = useMutation({
     mutationFn: (target: { viewingId: string; keySetId: string }) =>
       rpc.agency((c) => c.ViewingRaiseLocksmith(target)),
@@ -104,6 +117,12 @@ export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: 
   const visits = useQuery({
     queryKey: ["viewing", "listing", currentListingId],
     queryFn: () => rpc.agency((c) => c.ViewingListForListing({ listingId: currentListingId })),
+    enabled: !!currentListingId && mode === "listing",
+    retry: false,
+  })
+  const leads = useQuery({
+    queryKey: ["viewing", "demand", currentListingId],
+    queryFn: () => rpc.agency((c) => c.ViewingListDemand({ listingId: currentListingId })),
     enabled: !!currentListingId && mode === "listing",
     retry: false,
   })
@@ -212,7 +231,9 @@ export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: 
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => navigate(k.listingId ?? property.id, k.viewingId ?? "")}
+                    onClick={() =>
+                      navigate(k.listingId ?? property.id, k.viewingId ?? k.incidentViewingId ?? "")
+                    }
                   >
                     Open listing
                   </Button>
@@ -328,10 +349,15 @@ export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: 
             action={
               listing &&
               mode === "listing" && (
-                <Button size="sm" onClick={() => open("book")}>
-                  <CalendarPlusIcon />
-                  Book viewing
-                </Button>
+                <>
+                  <Button variant="outline" size="sm" onClick={() => open("enquiry")}>
+                    Log enquiry
+                  </Button>
+                  <Button size="sm" onClick={() => open("book")}>
+                    <CalendarPlusIcon />
+                    Book viewing
+                  </Button>
+                </>
               )
             }
           >
@@ -412,6 +438,36 @@ export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: 
             )}
           </SettingsSection>
         </>
+      )}
+      {mode === "listing" && listing && leads.isError && queryError(leads)}
+      {mode === "listing" && listing && leads.data && leads.data.length > 0 && (
+        <SettingsSection
+          title="Enquiries and new matches"
+          description="Choose the applicant to book a visit using their existing details."
+        >
+          {leads.data.map((lead) => (
+            <div
+              className="flex flex-wrap items-center justify-between gap-3 text-sm"
+              key={lead.id}
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">{lead.displayName}</span>
+                <StatusPill label={label(lead.source)} tone="info" />
+                {lead.reference && <span className="text-muted-foreground">{lead.reference}</span>}
+                {lead.noShowCount > 0 && (
+                  <StatusPill label={"Recent no-shows (" + lead.noShowCount + ")"} tone="warning" />
+                )}
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setCommand({ action: "book", listing, lead })}
+              >
+                Book viewing
+              </Button>
+            </div>
+          ))}
+        </SettingsSection>
       )}
       {mode === "listing" && listing && summary.isError && queryError(summary)}
       {mode === "listing" && listing && stats && (
@@ -653,6 +709,34 @@ export function ViewingsHubScreen({ propertyId, listingId, start = "listing" }: 
                 label={label(key.status)}
                 tone={key.status === "lost" ? "destructive" : "neutral"}
               />
+              {active && key.status === "lost" && (
+                <>
+                  {sets.some((s) => s.status === "checked_in") ? (
+                    <>
+                      <p>Changing keys resets notice and confirmations for the whole visit.</p>
+                      {sets
+                        .filter((s) => s.status === "checked_in")
+                        .map((s) => (
+                          <Button
+                            key={s.id}
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={reassign.isPending}
+                            onClick={() => reassign.mutate({ viewing: v, keySetId: s.id })}
+                          >
+                            Use spare {s.tag}
+                          </Button>
+                        ))}
+                    </>
+                  ) : (
+                    <p>Change the access method or arrange a new visit.</p>
+                  )}
+                  {reassign.isError && reassign.variables.viewing.id === v.id && (
+                    <ErrorAlert {...failure(reassign.error)} />
+                  )}
+                </>
+              )}
               {key.status === "checked_in" && v.status === "confirmed" && action("checkout")}
               {key.viewingId === v.id && v.status === "no_show" && (
                 <ErrorAlert title="Return the checked-out keys" variant="warning" />

@@ -77,6 +77,14 @@ export const ViewingRoutes = HttpRouter.use((router) =>
         }).pipe(Effect.catch((e) => Effect.succeed(problem(e)))),
       )
     yield* staff("GET", "/api/v1/listings/:listingId/viewings", M.ByListing, V.listForListing)
+    yield* staff("GET", "/api/v1/listings/:listingId/viewing-demand", M.ByListing, V.listDemand)
+    yield* staff("POST", "/api/v1/listings/:listingId/enquiries", M.Enquiry, V.recordEnquiry)
+    yield* staff(
+      "POST",
+      "/api/v1/enquiries/:enquiryId/convert",
+      M.EnquiryConversion,
+      V.convertEnquiry,
+    )
     yield* staff("POST", "/api/v1/listings/:listingId/viewings", M.Booking, V.book)
     yield* staff(
       "GET",

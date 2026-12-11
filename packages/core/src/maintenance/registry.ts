@@ -276,7 +276,7 @@ export const sourceTarget = Effect.fn("Repair.sourceTarget")(function* (
   return yield* fromTarget(created)
 })
 
-type Setup = Exclude<StaffCommand, { _tag: "change" | "create" | "revoke" }>
+type Setup = Exclude<StaffCommand, { _tag: "change" | "create" | "revoke" | "reviewRenewal" }>
 export const setup = Effect.fn("Repair.setup")(function* (
   actor: StaffActor,
   p: Principal,

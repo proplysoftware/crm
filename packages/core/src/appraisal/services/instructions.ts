@@ -8,6 +8,7 @@ import {
 } from "@proply/contracts/appraisal"
 import { and, auditEvents, Database, eq, instructions, isNull, lte, sql } from "@proply/db"
 
+import { postSignedSalesFee } from "../../sales/instruction-fee"
 import { Audit } from "../../platform/audit"
 import { requirePermission, requireRole } from "../../platform/policy"
 import { encodeStored } from "../../platform/stored"
@@ -122,6 +123,7 @@ export const instructionRecordSigned = Effect.fn("Instructions.recordSigned")(fu
         .returning()
         .pipe(Effect.orDie)
       if (updated === undefined) return yield* Effect.die("Instruction update returned no row")
+      yield* postSignedSalesFee(actor, updated)
       yield* addNote({
         organisationId: row.organisationId,
         entityType: "instruction",

@@ -2,6 +2,7 @@ import { Effect, Schema } from "effect"
 import type { StaffActor } from "@proply/contracts/appraisal"
 import {
   type Convert,
+  MarketingReport,
   OfferTerms,
   OwnerViewingFeedbackReport,
   type RecordFeedback,
@@ -128,6 +129,8 @@ export const saveFeedback = Effect.fn("Viewing.feedback")(function* (
     return yield* blocked("ALREADY_SHARED", "Feedback has already been reviewed.")
   const previous = prior ? yield* stored(StaffViewingFeedback, prior.feedback) : {}
   const feedback = { ...previous, ...input.feedback }
+  if (prior?.sharedWithOwnerAt && feedback.vendorSafeSummary !== previous.vendorSafeSummary)
+    return yield* blocked("ALREADY_SHARED", "The shared summary cannot be changed.")
   const outcome = actor ? input.outcome : v.outcome
   yield* db
     .insert(viewingFeedback)
@@ -192,7 +195,11 @@ export const shareFeedback = (actor: StaffActor, input: typeof ShareFeedback.Typ
       if (row.sharedWithOwnerAt)
         return yield* conflict("ALREADY_SHARED", "This report has already been shared.")
       const feedback = yield* stored(StaffViewingFeedback, row.feedback)
+      const marketing = input.includeMarketing
+        ? yield* stored(MarketingReport, yield* rollup(m.organisationId, m.listingId))
+        : null
       const report = yield* stored(OwnerViewingFeedbackReport, {
+        ...(marketing && { marketing }),
         ...feedback,
         sharedWithOwnerAt: m.at.toISOString(),
         vendorSafeSummary: input.vendorSafeSummary.trim(),

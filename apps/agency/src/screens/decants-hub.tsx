@@ -1,569 +1,666 @@
+import { useDeferredValue, useState } from "react"
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { ChevronDownIcon, DownloadIcon, FilePlus2Icon, PlusIcon, RefreshCwIcon } from "lucide-react"
+import { Schema } from "effect"
+import { attachment, humanise, messageFor, pounds } from "@proply/client/decants"
+import { UserId } from "@proply/contracts/appraisal"
 import {
-  ArrowRightIcon,
-  CheckCircle2Icon,
-  FileUpIcon,
-  HeartHandshakeIcon,
-  HomeIcon,
-  ShieldAlertIcon,
-  ShieldCheckIcon,
-} from "lucide-react"
-import type React from "react"
-import { useCallback, useMemo, useState } from "react"
+  CaseDocument,
+  type DecantCase,
+  type ActionName,
+  type LinkKind,
+} from "@proply/contracts/decants"
 import { Badge } from "@proply/ui/components/badge"
 import { Button } from "@proply/ui/components/button"
-import { Card, CardDescription, CardHeader, CardPanel, CardTitle } from "@proply/ui/components/card"
-import {
-  DataTable,
-  type DataTableColumnDef,
-  DataTableColumnHeader,
-  type SortingState,
-} from "@proply/ui/components/data-table"
-import { IncidentBanner } from "@proply/ui/components/incident-banner"
-import { MilestoneRail, type MilestoneStep } from "@proply/ui/components/milestone-rail"
-import { OrderTracker, type TrackerStep } from "@proply/ui/components/order-tracker"
+import { Card, CardHeader, CardTitle, CardDescription, CardPanel } from "@proply/ui/components/card"
+import { CaseActionForm, type CaseField } from "@proply/ui/components/case-action-form"
+import { Input } from "@proply/ui/components/input"
+import { ErrorAlert } from "@proply/ui/components/instruction-error-alert"
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from "@proply/ui/components/menu"
 import { PageHeader } from "@proply/ui/components/page-header"
-import { Tabs, TabsList, TabsTab } from "@proply/ui/components/tabs"
-import { toastManager } from "@proply/ui/components/toast"
-import { UploadTray } from "@proply/ui/components/upload-tray"
+import { SelectField } from "@proply/ui/components/settings-select-field"
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@proply/ui/components/tabs"
+import { rpc } from "../lib/rpc"
+import { useStaffAccess } from "./instructions/shared/queries"
+import { formatDate, formatDateTime } from "./valuations/format"
 import {
-  type DecantCaseRecord,
-  type DecantStatus,
-  type DecantType,
-  formatGbpFromPence,
-  INITIAL_DECANT_CASES,
-  RENT_TREATMENT_META,
-  type RentTreatmentModel,
-} from "../data/blueprint-workflows"
+  actionFields,
+  decodeIntake,
+  decodeAction,
+  intakeFields,
+  titles,
+  options,
+} from "./decant-fields"
 
-export interface DecantsHubScreenProps {
-  branchId?: string
+type Form =
+  | { kind: "new" }
+  | { kind: "change"; tag: ActionName; item: DecantCase }
+  | { kind: "link"; link: LinkKind; item: DecantCase }
+  | { kind: "upload" | "pdf"; item: DecantCase }
+  | { kind: "invite"; item: DecantCase; documentId: string }
+type Editor = Form & { key: string }
+const labels = {
+  new: "Open a decant case",
+  upload: "Upload evidence",
+  pdf: "Prepare document",
+  invite: "Request signatures",
+  link: "Send reply link",
 }
-
-const RELOCATION_TRACKER_STEPS: TrackerStep[] = [
-  { label: "Triggered" },
-  { label: "Vulnerability" },
-  { label: "Insurer Cap" },
-  { label: "Placed" },
-  { label: "Remedial Works" },
-  { label: "Habitability" },
-  { label: "Returned" },
+const attachmentField: CaseField = {
+  name: "file",
+  label: "PDF, JPEG or PNG up to 8 MB",
+  control: "file",
+}
+const refreshKey = ["decant"]
+const statusOptions = [
+  { label: "Open cases", value: "open" },
+  { label: "Archive", value: "closed" },
 ]
-
-const STATUS_SEQUENCE: DecantStatus[] = [
-  "triggered",
-  "vulnerability_assessed",
-  "insurer_approved",
-  "placed",
-  "remedial_works",
-  "habitability_signoff",
-  "returned",
+const sortDate = (a: { dueAt: string }, b: { dueAt: string }) => a.dueAt.localeCompare(b.dueAt)
+const dates = (a: string, b: string) => formatDate(a) + " – " + formatDate(b)
+const info = (item: DecantCase) => [
+  ["Tenancy", item.tenancyReference],
+  [
+    "Household",
+    item.tenancy.adultPartyIds.length + " adults, " + item.intake.childCount + " children",
+  ],
+  ["Bedrooms", String(item.intake.minBedroomsRequired)],
+  ["Cause", humanise(item.intake.trigger)],
+  ["Safety", humanise(item.intake.hazard)],
+  ["Needs", item.intake.needs.map(humanise).join(", ") || "None recorded"],
+  ["Checks", item.intake.systems.map(humanise).join(", ") || "None specified"],
+  ["Repairs", item.intake.maintenanceIssueIds.join(", ") || "No linked issues"],
+  ["Agreement", item.agreementRef ?? item.envelopeId ?? item.interimConsent ?? "Pending"],
+  ["Keys", item.vacate?.keySetId ?? "No checkout recorded"],
+  ["Return", item.returnDate ? formatDate(item.returnDate) : "Not scheduled"],
+  ["Service", humanise(item.tenancy.serviceLevel)],
 ]
-
-const DECANT_CHECKLIST_STEPS: MilestoneStep[] = [
-  {
-    id: "vulnerability",
-    title: "Occupier Vulnerability Assessed",
-    description: "Children, school catchment, medical fridge, pets, and accessibility logged",
-  },
-  {
-    id: "suitability",
-    title: "Suitability Offer Accepted",
-    description: "Equality Act adjustments and kitchen requirements verified",
-  },
-  {
-    id: "wf11_suppression",
-    title: "WF-11 Arrears Suppression Active",
-    description: "Zero double-charge guard enforced on primary tenancy ledger",
-  },
-  {
-    id: "unit_secured",
-    title: "Original Unit Secured & Metered",
-    description: "Closing meters logged, contractor key set issued, void watch scheduled",
-  },
-  {
-    id: "habitability_certs",
-    title: "Post-Works Habitability Certified",
-    description: "CP12, EICR, moisture clearance, and deep clean signed off",
-  },
-  {
-    id: "reconciliation",
-    title: "Insurer Cost Reconciliation Closed",
-    description: "Accommodation invoices matched against policy cap in Module 13",
-  },
-]
-
-function decantTypeBadgeVariant(type: DecantType): "destructive" | "warning" | "info" {
-  if (type === "EmergencyTemporary") return "destructive"
-  if (type === "Permanent") return "warning"
-  return "info"
-}
-
-function decantTypeLabel(type: DecantType): string {
-  if (type === "EmergencyTemporary") return "Emergency Temporary"
-  if (type === "PlannedTemporary") return "Planned Temporary"
-  return "Permanent Relocation"
-}
-
-function rentModelBadgeVariant(model: RentTreatmentModel): "info" | "success" | "warning" {
-  if (model === "model_a_full_abatement") return "info"
-  if (model === "model_b_rent_continues_funded") return "success"
-  return "warning"
-}
-
-interface DecantColumnHandlers {
-  onApproveExtension: (id: string) => void
-  onAdvanceStage: (id: string) => void
-}
-
-function createDecantColumns(
-  handlers: DecantColumnHandlers,
-): DataTableColumnDef<DecantCaseRecord>[] {
-  return [
-    {
-      accessorKey: "propertyAddress",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Decant Property & Occupiers" />
-      ),
-      cell: ({ row }) => {
-        const item = row.original
-        return (
-          <div className="flex flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="font-medium text-sm">{item.propertyAddress}</span>
-              <Badge size="sm" variant="outline">
-                {item.reference}
-              </Badge>
-              <Badge size="sm" variant={decantTypeBadgeVariant(item.decantType)}>
-                {decantTypeLabel(item.decantType)}
-              </Badge>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 text-muted-foreground text-xs">
-              <span>{item.tenantNames}</span>
-              <span>{item.tenancyRef}</span>
-            </div>
-          </div>
-        )
-      },
-    },
-    {
-      accessorKey: "rentTreatmentModel",
-      header: "Rent Model & WF-11 Guard",
-      cell: ({ row }) => {
-        const item = row.original
-        return (
-          <div className="flex flex-col items-start gap-1">
-            <Badge size="sm" variant={rentModelBadgeVariant(item.rentTreatmentModel)}>
-              {RENT_TREATMENT_META[item.rentTreatmentModel].shortLabel}
-            </Badge>
-            {item.wf11ArrearsSuppressed && (
-              <Badge size="sm" variant="success">
-                WF-11 Arrears Suppressed
-              </Badge>
-            )}
-          </div>
-        )
-      },
-    },
-    {
-      id: "insurerCap",
-      header: "Insurer Cap & Spend",
-      cell: ({ row }) => {
-        const item = row.original
-        return (
-          <div className="flex flex-col gap-0.5 text-xs tabular-nums">
-            <span className="font-medium text-sm">
-              {formatGbpFromPence(item.spendToDatePence)} /{" "}
-              {formatGbpFromPence(item.insurerApprovedCapPence)}
-            </span>
-            <span className="text-muted-foreground">{item.insurerName}</span>
-          </div>
-        )
-      },
-    },
-    {
-      accessorKey: "targetReturnDate",
-      header: "Target Return",
-      cell: ({ row }) => {
-        const item = row.original
-        return (
-          <div className="flex flex-col items-start gap-1 text-xs">
-            <span className="font-medium">{item.targetReturnDate}</span>
-            {item.checkoutExtensionAlert && (
-              <Badge size="sm" variant="warning">
-                T-5d Extension Alert
-              </Badge>
-            )}
-          </div>
-        )
-      },
-    },
-    {
-      id: "actions",
-      header: "Actions",
-      cell: ({ row }) => {
-        const item = row.original
-        return (
-          <div
-            className="flex flex-wrap items-center gap-1.5"
-            onClick={(event) => event.stopPropagation()}
-          >
-            {item.checkoutExtensionAlert && (
-              <Button
-                onClick={() => handlers.onApproveExtension(item.id)}
-                size="xs"
-                variant="outline"
-              >
-                Approve Extension
-              </Button>
-            )}
-            {item.trackerStepIndex < RELOCATION_TRACKER_STEPS.length - 1 ? (
-              <Button onClick={() => handlers.onAdvanceStage(item.id)} size="xs">
-                Advance Stage
-                <ArrowRightIcon />
-              </Button>
-            ) : (
-              <Badge size="sm" variant="success">
-                Returned
-              </Badge>
-            )}
-          </div>
-        )
-      },
-    },
+export function DecantsHubScreen({ branchId }: { branchId?: string }) {
+  const queryClient = useQueryClient()
+  const { workspace, isManager, me, staffName } = useStaffAccess()
+  const [filter, setFilter] = useState<string>()
+  const [status, setStatus] = useState("open")
+  const [search, setSearch] = useState("")
+  const [selected, setSelected] = useState("")
+  const [editor, setEditor] = useState<Editor>()
+  const [tenancy, setTenancy] = useState("")
+  const [notice, setNotice] = useState<{ id: string; text: string; url?: string }>()
+  const branches = [
+    { value: "all", label: "All branches" },
+    ...(workspace?.branches ?? []).map((b) => ({ label: b.name, value: String(b.id) })),
   ]
-}
-
-export function DecantsHubScreen({ branchId = "all" }: DecantsHubScreenProps): React.ReactElement {
-  const [cases, setCases] = useState<DecantCaseRecord[]>(INITIAL_DECANT_CASES)
-  const [typeFilter, setTypeFilter] = useState<"all" | DecantType>("all")
-  const [selectedId, setSelectedId] = useState<string>(INITIAL_DECANT_CASES[0]?.id ?? "")
-  const [sorting, setSorting] = useState<SortingState>([])
-  const [bannerVisible, setBannerVisible] = useState<boolean>(true)
-
-  const scopedCases = useMemo(
-    () =>
-      cases.filter((item) => {
-        const matchesBranch = branchId === "all" || item.branchId === branchId
-        const matchesType = typeFilter === "all" || item.decantType === typeFilter
-        return matchesBranch && matchesType
-      }),
-    [cases, branchId, typeFilter],
-  )
-
-  const selectedCase = useMemo(
-    () => scopedCases.find((c) => c.id === selectedId) ?? scopedCases[0] ?? cases[0],
-    [scopedCases, selectedId, cases],
-  )
-
-  const emergencyCase = useMemo(
-    () =>
-      scopedCases.find((c) => c.decantType === "EmergencyTemporary") ??
-      cases.find((c) => c.decantType === "EmergencyTemporary"),
-    [scopedCases, cases],
-  )
-
-  const handleAdvanceStage = useCallback((id: string) => {
-    let nextLabel = ""
-    let ref = ""
-    setCases((prev) =>
-      prev.map((item) => {
-        if (item.id !== id) return item
-        const nextIndex = Math.min(RELOCATION_TRACKER_STEPS.length - 1, item.trackerStepIndex + 1)
-        const nextStatus = STATUS_SEQUENCE[nextIndex] ?? "returned"
-        nextLabel = RELOCATION_TRACKER_STEPS[nextIndex]?.label ?? "Returned"
-        ref = item.reference
-        return {
-          ...item,
-          trackerStepIndex: nextIndex,
-          status: nextStatus,
-          checklistDoneCount: Math.min(DECANT_CHECKLIST_STEPS.length, item.checklistDoneCount + 1),
-          trackerEvents: [
-            {
-              id: `ev-adv-${Date.now()}`,
-              day: "Just now",
-              time: "Live",
-              title: `Stage advanced to ${nextLabel} (audit trail updated)`,
-              location: item.propertyAddress,
-            },
-            ...item.trackerEvents,
-          ],
+  const branch = filter ?? branches.find((b) => b.value === branchId)?.value ?? "all"
+  const scope = branch === "all" ? {} : { branchId: branch }
+  const query = useDeferredValue(search.trim())
+  const lookup = useDeferredValue(tenancy.trim())
+  const cases = useInfiniteQuery({
+    queryKey: ["decant", "cases", me?.userId, branch, status, query],
+    initialPageParam: "",
+    queryFn: ({ pageParam }) =>
+      rpc.decants((c) =>
+        c["decant.listCases"]({
+          ...scope,
+          active: status === "open",
+          ...(query ? { query } : {}),
+          ...(pageParam ? { cursor: pageParam } : {}),
+        }),
+      ),
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+  })
+  const rows = cases.data?.pages.flatMap((page) => page.items) ?? []
+  const id = rows.find((row) => row.id === selected)?.id ?? rows[0]?.id ?? ""
+  const detail = useQuery({
+    queryKey: ["decant", "file", me?.userId, id],
+    queryFn: () => rpc.decants((c) => c["decant.getCase"]({ id })),
+    enabled: !!id,
+  })
+  const item = detail.data?.item
+  const allowed = detail.data?.allowed ?? []
+  const tenancies = useQuery({
+    queryKey: ["decant", "tenancies", branch, lookup],
+    enabled: editor?.kind === "new",
+    queryFn: () => rpc.decants((c) => c["decant.searchTenancies"]({ ...scope, query: lookup })),
+  })
+  const title = editor?.kind === "change" ? titles[editor.tag] : editor ? labels[editor.kind] : ""
+  const fields: CaseField[] =
+    editor?.kind === "new"
+      ? intakeFields(
+          (tenancies.data ?? []).map((t) => ({
+            label: [t.reference, t.address, t.postcode].join(", "),
+            value: t.id,
+          })),
+        )
+      : editor?.kind === "change"
+        ? actionFields(editor.tag, editor.item)
+        : editor?.kind === "upload"
+          ? [attachmentField]
+          : editor?.kind === "pdf"
+            ? [
+                {
+                  name: "category",
+                  label: "Document type",
+                  control: "select",
+                  full: true,
+                  options: options(CaseDocument.fields.category.literals),
+                },
+              ]
+            : editor?.kind === "invite"
+              ? [
+                  {
+                    name: "review",
+                    label: "I have reviewed the document and the recipients",
+                    control: "check",
+                    full: true,
+                  },
+                ]
+              : []
+  const refresh = () => queryClient.invalidateQueries({ queryKey: refreshKey })
+  const save = useMutation({
+    mutationFn: async (data: FormData) => {
+      if (!editor) throw new Error("Reopen this form.")
+      const idempotencyKey = editor.key
+      if (editor.kind === "new") {
+        const intake = decodeIntake(fields, data)
+        const result = await rpc.decants((c) => c["decant.createCase"]({ intake, idempotencyKey }))
+        setSearch("")
+        setStatus("open")
+        setSelected(result.id)
+        return
+      }
+      const { id: caseId, version: expectedVersion } = editor.item
+      const base = { id: caseId, expectedVersion }
+      switch (editor.kind) {
+        case "change": {
+          const action = decodeAction(editor.tag, fields, data)
+          await rpc.decants((c) => c["decant.execute"]({ ...base, idempotencyKey, action }))
+          setNotice(undefined)
+          return
         }
-      }),
-    )
-    if (ref) {
-      toastManager.add({
-        title: "Decant progression updated",
-        description: `${ref} moved to ${nextLabel}. Tenant portal and Module 13 ledger synced.`,
-        type: "success",
-      })
-    }
-  }, [])
-
-  const handleApproveExtension = useCallback((id: string) => {
-    let ref = ""
-    setCases((prev) =>
-      prev.map((item) => {
-        if (item.id !== id) return item
-        ref = item.reference
-        return {
-          ...item,
-          checkoutExtensionAlert: false,
-          insurerApprovedCapPence: item.insurerApprovedCapPence + 150000,
-          targetReturnDate: "26 Dec 2026",
-          trackerEvents: [
-            {
-              id: `ev-ext-${Date.now()}`,
-              day: "Just now",
-              time: "Live",
-              title:
-                "5-night extension authorised; insurer cap uplifted by £1,500 with zero gap nights",
-              location: item.insurerClaimRef,
-            },
-            ...item.trackerEvents,
-          ],
+        case "link": {
+          const result = await rpc.decants((c) =>
+            c["decant.issueLink"]({ ...base, kind: editor.link }),
+          )
+          setNotice({
+            id: caseId,
+            text:
+              (result.queued ? "Email queued. " : "Email unavailable. Share privately. ") +
+              "Link expires " +
+              formatDateTime(result.expiresAt),
+            url: result.url,
+          })
+          return
         }
-      }),
-    )
-    if (ref) {
-      toastManager.add({
-        title: "Extension cap approved",
-        description: `${ref} temporary stay extended through 26 Dec 2026 with zero gap nights.`,
-        type: "info",
-      })
-    }
-  }, [])
-
-  const handlePostEmergencyUpdate = useCallback(() => {
-    if (!emergencyCase) return
-    setCases((prev) =>
-      prev.map((item) => {
-        if (item.id !== emergencyCase.id) return item
-        return {
-          ...item,
-          incidentUpdates: [
-            ...item.incidentUpdates,
-            {
-              id: `iu-live-${Date.now()}`,
-              stage: "monitoring",
-              at: "11:05",
-              message:
-                "Moisture readings verified below threshold; electrical contractor scheduled for final EICR sign-off.",
-            },
-          ],
+        case "upload": {
+          const file = data.get("file")
+          if (!(file instanceof File)) throw new Error("Choose a file.")
+          const input = await attachment(caseId, file)
+          const result = await rpc.decants((c) => c["decant.attach"](input))
+          setNotice({ id: caseId, text: "Evidence saved as " + result.id })
+          return
         }
-      }),
-    )
-    toastManager.add({
-      title: "Awaab's Law timeline updated",
-      description: `Live hazard log appended to ${emergencyCase.reference} and mirrored to resident portal.`,
-      type: "info",
-    })
-  }, [emergencyCase])
-
-  const columns = useMemo(
-    () =>
-      createDecantColumns({
-        onApproveExtension: handleApproveExtension,
-        onAdvanceStage: handleAdvanceStage,
-      }),
-    [handleAdvanceStage, handleApproveExtension],
-  )
-
-  const emergencyCount = scopedCases.filter((c) => c.decantType === "EmergencyTemporary").length
-  const suppressedCount = scopedCases.filter((c) => c.wf11ArrearsSuppressed).length
-
+        case "pdf": {
+          const input = Schema.decodeUnknownSync(CaseDocument)({
+            id: caseId,
+            category: data.get("category"),
+          })
+          const result = await rpc.decants((c) => c["decant.generateDocument"](input))
+          setNotice({ id: caseId, text: "Document saved as " + result.id })
+          return
+        }
+        case "invite": {
+          const result = await rpc.decants((c) =>
+            c["decant.requestSignatures"]({ ...base, documentId: editor.documentId }),
+          )
+          setNotice({ id: caseId, text: "Signature invitations queued for envelope " + result.id })
+        }
+      }
+    },
+    onSuccess: async () => {
+      setEditor(undefined)
+      await refresh()
+    },
+  })
+  const download = useMutation({
+    mutationFn: async (documentId: string) => {
+      const file = await rpc.decants((c) => c["decant.download"]({ id, documentId }))
+      const url = URL.createObjectURL(
+        new Blob([Uint8Array.from(atob(file.base64), (char) => char.charCodeAt(0))], {
+          type: file.mediaType,
+        }),
+      )
+      const a = document.createElement("a")
+      a.href = url
+      a.download = file.title
+      a.click()
+      URL.revokeObjectURL(url)
+    },
+  })
+  const open = (form: Form) => {
+    save.reset()
+    setTenancy("")
+    setEditor({ ...form, key: crypto.randomUUID() })
+  }
+  const edit = (tag: ActionName) => {
+    if (item) open({ kind: "change", tag, item })
+  }
   return (
-    <div className="flex min-h-full flex-col gap-5 p-6">
+    <div className="flex min-w-0 flex-col gap-5">
       <PageHeader
+        title="Decants"
+        description="Arrange accommodation, track repairs and confirm safe returns."
         actions={
-          <Tabs
-            onValueChange={(value) => setTypeFilter(value as "all" | DecantType)}
-            value={typeFilter}
-          >
-            <TabsList>
-              <TabsTab value="all">All Decants</TabsTab>
-              <TabsTab value="EmergencyTemporary">Emergency</TabsTab>
-              <TabsTab value="PlannedTemporary">Planned</TabsTab>
-              <TabsTab value="Permanent">Permanent</TabsTab>
-            </TabsList>
-          </Tabs>
-        }
-        badge={
-          <div className="flex items-center gap-1.5">
-            <Badge size="sm" variant="destructive">
-              {emergencyCount} Emergency Active
-            </Badge>
-            <Badge size="sm" variant="success">
-              {suppressedCount} WF-11 Protected
-            </Badge>
-          </div>
-        }
-        description="WF-12 emergency temporary, planned temporary, and permanent relocations with vulnerability assessment, 3 rent treatment models, automatic WF-11 arrears suppression, and insurer reconciliation."
-        title="Decants & Alternative Accommodation"
-      />
-
-      {bannerVisible && emergencyCase && (
-        <IncidentBanner
-          action={
-            <Button onClick={handlePostEmergencyUpdate} size="xs" variant="outline">
-              Log Works Update
+          <>
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Refresh cases"
+              onClick={() => void refresh()}
+            >
+              <RefreshCwIcon />
             </Button>
-          }
-          affected={[
-            emergencyCase.reference,
-            emergencyCase.propertyAddress,
-            `Awaab's Law 24h Hazard`,
-            "WF-11 Arrears Suppressed",
-          ]}
-          className="max-w-none"
-          defaultExpanded
-          onDismiss={() => setBannerVisible(false)}
-          timezone="GMT"
-          title={`Active Emergency Decant (${emergencyCase.reference}): ${emergencyCase.triggerHazard}`}
-          updates={emergencyCase.incidentUpdates}
+            {me && me.role !== "valuer" && me.role !== "accounts" && (
+              <Button onClick={() => open({ kind: "new" })}>
+                <PlusIcon />
+                New case
+              </Button>
+            )}
+          </>
+        }
+      />
+      <div className="flex flex-wrap gap-2">
+        <Input
+          nativeInput
+          className="min-w-48 flex-1"
+          type="search"
+          maxLength={140}
+          placeholder="Find by case, tenancy or address"
+          aria-label="Search cases"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
         />
-      )}
-
-      {selectedCase && (
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-          <div className="flex flex-col gap-4 xl:col-span-5">
-            <OrderTracker
-              carrier={selectedCase.accommodationProvider}
-              className="max-w-none"
-              current={selectedCase.trackerStepIndex}
-              delivered={{
-                title: "Household returned & habitability signed off",
-                detail: `${selectedCase.propertyAddress} back on normal tenancy schedule`,
-              }}
-              eta={{
-                title: `Target Return: ${selectedCase.targetReturnDate}`,
-                detail: `${selectedCase.accommodationAddress} (${selectedCase.insurerClaimRef})`,
-              }}
-              events={selectedCase.trackerEvents}
-              orderId={selectedCase.reference}
-              steps={RELOCATION_TRACKER_STEPS}
-              trackingNumber={selectedCase.insurerClaimRef}
+        <SelectField
+          label="Branch"
+          hideLabel
+          options={branches}
+          value={branch}
+          onValueChange={setFilter}
+        />
+        <SelectField
+          label="Cases"
+          hideLabel
+          options={statusOptions}
+          value={status}
+          onValueChange={setStatus}
+        />
+      </div>
+      {cases.isError ? (
+        <ErrorAlert
+          title="Could not load cases"
+          message={messageFor(cases.error)}
+          onRetry={() => void cases.refetch()}
+        />
+      ) : cases.isPending ? (
+        <p role="status">Loading cases…</p>
+      ) : !rows.length ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              {query
+                ? "No matching cases"
+                : status === "open"
+                  ? "No open cases"
+                  : "No archived cases"}
+            </CardTitle>
+            <CardDescription>
+              {query
+                ? "Try a different reference or address."
+                : "Cases in the selected branches will appear here."}
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      ) : (
+        <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(16rem,0.8fr)_minmax(0,2fr)]">
+          <Card className="max-h-80 gap-1 overflow-auto p-2 lg:max-h-[70vh]">
+            {rows.map((row) => (
+              <Button
+                variant={row.id === id ? "secondary" : "ghost"}
+                key={row.id}
+                aria-pressed={row.id === id}
+                onClick={() => {
+                  setSelected(row.id)
+                  setNotice(undefined)
+                  download.reset()
+                }}
+                className="h-auto w-full flex-col items-stretch gap-1 whitespace-normal px-3 py-3 text-left"
+              >
+                <span className="flex flex-wrap items-center justify-between gap-1">
+                  <span className="font-mono text-xs">{row.reference}</span>
+                  <Badge variant={row.nextDue?.alerted ? "warning" : "outline"}>
+                    {humanise(row.status)}
+                  </Badge>
+                </span>
+                <span>{row.address}</span>
+                <span className="text-xs font-normal text-muted-foreground">
+                  {row.nextDue ? row.nextDue.title : humanise(row.decantType)}
+                </span>
+              </Button>
+            ))}
+            {cases.hasNextPage && (
+              <Button
+                variant="outline"
+                onClick={() => void cases.fetchNextPage()}
+                disabled={cases.isFetchingNextPage}
+              >
+                More cases
+              </Button>
+            )}
+          </Card>
+          {detail.isError ? (
+            <ErrorAlert
+              title="Could not load this case"
+              message={messageFor(detail.error)}
+              onRetry={() => void detail.refetch()}
             />
-
-            <Card>
+          ) : !item || !detail.data ? (
+            <p role="status">Loading case…</p>
+          ) : (
+            <Card key={item.id} className="min-w-0">
               <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <HeartHandshakeIcon className="size-4 text-primary" />
-                  Vulnerability & Rent Treatment Guard ({selectedCase.reference})
-                </CardTitle>
-                <CardDescription>
-                  {RENT_TREATMENT_META[selectedCase.rentTreatmentModel].label}
-                </CardDescription>
-              </CardHeader>
-              <CardPanel className="flex flex-col gap-3 text-xs">
-                <p className="text-pretty text-muted-foreground">
-                  {RENT_TREATMENT_META[selectedCase.rentTreatmentModel].summary}
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {selectedCase.vulnerabilityFlags.map((flag) => (
-                    <Badge key={flag} size="sm" variant="secondary">
-                      {flag}
-                    </Badge>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <span>{item.reference}</span>
+                  <Badge variant="info">{humanise(item.status)}</Badge>
+                  {item.marketingHold && <Badge variant="warning">Marketing paused</Badge>}
+                  {item.arrearsHeld && <Badge variant="warning">Rent review</Badge>}
+                  {item.complaintOpen && <Badge variant="error">Open complaint</Badge>}
+                </div>
+                <CardTitle className="mt-2 text-lg">{item.address}</CardTitle>
+                <CardDescription>{humanise(item.decantType)}</CardDescription>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {allowed.slice(0, 1).map((tag) => (
+                    <Button key={tag} onClick={() => edit(tag)}>
+                      {titles[tag]}
+                    </Button>
+                  ))}
+                  {allowed.length > 1 && (
+                    <Menu>
+                      <MenuTrigger render={<Button variant="outline" />}>
+                        More actions
+                        <ChevronDownIcon />
+                      </MenuTrigger>
+                      <MenuPopup align="start">
+                        {allowed.slice(1).map((tag) => (
+                          <MenuItem key={tag} onClick={() => edit(tag)}>
+                            {titles[tag]}
+                          </MenuItem>
+                        ))}
+                      </MenuPopup>
+                    </Menu>
+                  )}
+                  {detail.data.links.map((link) => (
+                    <Button
+                      key={link}
+                      variant="outline"
+                      onClick={() => open({ kind: "link", item, link })}
+                    >
+                      Request {link === "offer" ? "offer response" : link}
+                    </Button>
                   ))}
                 </div>
-                <div className="grid grid-cols-1 gap-2 rounded-xl border bg-muted/30 p-3 sm:grid-cols-2">
-                  <div className="flex items-center gap-1.5">
-                    <ShieldCheckIcon className="size-3.5 text-success" />
-                    <span>
-                      WF-11 Arrears Chasing:{" "}
-                      <strong className="text-foreground">
-                        {selectedCase.wf11ArrearsSuppressed ? "Auto-Suppressed" : "Active"}
-                      </strong>
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <HomeIcon className="size-3.5 text-info" />
-                    <span>
-                      TDP Deposit:{" "}
-                      <strong className="text-foreground">
-                        {selectedCase.decantType === "Permanent"
-                          ? "Surrender & New TDP"
-                          : "Preserved Untouched"}
-                      </strong>
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <ShieldAlertIcon className="size-3.5 text-warning" />
-                    <span>
-                      Nightly Rate:{" "}
-                      <strong className="tabular-nums text-foreground">
-                        {selectedCase.nightlyRatePence > 0
-                          ? `${formatGbpFromPence(selectedCase.nightlyRatePence)} / night`
-                          : "Portfolio Void / In-Situ"}
-                      </strong>
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <CheckCircle2Icon className="size-3.5 text-primary" />
-                    <span>
-                      Insurer Cap:{" "}
-                      <strong className="tabular-nums text-foreground">
-                        {formatGbpFromPence(selectedCase.insurerApprovedCapPence)}
-                      </strong>
-                    </span>
-                  </div>
-                </div>
-              </CardPanel>
-            </Card>
-          </div>
-
-          <div className="xl:col-span-3">
-            <MilestoneRail
-              className="h-full max-w-none"
-              initialDone={selectedCase.checklistDoneCount}
-              key={`${selectedCase.id}-${selectedCase.checklistDoneCount}`}
-              steps={DECANT_CHECKLIST_STEPS}
-              title="Suitability & Arrears Checklist"
-            />
-          </div>
-
-          <div className="xl:col-span-4">
-            <Card className="h-full">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <FileUpIcon className="size-4" />
-                  Habitability Certs, Insurer Approvals & Invoices
-                </CardTitle>
-                <CardDescription>
-                  Vault post-works EICR, CP12, loss-adjuster cap letters, and hotel invoices for{" "}
-                  {selectedCase.reference}.
-                </CardDescription>
               </CardHeader>
-              <CardPanel>
-                <UploadTray
-                  accept=".pdf,.jpg,.jpeg,.png,.docx"
-                  className="max-w-none"
-                  hint="PDF, JPEG, PNG, or DOCX up to 50 MB"
-                  initialFiles={selectedCase.initialDocuments}
-                  key={selectedCase.id}
-                  onFiles={(files) => {
-                    toastManager.add({
-                      title: "Decant evidence queued",
-                      description: `Uploaded ${files.length} ${files.length === 1 ? "document" : "documents"} to ${selectedCase.reference} vault.`,
-                      type: "success",
-                    })
-                  }}
-                />
+              <CardPanel className="min-w-0 space-y-4 text-sm">
+                {notice?.id === item.id && (
+                  <div role="status" className="space-y-2 rounded-lg bg-muted p-3">
+                    <p>{notice.text}</p>
+                    {notice.url && (
+                      <Input
+                        nativeInput
+                        aria-label="Private reply link"
+                        value={notice.url}
+                        readOnly
+                        onFocus={(e) => e.target.select()}
+                      />
+                    )}
+                    <Button variant="ghost" size="sm" onClick={() => setNotice(undefined)}>
+                      Dismiss
+                    </Button>
+                  </div>
+                )}
+                {item.tasks.toSorted(sortDate).map((t) => (
+                  <div
+                    className="flex flex-wrap items-center justify-between gap-2 border-l-2 border-primary pl-3"
+                    key={t.kind}
+                  >
+                    <span>{t.title}</span>
+                    <Badge variant={t.alerted ? "warning" : "outline"}>
+                      {formatDateTime(t.dueAt)}
+                    </Badge>
+                  </div>
+                ))}
+                <Tabs defaultValue="summary">
+                  <TabsList className="max-w-full overflow-x-auto">
+                    <TabsTab value="summary">Case</TabsTab>
+                    <TabsTab value="stays">Stays</TabsTab>
+                    <TabsTab value="costs">Costs</TabsTab>
+                    <TabsTab value="files">Files</TabsTab>
+                    <TabsTab value="history">History</TabsTab>
+                  </TabsList>
+                  <TabsPanel value="summary" className="space-y-4 pt-4">
+                    <p className="whitespace-pre-wrap break-words">{item.intake.findings}</p>
+                    <dl className="grid gap-4 sm:grid-cols-2">
+                      {info(item).map(([label, value]) => (
+                        <div key={label}>
+                          <dt className="text-xs text-muted-foreground">{label}</dt>
+                          <dd className="break-words">{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    {item.intake.householdNotes && (
+                      <p className="whitespace-pre-wrap break-words">
+                        {item.intake.householdNotes}
+                      </p>
+                    )}
+                  </TabsPanel>
+                  <TabsPanel value="stays" className="space-y-4 pt-4">
+                    {item.extension && (
+                      <p>
+                        Requested checkout {formatDate(item.extension.requestedNewCheckoutDate)} for
+                        another {pounds(item.extension.incrementalCostPence)}.{" "}
+                        {item.extension.reason}
+                      </p>
+                    )}
+                    {!item.placements.length && !item.offers.length && (
+                      <p>No stays or offers recorded.</p>
+                    )}
+                    {item.placements.map((p) => (
+                      <div className="space-y-1 border-b pb-3" key={p.id}>
+                        <Badge variant={p.status === "active" ? "success" : "outline"}>
+                          {humanise(p.status)}
+                        </Badge>
+                        <p className="font-medium">{p.unit}</p>
+                        <p>{dates(p.checkInDate, p.checkoutDate)}</p>
+                        <p>{p.bookingRef}</p>
+                        <p>{pounds(p.nightlyRatePence)} per night</p>
+                      </div>
+                    ))}
+                    {item.offers.toReversed().map((o) => (
+                      <div className="space-y-1 border-b pb-3" key={o.id}>
+                        <Badge variant="outline">{humanise(o.status)}</Badge>
+                        <p>{o.unit}</p>
+                        <p>{dates(o.checkInDate, o.checkoutDate)}</p>
+                        <p>{pounds(o.nightlyRatePence)} per night</p>
+                        <p>{o.criteriaFailed.join(", ")}</p>
+                        <p>{o.refusalReason}</p>
+                      </div>
+                    ))}
+                  </TabsPanel>
+                  <TabsPanel value="costs" className="space-y-4 pt-4">
+                    {item.request && (
+                      <p>
+                        {humanise(item.request.funding)} funding requested for{" "}
+                        {pounds(item.request.estimatedCostPence)} from{" "}
+                        {formatDate(item.request.displacementStartDate)}. Rent reduction{" "}
+                        {item.request.rentAbatementBps / 100}%.
+                      </p>
+                    )}
+                    <dl className="grid grid-cols-2 gap-3 tabular-nums">
+                      {Object.entries({
+                        Budget: item.approvedBudgetCapPence,
+                        Committed: item.committedSpendPence,
+                        "Rent credit": item.creditPence,
+                        "Office float": item.floatPence,
+                        "Insurer share": item.insurerDuePence,
+                        "Policy limit": item.policy?.policyAlternativeAccommLimitPence,
+                      }).map(
+                        ([key, value]) =>
+                          value !== undefined && (
+                            <div key={key}>
+                              <dt className="text-xs text-muted-foreground">{key}</dt>
+                              <dd className="font-medium">{pounds(value)}</dd>
+                            </div>
+                          ),
+                      )}
+                    </dl>
+                    {item.policy && (
+                      <p>
+                        {item.policy.insurerName} claim {item.policy.insurerClaimRef}
+                      </p>
+                    )}
+                    {item.expenses.map((e) => (
+                      <div
+                        key={e.id}
+                        className="flex flex-wrap items-center justify-between gap-2 border-t pt-3"
+                      >
+                        <span>{humanise(e.category)}</span>
+                        <span>{e.receipt}</span>
+                        <Badge variant="outline">{humanise(e.status)}</Badge>
+                        <span>{pounds(e.amountPence)}</span>
+                      </div>
+                    ))}
+                    {item.postings.map((p) => (
+                      <p key={p.id} className="break-all text-xs text-muted-foreground">
+                        {p.request.description} / {p.id}
+                      </p>
+                    ))}
+                  </TabsPanel>
+                  <TabsPanel value="files" className="space-y-3 pt-4">
+                    {allowed.length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => open({ kind: "upload", item })}
+                        >
+                          <FilePlus2Icon />
+                          Upload evidence
+                        </Button>
+                        {item.approvedAt && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => open({ kind: "pdf", item })}
+                          >
+                            Prepare document
+                          </Button>
+                        )}
+                      </div>
+                    )}
+                    {download.isError && <ErrorAlert title={messageFor(download.error)} />}
+                    {detail.data.files.map((file) => (
+                      <div className="space-y-1 border-t pt-3" key={file.id}>
+                        <p className="break-all">{file.title}</p>
+                        <p className="break-all text-xs text-muted-foreground">{file.id}</p>
+                        {file.envelopeId && (
+                          <p className="break-all">
+                            Envelope {file.envelopeId} ({humanise(file.status ?? "")})
+                          </p>
+                        )}
+                        <div className="flex flex-wrap gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={download.isPending}
+                            onClick={() => download.mutate(file.id)}
+                          >
+                            <DownloadIcon />
+                            Download
+                          </Button>
+                          {isManager &&
+                            allowed.length > 0 &&
+                            !file.envelopeId &&
+                            ["decant_agreement", "mutual_surrender"].includes(file.category) && (
+                              <Button
+                                size="sm"
+                                onClick={() => open({ kind: "invite", item, documentId: file.id })}
+                              >
+                                Request signatures
+                              </Button>
+                            )}
+                        </div>
+                      </div>
+                    ))}
+                  </TabsPanel>
+                  <TabsPanel value="history" className="divide-y pt-2">
+                    {detail.data.history.map((h) => (
+                      <div key={h.version} className="space-y-1 py-3">
+                        <p className="font-medium">{humanise(h.action)}</p>
+                        <p>{h.detail}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {formatDateTime(h.at)} /{" "}
+                          {h.by.startsWith("staff:")
+                            ? staffName(UserId.make(h.by.slice(6)))
+                            : humanise(h.by.split(":")[0] ?? "")}
+                        </p>
+                      </div>
+                    ))}
+                  </TabsPanel>
+                </Tabs>
               </CardPanel>
             </Card>
-          </div>
+          )}
         </div>
       )}
-
-      <DataTable
-        activeRowId={selectedCase?.id ?? null}
-        columns={columns}
-        data={scopedCases}
-        getRowId={(row) => row.id}
-        onRowClick={(row) => setSelectedId(row.id)}
-        onSortingChange={setSorting}
-        sorting={sorting}
-      />
+      {editor && (
+        <CaseActionForm
+          key={editor.key}
+          title={title}
+          description={
+            editor.kind === "new"
+              ? "Select the tenancy and record the needs of everyone affected."
+              : editor.kind === "invite"
+                ? [editor.item.tenancy.landlordEmail, ...editor.item.tenancy.adultEmails].join(", ")
+                : editor.kind === "link"
+                  ? "This replaces any earlier " + editor.link + " link for this case."
+                  : editor.item.reference + " / " + editor.item.address
+          }
+          fields={fields}
+          pending={save.isPending}
+          {...(save.isError ? { error: messageFor(save.error) } : {})}
+          submitLabel={title}
+          onCancel={() => setEditor(undefined)}
+          onSubmit={(data) => save.mutate(data)}
+        >
+          {editor.kind === "new" && (
+            <div className="space-y-2">
+              <Input
+                nativeInput
+                type="search"
+                maxLength={140}
+                placeholder="Search tenancies by address or reference"
+                aria-label="Find a tenancy"
+                value={tenancy}
+                onChange={(e) => setTenancy(e.target.value)}
+              />
+              {tenancies.isError ? (
+                <ErrorAlert title={messageFor(tenancies.error)} />
+              ) : tenancies.isFetching ? (
+                <p role="status">Searching…</p>
+              ) : (
+                !tenancies.data?.length && <p>No matching active tenancies.</p>
+              )}
+            </div>
+          )}
+        </CaseActionForm>
+      )}
     </div>
   )
 }

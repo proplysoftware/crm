@@ -1,7 +1,7 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto"
 import { Effect, Option, Redacted, Schema } from "effect"
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib"
-import { BankDetails, type Snapshot, type PayoutFile } from "@proply/contracts/payouts"
+import { BankDetails, BankProof, type Snapshot, type PayoutFile } from "@proply/contracts/payouts"
 import { and, Database, eq, payoutFiles } from "@proply/db"
 import { Storage } from "@proply/storage"
 import { optionalSecret } from "../integrations/env"
@@ -51,6 +51,16 @@ const open = Effect.fn("Payout.open")(function* (id: string, sealed: string) {
     catch: invalidStored,
   })
 })
+export const readProof = (id: string, sealed: string) =>
+  open(id + ":proof", sealed).pipe(
+    Effect.flatMap((bytes) =>
+      Schema.decodeUnknownEffect(Schema.fromJsonString(BankProof))(bytes.toString("utf8")).pipe(
+        Effect.mapError(invalidStored),
+      ),
+    ),
+  )
+export const saveProof = (id: string, proof: BankProof) =>
+  seal(id + ":proof", Buffer.from(Schema.encodeSync(Schema.fromJsonString(BankProof))(proof)))
 export const readBank = (id: string, sealed: string) =>
   open(id, sealed).pipe(
     Effect.flatMap((bytes) =>
@@ -130,7 +140,11 @@ export const archiveFiles = Effect.gen(function* () {
   return archived
 }).pipe(Effect.provide(Storage.layer))
 
-export const statementPdf = (reference: string, date: string, snapshot: Snapshot, topUp = false) =>
+interface PageWriter {
+  row: (label: string, value?: string, heading?: boolean) => void
+  wrap: (text: string) => void
+}
+export const renderPdf = (reference: string, write: (page: PageWriter) => void) =>
   Effect.tryPromise({
     try: async () => {
       const pdf = await PDFDocument.create()
@@ -167,40 +181,44 @@ export const statementPdf = (reference: string, date: string, snapshot: Snapshot
         }
         if (line) row(line)
       }
-      const x = snapshot.breakdown
-      row(topUp ? "Landlord funds request" : "Landlord statement", reference, true)
-      wrap(snapshot.owner)
-      wrap(snapshot.address)
-      row("Through " + date, "Share " + pounds(BigInt(snapshot.shareBps)) + "%")
-      y -= 12
-      row("Opening balance", money(x.opening))
-      row("Cleared rent", money(x.rent))
-      row("Other receipts and adjustments", money(x.other))
-      row("Agency fees", money(-x.fee))
-      row("VAT", money(-x.vat))
-      row("Contractor invoices", money(-x.expenses))
-      row("Non-resident landlord tax withheld", money(-x.tax))
-      row("Change in maintenance float", money(-x.floatDelta))
-      row("Change in other retentions", money(-x.retentionDelta))
-      row("Net available", money(x.available), true)
-      row("Closing float", money(x.float))
-      row("Other funds retained", money(x.retention))
-      row("Carried balance", money(x.carry))
-      row(topUp ? "Top-up due" : "Landlord payment", money(topUp ? -x.available : x.payout), true)
-      if (topUp) {
-        row("Due date", addLondonDays(date, C.topUpDays))
-        wrap(
-          "Quote " +
-            reference +
-            " when paying the agency client account. Confirm bank instructions with the branch by phone.",
-        )
-      }
-      if (snapshot.sources.length) row("Included items", "", true)
-      for (const source of snapshot.sources) {
-        row(source.date + "   " + source.kind, money(source.amount))
-        wrap((source.tenancyId ?? "Vacant property") + " / " + source.id)
-      }
+      write({ row, wrap })
       return pdf.save()
     },
     catch: invalidStored,
+  })
+export const statementPdf = (reference: string, date: string, snapshot: Snapshot, topUp = false) =>
+  renderPdf(reference, ({ row, wrap }) => {
+    const x = snapshot.breakdown
+    row(topUp ? "Landlord funds request" : "Landlord statement", reference, true)
+    wrap(snapshot.owner)
+    wrap(snapshot.address)
+    row("Through " + date, "Share " + pounds(BigInt(snapshot.shareBps)) + "%")
+    row("")
+    row("Opening balance", money(x.opening))
+    row("Cleared rent", money(x.rent))
+    row("Other receipts and adjustments", money(x.other))
+    row("Agency fees", money(-x.fee))
+    row("VAT", money(-x.vat))
+    row("Contractor invoices", money(-x.expenses))
+    row("Non-resident landlord tax withheld", money(-x.tax))
+    row("Change in maintenance float", money(-x.floatDelta))
+    row("Change in other retentions", money(-x.retentionDelta))
+    row("Net available", money(x.available), true)
+    row("Closing float", money(x.float))
+    row("Other funds retained", money(x.retention))
+    row("Carried balance", money(x.carry))
+    row(topUp ? "Top-up due" : "Landlord payment", money(topUp ? -x.available : x.payout), true)
+    if (topUp) {
+      row("Due date", addLondonDays(date, C.topUpDays))
+      wrap(
+        "Quote " +
+          reference +
+          " when paying the agency client account. Confirm bank instructions with the branch by phone.",
+      )
+    }
+    if (snapshot.sources.length) row("Included items", "", true)
+    for (const source of snapshot.sources) {
+      row(source.date + "   " + source.kind, money(source.amount))
+      wrap((source.tenancyId ?? "Vacant property") + " / " + source.id)
+    }
   })

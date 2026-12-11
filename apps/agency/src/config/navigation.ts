@@ -108,7 +108,9 @@ export function buildAgencyNavGroups(
         { id: "sales-properties", label: "Properties", icon: HouseIcon, count: counts.sales },
         { id: "sales-pipeline", label: "Valuation pipeline", icon: KanbanIcon },
         { id: "sales-applicants", label: "Applicants", icon: UserSearchIcon },
-        { id: "sales-offers", label: "Offers", icon: HandCoinsIcon, count: 3 },
+        { id: "sales-offers", label: "Offers", icon: HandCoinsIcon },
+        { id: "property-sales", label: "Progression", icon: FileSignatureIcon },
+        { id: "sales-report", label: "Sales reports", icon: BarChart3Icon },
       ],
     },
     {
@@ -146,7 +148,7 @@ export function buildAgencyNavGroups(
       items: [
         { id: "tenancies", label: "All tenancies", icon: FileSignatureIcon },
         { id: "tenancies-rent-increases", label: "Rent increases", icon: TrendingUpIcon },
-        { id: "tenancies-decants", label: "Decants", icon: HomeIcon, count: 2 },
+        { id: "tenancies-decants", label: "Decants", icon: HomeIcon },
       ],
     },
     {

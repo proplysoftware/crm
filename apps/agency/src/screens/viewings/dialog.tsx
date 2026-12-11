@@ -101,7 +101,12 @@ export function ViewingActionDialog({ command, keys, onClose }: Props) {
   const creating = action === "book" || action === "add" || action === "next"
   const slot = creating || action === "move"
   const changeAccess = action === "access" || action === "promote"
-  const hasAccess = action === "defaults" || changeAccess || action === "book" || action === "next"
+  const hasAccess =
+    action === "move" ||
+    action === "defaults" ||
+    changeAccess ||
+    action === "book" ||
+    action === "next"
   const required =
     v?.access.accessMethod === "office_keys" ? "Permission to use keys" : "Tenant will be present"
   const person = (id: string) =>
@@ -138,7 +143,11 @@ export function ViewingActionDialog({ command, keys, onClose }: Props) {
     <ActionDialog
       open
       title={url ? "Private link" : titles[action]}
-      description={[v?.applicantName, listing.address, v && formatDateTime(v.startAt)]
+      description={[
+        command.lead?.displayName ?? v?.applicantName,
+        listing.address,
+        v && formatDateTime(v.startAt),
+      ]
         .filter(Boolean)
         .join(" — ")}
       onOpenChange={(open) => {
@@ -181,7 +190,7 @@ export function ViewingActionDialog({ command, keys, onClose }: Props) {
         </>
       ) : (
         <>
-          {(action === "book" || action === "add") && (
+          {!command.lead && (action === "book" || action === "add" || action === "enquiry") && (
             <>
               {input("name", "Applicant name")}
               <div className="grid gap-3 sm:grid-cols-2">
@@ -191,7 +200,11 @@ export function ViewingActionDialog({ command, keys, onClose }: Props) {
               <p className="text-xs text-muted-foreground">
                 Give an email or phone number to match an existing contact.
               </p>
-              {select("source", "Source", ["direct", "enquiry", "portal", "walk_in"])}
+              {select(
+                "source",
+                "Source",
+                action === "enquiry" ? ["enquiry", "portal"] : ["direct", "walk_in"],
+              )}
               {(f.source === "enquiry" || f.source === "portal") &&
                 input("enquiryId", "Enquiry reference")}
               {check("qualify", "Record requirements")}
@@ -454,6 +467,11 @@ export function ViewingActionDialog({ command, keys, onClose }: Props) {
               ].flatMap((x) => (x ? [label(x)] : []))}
             />
           )}
+          {action === "share" &&
+            check(
+              "marketing",
+              "Include listing totals, price ratings, common concerns and previously shared summaries",
+            )}
           {(action === "share" || (action === "feedback" && !v?.sharedWithOwnerAt)) &&
             input("summary", "Summary for the owner", "textarea")}
           {action === "link" && v && (

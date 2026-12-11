@@ -293,6 +293,9 @@ importers:
 
   apps/resident:
     dependencies:
+      '@proply/auth':
+        specifier: workspace:*
+        version: link:../../packages/auth
       '@proply/client':
         specifier: workspace:*
         version: link:../../packages/client

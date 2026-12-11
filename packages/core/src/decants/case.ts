@@ -665,10 +665,7 @@ export function changeCase(before: DecantCase, action: Action, at: Date) {
               ? { ...e, status: "rejected" }
               : { ...e, status: "paid", paymentRef: action.paymentRef },
       )
-      if (!item.abatement && !item.returnedAt)
-        item.arrearsHeld = item.expenses.some(
-          (e) => e.tenantReimbursement && ["pending", "approved"].includes(e.status),
-        )
+
       break
     }
     case "upsertInsurerClaim":
@@ -727,6 +724,15 @@ export function changeCase(before: DecantCase, action: Action, at: Date) {
       topics.push("decant.case.closed")
       break
     }
+  }
+  if (!item.abatement && !terminal(item)) {
+    item.arrearsHeld =
+      item.complaintOpen ||
+      item.expenses.some(
+        (e) => e.tenantReimbursement && ["pending", "approved"].includes(e.status),
+      ) ||
+      !!item.returnedAt ||
+      item.status === "SurrenderAndNewTenancy"
   }
   if (item.request) checkPlan(item.request, item.intake.decantType, item.intake.hazard)
   if (!terminal(item) && item.status !== "CostReconciliation") policyWarning(item, stamp)

@@ -16,12 +16,18 @@ import {
   type ShellTopAction,
 } from "@proply/ui/components/app-shell"
 import { Badge } from "@proply/ui/components/badge"
-import { BillingOverview } from "@proply/ui/components/billing-overview"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { downloadPayoutFile, pounds, statementFigures } from "@proply/client/payouts"
+import { AppraisalDefinitionList } from "@proply/ui/components/appraisal-definition-list"
+import { Input } from "@proply/ui/components/input"
+import { Label } from "@proply/ui/components/label"
+import { apiOrigin, authClient, rpc } from "../lib/rpc"
 import { Button } from "@proply/ui/components/button"
 import {
   Card,
   CardAction,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardPanel,
   CardTitle,
@@ -29,13 +35,14 @@ import {
 import { DashboardHeader } from "@proply/ui/components/dashboard-header"
 import { Drive } from "@proply/ui/components/drive"
 import { FlipClock, useCountdown } from "@proply/ui/components/flip-clock"
-import { FolderView } from "@proply/ui/components/folder-view"
+import { ComplianceLinkEntry } from "@proply/ui/components/compliance-portal"
 import { InkStamp, StampSurface } from "@proply/ui/components/ink-stamp"
-import { Money } from "@proply/ui/components/money"
+import { Field, FieldLabel } from "@proply/ui/components/field"
+import { rentAmount, residentRentClient } from "@proply/client/arrears"
+import { ErrorAlert } from "@proply/ui/components/instruction-error-alert"
 import { PageHeader } from "@proply/ui/components/page-header"
 import { SegmentedControl, SegmentedControlItem } from "@proply/ui/components/segmented-control"
 import { SignaturePad } from "@proply/ui/components/signature-pad"
-import { Tabs, TabsList, TabsPanel, TabsTab } from "@proply/ui/components/tabs"
 import { Textarea } from "@proply/ui/components/textarea"
 import { toastManager } from "@proply/ui/components/toast"
 import { useTheme } from "@proply/ui/hooks/use-theme"
@@ -43,16 +50,9 @@ import { useTheme } from "@proply/ui/hooks/use-theme"
 import {
   CHECK_IN_INVENTORY_ITEMS,
   formatGbp,
-  LANDLORD_BILLING_PLAN,
-  LANDLORD_COMPLIANCE_FOLDERS,
-  LANDLORD_COMPLIANCE_ROOT_FILES,
   LANDLORD_DASHBOARD_DAYS,
   LANDLORD_NAV_GROUPS,
-  LANDLORD_NEXT_STATEMENT,
-  LANDLORD_PAYOUT_CARD,
-  LANDLORD_PORTFOLIO_USAGE,
   LANDLORD_PROPERTIES,
-  LANDLORD_STATEMENTS,
   LANDLORD_USER,
   type PortalPersona,
   RESIDENT_CONFIG,
@@ -62,14 +62,11 @@ import {
   TENANCY_SUMMARY,
   TENANT_DRIVE_FOLDERS,
   TENANT_DRIVE_TEMPLATES,
-  TENANT_MONEY_ACCOUNTS,
-  TENANT_MONEY_BILLS,
-  TENANT_MONEY_BUDGETS,
-  TENANT_MONEY_TRANSACTIONS,
   TENANT_NAV_GROUPS,
   TENANT_USER,
 } from "../data/resident-portal"
 
+const loadRent = residentRentClient(apiOrigin)
 function isResidentNavId(value: string): value is ResidentNavId {
   return (
     value === "tenant-home" ||
@@ -87,8 +84,182 @@ function isPortalPersona(value: string): value is PortalPersona {
 
 export function ResidentPortalScreen() {
   const { resolvedTheme, setPreference } = useTheme()
-  const [persona, setPersona] = useState<PortalPersona>("tenant")
-  const [activeNavId, setActiveNavId] = useState<ResidentNavId>("tenant-home")
+  const [deepLink] = useState(() => window.location.hash === "#landlord-statements")
+  const [persona, setPersona] = useState<PortalPersona>(deepLink ? "landlord" : "tenant")
+  const [activeNavId, setActiveNavId] = useState<ResidentNavId>(
+    deepLink ? "landlord-statements" : "tenant-home",
+  )
+  const queryClient = useQueryClient()
+  const session = authClient.useSession()
+  const authentication = useMutation({
+    mutationFn: async (data: FormData | null) => {
+      const result = data
+        ? await authClient.signIn.email({
+            email: String(data.get("email")).trim(),
+            password: String(data.get("password")),
+          })
+        : await authClient.signOut()
+      if (result.error) throw new Error("Unable to sign in or out.")
+      queryClient.removeQueries({ queryKey: ["ledger", "resident-rent"] })
+      queryClient.removeQueries({ queryKey: ["myStatements"] })
+      await session.refetch()
+    },
+    retry: false,
+  })
+  const showRent = activeNavId === "tenant-rent" || activeNavId === "landlord-overview"
+  const identity = session.data?.user.id
+  const accounts = useQuery({
+    queryKey: ["ledger", "resident-rent", identity],
+    enabled: showRent && !!identity,
+    queryFn: loadRent,
+    gcTime: 0,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    retry: false,
+  })
+  const linked = accounts.data?.filter((x) => x.role === persona) ?? []
+  const rentPanel = (
+    <>
+      {identity && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span>{session.data?.user.email}</span>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={authentication.isPending}
+            onClick={() => authentication.mutate(null)}
+          >
+            Sign out
+          </Button>
+        </div>
+      )}
+      {authentication.isError && (
+        <ErrorAlert
+          title="Could not change your sign-in"
+          message="Check your details and try again."
+        />
+      )}
+      {session.isPending || (identity && accounts.isPending) ? (
+        <p role="status">Loading rent accounts…</p>
+      ) : session.error || accounts.error ? (
+        <ErrorAlert
+          title="Rent accounts are unavailable"
+          message="Check your sign-in and try again."
+          onRetry={() => {
+            void session.refetch()
+            void accounts.refetch()
+          }}
+        />
+      ) : !identity ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Sign in to view your rent account</CardTitle>
+          </CardHeader>
+          <CardPanel>
+            <form
+              className="grid max-w-sm gap-3"
+              onSubmit={(e) => {
+                e.preventDefault()
+                authentication.mutate(new FormData(e.currentTarget))
+              }}
+            >
+              <Field>
+                <FieldLabel>Email</FieldLabel>
+                <Input type="email" name="email" required autoComplete="email" />
+              </Field>
+              <Field>
+                <FieldLabel>Password</FieldLabel>
+                <Input type="password" name="password" required autoComplete="current-password" />
+              </Field>
+              <Button type="submit" disabled={authentication.isPending}>
+                Sign in
+              </Button>
+            </form>
+          </CardPanel>
+        </Card>
+      ) : !linked.length ? (
+        <p>
+          No rent account is linked to this profile. Give your branch your user ID{" "}
+          <strong>{identity}</strong> to request access.
+        </p>
+      ) : (
+        linked.map((account, index) => (
+          <Card key={account.reference + index}>
+            <CardHeader>
+              <CardDescription>{account.reference}</CardDescription>
+              <CardTitle>{rentAmount(account.principalPence)} overdue rent</CardTitle>
+              {account.landlordAlert && <Badge variant="warning">Arrears escalated</Badge>}
+            </CardHeader>
+            <CardPanel className="grid gap-3 text-sm">
+              <p>Outstanding interest {rentAmount(account.interestPence)}</p>
+              <div className="grid grid-cols-3 gap-2 font-medium">
+                <span>Due date</span>
+                <span>Rent</span>
+                <span>Unpaid</span>
+              </div>
+              {account.demands.map((d, i) => (
+                <div
+                  key={d.dueDate + i}
+                  className="grid grid-cols-3 gap-2 border-t pt-2 tabular-nums"
+                >
+                  <span>{d.dueDate}</span>
+                  <span>{rentAmount(d.totalPence)}</span>
+                  <span>{rentAmount(d.balancePence)}</span>
+                </div>
+              ))}
+              {account.instalments && (
+                <>
+                  <h3 className="font-medium">Agreed repayment plan</h3>
+                  {account.instalments.map((item, i) => (
+                    <div className="flex flex-wrap justify-between gap-2" key={item.dueDate}>
+                      <span>{item.dueDate}</span>
+                      <span>
+                        {rentAmount(item.ongoingRentPence)} rent + {rentAmount(item.arrearsPence)}{" "}
+                        repayment
+                      </span>
+                      <Badge variant={i < account.paidCount ? "success" : "outline"}>
+                        {i < account.paidCount ? "Paid" : "Scheduled"}
+                      </Badge>
+                    </div>
+                  ))}
+                </>
+              )}
+            </CardPanel>
+          </Card>
+        ))
+      )}
+    </>
+  )
+  const signedIn = session.data?.user
+  const onStatements = persona === "landlord" && activeNavId === "landlord-statements"
+  const statements = useQuery({
+    queryKey: ["myStatements", signedIn?.id],
+    enabled: onStatements && !!signedIn,
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: true,
+    queryFn: async () => {
+      const [records, topUps] = await Promise.all([
+        rpc.ownerPayouts((c) => c.MyStatements({})),
+        rpc.ownerPayouts((c) => c.MyTopUps({})),
+      ])
+      return { records, topUps }
+    },
+  })
+  const download = useMutation({
+    mutationFn: async ({
+      statementId,
+      kind,
+    }: {
+      statementId: string
+      kind: "statement" | "nrl6" | "top_up"
+    }) =>
+      downloadPayoutFile(
+        await rpc.ownerPayouts((client) => client.MyStatementPdf({ statementId, kind })),
+      ),
+    gcTime: 0,
+  })
 
   const [checkInTarget] = useState(
     () => Date.now() + RESIDENT_CONFIG.checkInHoursRemaining * 3_600_000 + 22 * 60_000,
@@ -217,78 +388,35 @@ export function ResidentPortalScreen() {
 
       <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6 p-4 sm:p-6">
         {persona === "tenant" && activeNavId === "tenant-home" && (
-          <RepairsScreen key="tenant" role="tenant" />
+          <>
+            <Button render={<a href="/decants" />} className="w-fit" size="sm" variant="outline">
+              Accommodation
+            </Button>
+            <RepairsScreen key="tenant" role="tenant" />
+          </>
         )}
         {persona === "tenant" && activeNavId === "tenant-rent" && (
           <>
             <PageHeader
-              actions={<Badge variant="outline">TDP Ref {TENANCY_SUMMARY.tdpReference}</Badge>}
-              badge={<Badge variant="success">Deposit Protected (5-Week Cap)</Badge>}
-              description="Track your monthly rent standing order, custodial deposit protection, and statutory Renters' Rights Act notice countdowns."
-              title="Rent Ledger, Deposit & Statutory Notices"
+              title="Rent and repayment plans"
+              description="Check your rent charges, outstanding balances and agreed instalments."
             />
-
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {rentPanel}
+            {!identity && (
               <Card>
-                <CardHeader className="pb-2">
-                  <CardDescription>Current Monthly Rent</CardDescription>
-                  <CardTitle className="font-mono text-2xl">
-                    {formatGbp(RESIDENT_CONFIG.monthlyRentGbp)}
-                  </CardTitle>
+                <CardHeader>
+                  <CardTitle>Check-in inventory preview</CardTitle>
+                  <CardDescription>Example time remaining to sign the inventory</CardDescription>
                 </CardHeader>
-                <CardPanel className="pt-0 text-xs text-muted-foreground">
-                  Next due {TENANCY_SUMMARY.nextRentDueDate}
+                <CardPanel>
+                  <FlipClock
+                    className="text-[32px] sm:text-[40px]"
+                    label="Check-in inventory preview"
+                    units={flipUnits}
+                  />
                 </CardPanel>
               </Card>
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardDescription>Custodial TDP Deposit</CardDescription>
-                  <CardTitle className="font-mono text-2xl">
-                    {formatGbp(RESIDENT_CONFIG.depositProtectedGbp)}
-                  </CardTitle>
-                </CardHeader>
-                <CardPanel className="pt-0 text-xs text-muted-foreground">
-                  Protected {TENANCY_SUMMARY.prescribedInfoServed} (
-                  {RESIDENT_CONFIG.depositWeeksCap} wks)
-                </CardPanel>
-              </Card>
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardDescription>Rent Account Balance</CardDescription>
-                  <CardTitle className="font-mono text-2xl text-success-foreground">
-                    £0.00
-                  </CardTitle>
-                </CardHeader>
-                <CardPanel className="pt-0 text-xs text-muted-foreground">
-                  Up to date via Virtual IBAN
-                </CardPanel>
-              </Card>
-            </div>
-            <Card>
-              <CardHeader>
-                <CardTitle>Check-in inventory</CardTitle>
-                <CardDescription>
-                  Add comments and sign your inventory before the deadline.
-                </CardDescription>
-              </CardHeader>
-              <CardPanel>
-                <FlipClock
-                  className="text-[32px] sm:text-[40px]"
-                  label="Time remaining to sign check-in inventory"
-                  units={flipUnits}
-                />
-              </CardPanel>
-            </Card>
-
-            <Money
-              accounts={TENANT_MONEY_ACCOUNTS}
-              bills={TENANT_MONEY_BILLS}
-              budgets={TENANT_MONEY_BUDGETS}
-              productName="Rent & Deposit Ledger"
-              today={RESIDENT_CONFIG.referenceDateIso}
-              transactions={TENANT_MONEY_TRANSACTIONS}
-              userName={TENANT_USER.name}
-            />
+            )}
           </>
         )}
 
@@ -395,12 +523,13 @@ export function ResidentPortalScreen() {
               </Card>
             </StampSurface>
 
+            <ComplianceLinkEntry />
             <Drive
               folders={TENANT_DRIVE_FOLDERS}
               onOpenFolder={(folder) => {
                 toastManager.add({
                   title: `Opened ${folder.name}`,
-                  description: `${folder.files} statutory files verified and ready to download.`,
+                  description: `${folder.files} files in this folder.`,
                   type: "info",
                 })
               }}
@@ -426,9 +555,10 @@ export function ResidentPortalScreen() {
                 </Button>
               }
               badge={<Badge variant="success">100% Occupied (4 / 4)</Badge>}
-              description="Real-time portfolio rental income, landlord Works Authorisation Limit (WAL) approvals above £250, and compliance health across your London properties."
+              description="Real-time portfolio rental income, landlord Works Authorisation Limit (WAL) approvals above £250, and open requests across your London properties."
               title="Landlord Portfolio Overview"
             />
+            {rentPanel}
 
             <DashboardHeader
               currency="£"
@@ -465,14 +595,6 @@ export function ResidentPortalScreen() {
                             <Badge size="sm" variant="outline">
                               {property.postcode}
                             </Badge>
-                            <Badge
-                              size="sm"
-                              variant={
-                                property.complianceStatus === "All Valid" ? "success" : "warning"
-                              }
-                            >
-                              {property.complianceStatus}
-                            </Badge>
                           </div>
                           {liveAction && (
                             <span className="text-muted-foreground text-xs">{liveAction}</span>
@@ -495,137 +617,195 @@ export function ResidentPortalScreen() {
           </>
         )}
 
-        {persona === "landlord" && activeNavId === "landlord-statements" && (
+        {onStatements && (
           <>
             <PageHeader
+              title="Statements and payouts"
+              description={signedIn?.email ?? "Sign in with the email your agency has on file."}
               actions={
-                <Badge variant="outline">
-                  HMRC NRL {RESIDENT_CONFIG.nrlWithholdingPercent}% Active
-                </Badge>
+                signedIn && (
+                  <Button
+                    variant="outline"
+                    disabled={authentication.isPending}
+                    onClick={() => authentication.mutate(null)}
+                  >
+                    Sign out
+                  </Button>
+                )
               }
-              badge={<Badge variant="success">ARLA Client Money Protected</Badge>}
-              description="Review monthly landlord statements, 10% + VAT management fees, 20% Non-Resident Landlord tax withholdings, minimum maintenance float and cleared BACS payouts."
-              title="Landlord Statements & Payouts"
             />
-
-            <Tabs defaultValue="overview">
-              <TabsList>
-                <TabsTab value="overview">Statements & BACS Payouts</TabsTab>
-                <TabsTab value="nrl-summary">NRL & Fee Breakdown</TabsTab>
-              </TabsList>
-
-              <TabsPanel className="mt-4" value="overview">
-                <BillingOverview
-                  billingEmail={LANDLORD_USER.email}
-                  card={LANDLORD_PAYOUT_CARD}
-                  className="max-w-none"
-                  currency="£"
-                  invoices={LANDLORD_STATEMENTS}
-                  next={LANDLORD_NEXT_STATEMENT}
-                  onChangePlan={() =>
-                    toastManager.add({
-                      title: "Management terms inquiry logged",
-                      description: "Your portfolio director will contact you regarding fee terms.",
-                      type: "info",
-                    })
-                  }
-                  onDownload={(statement) =>
-                    toastManager.add({
-                      title: `Downloaded ${statement.id}.pdf`,
-                      description: `Finalized statement for ${statement.date} (${formatGbp(statement.amount)}).`,
-                      type: "success",
-                    })
-                  }
-                  onExport={() =>
-                    toastManager.add({
-                      title: "Annual tax pack exported",
-                      description: "CSV & PDF landlord income-and-expenditure ledger ready.",
-                      type: "success",
-                    })
-                  }
-                  onUpdateCard={() =>
-                    toastManager.add({
-                      title: "Payout bank verification required",
-                      description: "Changing BACS payout sort code requires 2FA verification.",
-                      type: "warning",
-                    })
-                  }
-                  plan={LANDLORD_BILLING_PLAN}
-                  subtitle="Cleared BACS disbursements, management fees and HMRC NRL deductions"
-                  title="Vance Holdings Portfolio Account"
-                  usage={LANDLORD_PORTFOLIO_USAGE}
-                />
-              </TabsPanel>
-
-              <TabsPanel className="mt-4" value="nrl-summary">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>November 2026 Projected Statement Calculation</CardTitle>
-                    <CardDescription>
-                      Double-entry client account reconciliation before BACS release on 03 Nov 2026
-                    </CardDescription>
-                  </CardHeader>
-                  <CardPanel className="flex flex-col gap-3 text-sm">
-                    {LANDLORD_NEXT_STATEMENT.lines.map((line) => (
-                      <div
-                        className="flex items-center justify-between border-b pb-2.5 last:border-b-0 last:pb-0"
-                        key={line.label}
+            {signedIn && authentication.isError && (
+              <ErrorAlert title="Could not sign out" message="Try again." />
+            )}
+            {session.isPending ? (
+              <p role="status">Checking access…</p>
+            ) : !signedIn ? (
+              <Card className="max-w-md">
+                <CardHeader>
+                  <CardTitle>Landlord sign in</CardTitle>
+                </CardHeader>
+                <CardPanel>
+                  <form
+                    className="grid gap-4"
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      authentication.mutate(new FormData(e.currentTarget))
+                    }}
+                  >
+                    <Label className="grid">
+                      Email
+                      <Input name="email" type="email" autoComplete="email" required />
+                    </Label>
+                    <Label className="grid">
+                      Password
+                      <Input
+                        name="password"
+                        type="password"
+                        autoComplete="current-password"
+                        required
+                      />
+                    </Label>
+                    {authentication.isError && (
+                      <p role="alert">Sign-in failed. Check your details or contact your agency.</p>
+                    )}
+                    <Button type="submit" disabled={authentication.isPending}>
+                      Sign in
+                    </Button>
+                  </form>
+                </CardPanel>
+              </Card>
+            ) : statements.isPending ? (
+              <p role="status">Loading statements…</p>
+            ) : statements.isError ? (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Unable to load statements</CardTitle>
+                  <CardAction>
+                    <Button variant="outline" onClick={() => statements.refetch()}>
+                      Retry
+                    </Button>
+                  </CardAction>
+                </CardHeader>
+              </Card>
+            ) : !statements.data.records.length && !statements.data.topUps.length ? (
+              <Card>
+                <CardHeader>
+                  <CardTitle>No statements available</CardTitle>
+                  <CardDescription>
+                    Your agency can check your portal access. Completed statements will appear here.
+                  </CardDescription>
+                </CardHeader>
+              </Card>
+            ) : (
+              <div className="grid gap-4">
+                {download.isError && (
+                  <p role="alert">
+                    Unable to verify the document. Refresh your statements and try again.
+                  </p>
+                )}
+                {statements.data.topUps.map((request) => (
+                  <Card key={request.statementId}>
+                    <CardHeader>
+                      <CardTitle>Funds requested for {request.address}</CardTitle>
+                      <CardDescription>
+                        Confirm payment details with your branch by phone. Quote {request.reference}
+                        .
+                      </CardDescription>
+                      <CardAction>{pounds(request.amount)}</CardAction>
+                    </CardHeader>
+                    <CardFooter>
+                      <Button
+                        variant="outline"
+                        disabled={download.isPending}
+                        onClick={() =>
+                          download.mutate({ statementId: request.statementId, kind: "top_up" })
+                        }
                       >
-                        <span className="text-muted-foreground">{line.label}</span>
-                        <span className="font-mono font-medium tabular-nums">
-                          {line.amount < 0 ? "-" : ""}
-                          {formatGbp(Math.abs(line.amount))}
+                        Download original request
+                      </Button>
+                    </CardFooter>
+                  </Card>
+                ))}
+                {statements.data.records.map((s) => (
+                  <Card key={s.id}>
+                    <CardHeader>
+                      <CardTitle>{s.snapshot.address}</CardTitle>
+                      <CardDescription>
+                        {s.number} through {s.cutoff}
+                      </CardDescription>
+                      <CardAction>
+                        <Badge
+                          variant={
+                            s.status === "returned"
+                              ? "error"
+                              : s.status === "paid"
+                                ? "success"
+                                : "secondary"
+                          }
+                        >
+                          {s.status === "paid"
+                            ? "Payment sent"
+                            : s.status === "returned"
+                              ? "Payment returned"
+                              : "No transfer"}
+                        </Badge>
+                      </CardAction>
+                    </CardHeader>
+                    <CardPanel className="grid gap-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span>{s.snapshot.owner}</span>
+                        <span className="font-semibold text-xl tabular-nums">
+                          {pounds(s.snapshot.breakdown.payout)}
                         </span>
                       </div>
-                    ))}
-                    <div className="flex items-center justify-between rounded-xl bg-muted/50 px-4 py-3 font-semibold">
-                      <span>Estimated Net BACS Payout</span>
-                      <span className="font-mono text-base tabular-nums">
-                        {formatGbp(
-                          LANDLORD_NEXT_STATEMENT.lines.reduce((sum, l) => sum + l.amount, 0),
-                        )}
-                      </span>
-                    </div>
-                  </CardPanel>
-                </Card>
-              </TabsPanel>
-            </Tabs>
+                      {s.status === "returned" && (
+                        <p role="alert">
+                          Contact your agency by phone to verify your payout details.
+                        </p>
+                      )}
+                      <details>
+                        <summary className="cursor-pointer text-sm font-medium">
+                          Statement breakdown
+                        </summary>
+                        <AppraisalDefinitionList
+                          className="mt-3"
+                          items={statementFigures(s.snapshot.breakdown)}
+                        />
+                      </details>
+                    </CardPanel>
+                    <CardFooter>
+                      <Button
+                        disabled={download.isPending}
+                        variant="outline"
+                        onClick={() => download.mutate({ statementId: s.id, kind: "statement" })}
+                      >
+                        Download statement PDF
+                      </Button>
+                      {s.taxCertificate && (
+                        <Button
+                          className="ml-2"
+                          variant="outline"
+                          disabled={download.isPending}
+                          onClick={() => download.mutate({ statementId: s.id, kind: "nrl6" })}
+                        >
+                          Annual tax certificate
+                        </Button>
+                      )}
+                    </CardFooter>
+                  </Card>
+                ))}
+              </div>
+            )}
           </>
         )}
 
         {persona === "landlord" && activeNavId === "landlord-compliance" && (
           <>
             <PageHeader
-              actions={
-                <Button
-                  onClick={() =>
-                    toastManager.add({
-                      title: "EICR renewal instructed for Landmark Pinnacle E14",
-                      description:
-                        "NICEIC electrical inspection ordered ahead of the 42-day expiry window.",
-                      type: "success",
-                    })
-                  }
-                  size="sm"
-                >
-                  <ShieldCheckIcon />
-                  Instruct EICR Renewal (E14)
-                </Button>
-              }
-              badge={<Badge variant="warning">15 / 16 Valid — 1 Due in 42d</Badge>}
-              description="Property-by-property UK statutory certificates including Gas Safety (CP12), 5-Year EICR, EPC (MEES Band E+ compliant), Custodial TDP and HMO licensing."
-              title="Landlord Compliance Vault"
+              title="Property compliance"
+              description="Review costs and send inspection reports for verification."
             />
-
-            <FolderView
-              files={LANDLORD_COMPLIANCE_ROOT_FILES}
-              folders={LANDLORD_COMPLIANCE_FOLDERS}
-              me="AV"
-              members={["AV", "HS"]}
-              name="Statutory Compliance Vault"
-              path={["Vance Holdings Portfolio", "Compliance Certificates"]}
-              workspace="Landlord Portal"
-            />
+            <ComplianceLinkEntry />
           </>
         )}
       </div>

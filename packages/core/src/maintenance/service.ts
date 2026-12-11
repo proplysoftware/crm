@@ -62,6 +62,9 @@ import { createIssue } from "./intake"
 import { instruct, quoteAction, type Action } from "./dispatch"
 import { orderFor, work } from "./work"
 import { billing } from "./billing"
+import { landlordNotice } from "./notices"
+import { inviteParticipants } from "./links"
+import { activeRenewals, reviewRenewal } from "./renewals"
 import { notifyChanges } from "./notifications"
 
 export const staffDocument = Effect.fn("Repair.file")(function* (
@@ -89,6 +92,7 @@ export const getDesk = Effect.fn("Repair.desk")(function* (
     })
     .pipe(Effect.orDie)
   const issue = query.issueId ? yield* staffIssue(actor, query.issueId) : null
+  if (query.branchId && issue && query.branchId !== issue.branchId) return yield* forbidden()
   const branchId = issue?.branchId ?? query.branchId ?? branches[0]?.id
   if (!branchId || !branches.some((b) => b.id === branchId)) return yield* forbidden()
   const p = yield* staffPrincipal(actor, branchId)
@@ -200,6 +204,7 @@ export const getDesk = Effect.fn("Repair.desk")(function* (
     limit: p.limit,
     targets,
     suppliers,
+    renewals: yield* activeRenewals(p, at),
     issue,
     issues,
     status: issue ? issueStatus(issue) : null,
@@ -238,7 +243,8 @@ const merge = Effect.fn("Repair.merge")(function* (
   if (
     [i, duplicate].some(
       (x) =>
-        x.orders.some((o) => o.invoice) ||
+        x.orders.some((o) => o.invoice || o.reversed?.length) ||
+        !!x.landlordNotices?.length ||
         x.source === "viewing" ||
         x.source === "compliance" ||
         x.source === "decant" ||
@@ -352,6 +358,16 @@ export const changeIssue = Effect.fn("Repair.change")(function* (
   const previousOrders = i.orders.length
   let result = receipt(id, i.reference)
   switch (c["_tag"]) {
+    case "landlordNotice": {
+      if (!manager(p) || !p.userId || !i.escalated || i.remediation || !i.target.terms.landlordId)
+        return yield* forbidden()
+      yield* verifyCurrent(p, i.target)
+      const letter = yield* landlordNotice(p, p.userId, i, c.body, at)
+      i.files = [...i.files, letter]
+      i.landlordNotices = [...(i.landlordNotices ?? []), letter]
+      note(i, at, "internal", "Landlord notice prepared for " + i.reference + ".")
+      break
+    }
     case "authority": {
       if (
         i.authority !== "landlord_self_managed" ||
@@ -461,6 +477,7 @@ export const changeIssue = Effect.fn("Repair.change")(function* (
     }
     case "invoice":
     case "approveInvoice":
+    case "reverseInvoice":
     case "returnInvoice":
     case "dispute":
     case "resolve":
@@ -483,7 +500,8 @@ export const changeIssue = Effect.fn("Repair.change")(function* (
         : "maintenance.issue.status_changed",
     "reason" in c ? (c.reason ?? undefined) : undefined,
   )
-  yield* notifyChanges(p, i, i.messages.slice(before))
+  yield* inviteParticipants(p, i, at, c)
+  if (c["_tag"] !== "merge") yield* notifyChanges(p, i, i.messages.slice(before))
   return result
 })
 
@@ -527,6 +545,7 @@ const execute = Effect.fn("Repair.execute")(function* (
     yield* audit(p, c.grantId, "maintenance.link_revoked")
     return receipt(c.grantId)
   }
+  if (c["_tag"] === "reviewRenewal") return yield* reviewRenewal(p, c, at)
   return yield* setup(actor, p, c)
 })
 export const maintenanceCommand = (actor: StaffActor, input: StaffRequest) =>

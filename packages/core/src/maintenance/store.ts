@@ -22,6 +22,7 @@ import {
 } from "@proply/db"
 import { Audit, Ids, Outbox, Tasks, Transaction, hasBranchAccess, now } from "../platform"
 import { fail, forbidden, missing, issueStatus, conflict, type Repair } from "./domain"
+import { validatePdf } from "../accounting/pdf"
 import { REPAIRS as C } from "./config"
 
 export interface Scope {
@@ -283,11 +284,7 @@ export const saveIssue = Effect.fn("Repair.save")(function* (
   yield* audit(p, issue.id, action, detail)
   yield* publish(p, issue.id, topic)
 })
-export const attach = Effect.fn("Repair.attach")(function* (
-  p: Scope,
-  owner: { issueId: string } | { draftId: string },
-  file: Upload,
-) {
+export const validateUpload = Effect.fn("Repair.validateUpload")(function* (file: Upload) {
   const bytes = Buffer.from(file.content, "base64")
   const sig =
     file.mediaType === "application/pdf"
@@ -302,11 +299,25 @@ export const attach = Effect.fn("Repair.attach")(function* (
     /[\\/\p{Cc}]/u.test(file.name)
   )
     return yield* fail("Choose a valid PDF, JPEG or PNG file.", "INVALID")
+  if (file.mediaType === "application/pdf")
+    yield* validatePdf(file.content).pipe(
+      Effect.mapError(() =>
+        fail("Upload a readable PDF without encryption or active content.", "INVALID"),
+      ),
+    )
+  return hash(bytes)
+})
+export const attach = Effect.fn("Repair.attach")(function* (
+  p: Scope,
+  owner: { issueId: string } | { draftId: string },
+  file: Upload,
+) {
+  const sha256 = yield* validateUpload(file)
   const id = yield* (yield* Ids).make("media")
   const db = yield* Database
   yield* db
     .insert(maintenanceDocuments)
-    .values({ ...scopeOf(p), ...owner, id, ...file, sha256: hash(bytes) })
+    .values({ ...scopeOf(p), ...owner, id, ...file, sha256 })
     .pipe(Effect.orDie)
   return { id, name: file.name, mediaType: file.mediaType } satisfies DocumentRef
 })
@@ -319,7 +330,7 @@ export const document = Effect.fn("Repair.document")(function* (
   const row = yield* db.query.maintenanceDocuments
     .findFirst({ where: { ...scopeOf(s), id, issueId } })
     .pipe(Effect.orDie)
-  if (!row) return yield* missing()
+  if (!row || hash(Buffer.from(row.content, "base64")) !== row.sha256) return yield* missing()
   return yield* decode(Upload, row)
 })
 export const currentVisit = (order: WorkOrder) => order.visits.at(-1)

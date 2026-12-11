@@ -3,7 +3,9 @@ import type { StaffActor } from "@proply/contracts/appraisal"
 import type { Recipient, ReviewLink } from "@proply/contracts/rent-increases"
 import { and, Database, eq, isNull, rentIncreaseLinks as links } from "@proply/db"
 
+import { londonDate } from "../appraisal/domain/dates"
 import { Ids, now } from "../platform"
+import { occupiedOn } from "./source"
 import { REVIEW } from "./config"
 import { forbidden, inactive, missing } from "./errors"
 import { isManager, atomic, readCase, record, sha256, staffAccess, type ReviewCase } from "./store"
@@ -102,7 +104,11 @@ export const resolveLink = Effect.fn("RentIncrease.resolveLink")(function* (
     const tenant = yield* db.query.tenancyParties
       .findFirst({ where: { tenancyId: review.source.tenancyId, partyId: recipient.id } })
       .pipe(Effect.orDie)
-    if (!tenant || tenant.movedOutDate || !["lead_tenant", "tenant"].includes(tenant.role))
+    if (
+      !tenant ||
+      !occupiedOn(tenant, londonDate(at)) ||
+      !["lead_tenant", "tenant"].includes(tenant.role)
+    )
       return yield* inactive()
   } else {
     const instruction = yield* db.query.instructions

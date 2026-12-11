@@ -1,9 +1,16 @@
 import { Effect } from "effect"
-import { Forbidden, NotFound, type StaffActor } from "@proply/contracts/appraisal"
+import {
+  Forbidden,
+  NotFound,
+  type StaffActor,
+  MaterialInfoPartA,
+} from "@proply/contracts/appraisal"
 import {
   Access,
   type Booking,
   type Defaults,
+  type Enquiry,
+  type EnquiryConversion,
   type FollowOn,
   KeySummary,
   type RegisterKey,
@@ -29,6 +36,7 @@ import {
   staffMemberships,
   valuationAppointments,
   valuations,
+  viewingEnquiries,
   viewingDefaults,
   viewingSiteVisits,
   viewings,
@@ -56,6 +64,7 @@ import { getViewing } from "./queries"
 import {
   bookingGuard,
   event,
+  ensureOpen,
   keyScope,
   loadMarket,
   loadState,
@@ -73,7 +82,10 @@ import {
 } from "./state"
 import { VIEWING_CONFIG as C } from "./viewing.config"
 
-const applicant = Effect.fn("Viewing.applicant")(function* (m: Market, input: Booking) {
+const applicant = Effect.fn("Viewing.applicant")(function* (
+  m: Market,
+  input: Pick<Booking, "applicant" | "applicantPartyId">,
+) {
   const db = yield* Database,
     ids = yield* Ids
   if (input.applicantPartyId) {
@@ -126,7 +138,7 @@ const applicant = Effect.fn("Viewing.applicant")(function* (m: Market, input: Bo
 
 const demand = Effect.fn("Viewing.demand")(function* (
   m: Market,
-  input: Booking,
+  input: Pick<Booking, "matchId" | "requirementId" | "qualification">,
   applicantPartyId: string,
 ) {
   const db = yield* Database,
@@ -141,7 +153,9 @@ const demand = Effect.fn("Viewing.demand")(function* (
     : undefined
   if (
     input.matchId &&
-    (!match || (input.requirementId && match.requirementId !== input.requirementId))
+    (!match ||
+      match.status === "out_of_budget" ||
+      (input.requirementId && match.requirementId !== input.requirementId))
   )
     return yield* invalid("Choose a match on this listing for the applicant.")
   let requirementId = input.requirementId ?? match?.requirementId ?? null
@@ -163,6 +177,16 @@ const demand = Effect.fn("Viewing.demand")(function* (
   } else if (input.qualification) {
     if (input.qualification.kind !== kind)
       return yield* invalid("The applicant requirements do not match the listing.")
+    const frequency =
+      kind === "renting"
+        ? (yield* stored(MaterialInfoPartA, m.listing.materialInfo)).rentFrequency
+        : null
+    if (
+      input.qualification.kind === "renting" &&
+      input.qualification.maxRentPence !== undefined &&
+      !frequency
+    )
+      return yield* invalid("Record the advertised rent period before matching a rent budget.")
     requirementId = yield* ids.make("requirement")
     yield* db
       .insert(requirements)
@@ -172,14 +196,16 @@ const demand = Effect.fn("Viewing.demand")(function* (
         organisationId: m.organisationId,
         branchId: m.branchId,
         kind,
-        qualification: input.qualification,
+        qualification: frequency
+          ? { ...input.qualification, rentFrequency: frequency }
+          : input.qualification,
       })
       .pipe(Effect.orDie)
   }
   if (match)
     yield* db
       .update(propertyMatches)
-      .set({ status: "viewed" })
+      .set({ status: match.status === "sent" || match.status === "viewed" ? "viewed" : "booked" })
       .where(eq(propertyMatches.id, match.id))
       .pipe(Effect.orDie)
   yield* db
@@ -362,14 +388,103 @@ export const setDefaults = (actor: StaffActor, input: typeof Defaults.Type) =>
     }),
   )
 
+export const recordEnquiry = (actor: StaffActor, input: typeof Enquiry.Type) =>
+  transaction(
+    Effect.gen(function* () {
+      yield* requireAccess(actor)
+      const m = yield* loadMarket(actor.organisationId, input.listingId, actor)
+      yield* ensureOpen(m)
+      const applicantPartyId = yield* applicant(m, input)
+      const { requirementId } = yield* demand(m, input, applicantPartyId)
+      const db = yield* Database,
+        ids = yield* Ids
+      const id = yield* ids.make("viewingEnquiry")
+      const [saved] = yield* db
+        .insert(viewingEnquiries)
+        .values({
+          id,
+          organisationId: m.organisationId,
+          branchId: m.branchId,
+          listingId: m.listingId,
+          source: input.source,
+          reference: input.reference?.trim() || null,
+          applicantPartyId,
+          requirementId,
+        })
+        .onConflictDoNothing()
+        .returning()
+        .pipe(Effect.orDie)
+      if (!saved)
+        return yield* conflict("ENQUIRY_EXISTS", "That enquiry reference is already registered.")
+      const audit = yield* Audit,
+        outbox = yield* Outbox
+      yield* audit.record({
+        organisationId: m.organisationId,
+        actorUserId: actor.userId,
+        entityType: "enquiry",
+        entityId: id,
+        action: "enquiry.received",
+        detail: m.listingId,
+      })
+      yield* outbox.enqueue({
+        organisationId: m.organisationId,
+        branchId: m.branchId,
+        entity: "listing",
+        entityId: m.listingId,
+        topic: "enquiry.received",
+      })
+      return { enquiryId: id }
+    }),
+  )
+const bindEnquiry = Effect.fn("Viewing.bindEnquiry")(function* (m: Market, input: Booking) {
+  if (!input.enquiryId) {
+    if (input.source === "match" && !input.matchId)
+      return yield* invalid("Choose an applicant match.")
+    return input
+  }
+  const db = yield* Database
+  const row = yield* db.query.viewingEnquiries
+    .findFirst({
+      where: {
+        id: input.enquiryId,
+        organisationId: m.organisationId,
+        branchId: m.branchId,
+        listingId: m.listingId,
+      },
+    })
+    .pipe(Effect.orDie)
+  if (!row) return yield* new NotFound({ entity: "enquiry", id: input.enquiryId })
+  if (
+    input.matchId ||
+    input.applicant ||
+    input.qualification ||
+    (input.applicantPartyId && input.applicantPartyId !== row.applicantPartyId) ||
+    (input.requirementId && input.requirementId !== row.requirementId) ||
+    (input.source && input.source !== row.source)
+  )
+    return yield* invalid("Use the original enquiry, applicant and requirement.")
+  if (
+    yield* db.query.viewings
+      .findFirst({ where: { enquiryId: row.id, organisationId: m.organisationId } })
+      .pipe(Effect.orDie)
+  )
+    return yield* conflict("ENQUIRY_CONVERTED", "This enquiry has already been converted.")
+  return {
+    ...input,
+    applicantPartyId: row.applicantPartyId,
+    source: row.source === "portal" ? ("portal" as const) : ("enquiry" as const),
+    ...(row.requirementId && { requirementId: row.requirementId }),
+  }
+})
 const createBooking = Effect.fn("Viewing.create")(function* (
   actor: StaffActor,
-  input: Booking,
+  request: Booking,
   parent?: Row,
 ) {
   const db = yield* Database,
     ids = yield* Ids
-  const m = yield* loadMarket(actor.organisationId, input.listingId, actor)
+  const m = yield* loadMarket(actor.organisationId, request.listingId, actor)
+  const input: Booking = yield* bindEnquiry(m, request)
   const guard = yield* bookingGuard(actor, m, input)
   const times = yield* slot(input.startAt, input.endAt)
   const provisional = input.provisional ?? false
@@ -410,7 +525,7 @@ const createBooking = Effect.fn("Viewing.create")(function* (
     )
       return yield* invalid("Use the existing site visit's confirmed arrangements.")
     access = yield* stored(Access, s.access)
-    const occupancy = yield* resolveOccupancy(actor, m, access, d.startAt, false)
+    const occupancy = yield* resolveOccupancy(actor, m, access, d, false)
     if (
       occupancy.tenancyId !== s.tenancyId ||
       JSON.stringify(occupancy.affectedOccupierPartyIds) !==
@@ -446,7 +561,7 @@ const createBooking = Effect.fn("Viewing.create")(function* (
         : times
     if (times.startAt < window.startAt || times.endAt > window.endAt)
       return yield* invalid("The block must contain the applicant's slot.")
-    const occupancy = yield* resolveOccupancy(actor, m, access, window.startAt, provisional)
+    const occupancy = yield* resolveOccupancy(actor, m, access, window, provisional)
     const assignedUserId = input.assignedUserId ?? actor.userId
     warnings = yield* checkClashes(
       actor,
@@ -548,6 +663,18 @@ export const book = (actor: StaffActor, input: Booking) =>
       return yield* createBooking(actor, input)
     }),
   )
+export const convertEnquiry = (actor: StaffActor, input: typeof EnquiryConversion.Type) =>
+  transaction(
+    Effect.gen(function* () {
+      yield* requireAccess(actor)
+      const db = yield* Database
+      const lead = yield* db.query.viewingEnquiries
+        .findFirst({ where: { id: input.enquiryId, organisationId: actor.organisationId } })
+        .pipe(Effect.orDie)
+      if (!lead) return yield* new NotFound({ entity: "enquiry", id: input.enquiryId })
+      return yield* createBooking(actor, { ...input, listingId: lead.listingId })
+    }),
+  )
 export const bookFollowOn = (actor: StaffActor, input: typeof FollowOn.Type) =>
   transaction(
     Effect.gen(function* () {
@@ -581,7 +708,7 @@ const move = Effect.fn("Viewing.move")(function* (
     db = yield* Database
   yield* requirePending(v)
   const rescheduling = "newStartAt" in input
-  const access = !rescheduling && input.access ? input.access : a
+  const access = input.access ?? a
   const provisional = input.provisional ?? v.provisional
   const guard = yield* bookingGuard(actor, m, input)
   const window = rescheduling ? yield* slot(input.newStartAt, input.newEndAt) : d
@@ -594,7 +721,7 @@ const move = Effect.fn("Viewing.move")(function* (
   const rows = yield* siblings(s.id)
   if (rows.some((row) => row.status === "attended" || row.status === "no_show"))
     return yield* blocked("VISIT_STARTED", "The site visit has already started.")
-  const occupancy = yield* resolveOccupancy(actor, m, access, window.startAt, provisional)
+  const occupancy = yield* resolveOccupancy(actor, m, access, window, provisional)
   const warnings = yield* checkClashes(
     actor,
     m,
@@ -647,6 +774,8 @@ const move = Effect.fn("Viewing.move")(function* (
   let first = true
   for (const row of rows) {
     if (isTerminal(row.status)) continue
+    if (row.rescheduleRequest || s.rescheduleRequest)
+      yield* resolveTask(m, "viewing_access:" + row.id, "Visit rescheduled")
     const times =
       s.viewingMode === "block_slot"
         ? { startAt: new Date(+row.startAt + delta), endAt: new Date(+row.endAt + delta) }

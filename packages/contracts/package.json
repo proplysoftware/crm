@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./compliance": "./src/compliance/index.ts",
     "./events": "./src/events.ts",
+    "./sales/http": "./src/sales/http.ts",
     "./lettings": "./src/lettings/index.ts",
     "./appraisal": "./src/appraisal/index.ts",
     "./viewing": "./src/viewing/index.ts",

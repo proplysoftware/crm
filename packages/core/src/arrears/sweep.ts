@@ -8,7 +8,8 @@ import { days, sendWindow, workingDay, workingDays } from "./calendar"
 import { setPause } from "./commands"
 import { cancelPending, lastStageDelivery, queue } from "./delivery"
 import { processInterest, reserveRecovery } from "./finance"
-import type { Review } from "./position"
+import { now } from "../platform"
+import { readPosition, type Review } from "./position"
 import {
   activePlan,
   activeStatus,
@@ -22,7 +23,7 @@ import {
   principal,
   suspectedReceipt,
 } from "./rules"
-import { blocked, digest, event, problem, scope, task } from "./store"
+import { blocked, digest, event, problem, scope, task, save, lockCase, type Scope } from "./store"
 
 const abortStale = Effect.fn("Arrears.abortStale")(function* (review: Review) {
   const { position: p, account: a, at, today } = review
@@ -261,6 +262,42 @@ const open = Effect.fn("Arrears.open")(function* (
     )
   yield* event(a, a.id, null, reversed ? "arrears.case.reopened" : "arrears.case.opened", oldestDue)
 })
+export const reconcileRentReceipt = Effect.fn("Arrears.reconcileRentReceipt")(function* (
+  ctx: Scope,
+  tenancyId: string,
+  reversed: boolean,
+) {
+  const db = yield* Database
+  const row = yield* db.query.arrearsCases
+    .findFirst({ where: { ...scope(ctx), tenancyId }, columns: { id: true } })
+    .pipe(Effect.orDie)
+  if (!row) return
+  const current = yield* lockCase(row.id, { ...scope(ctx), tenancyId })
+  if (["debt_recovery", "written_off"].includes(current.state.outcome)) return
+  const at = yield* now
+  const review = yield* readPosition(current, at, true)
+  const { account: a, position: p, today } = review
+  const due = overdue(p, today)
+  const first = due[0]
+  yield* reserveRecovery(review)
+  if (!first && a.state.outcome === "open") {
+    yield* processInterest(review, null, "auto")
+    yield* clear(review)
+    yield* save(a, at)
+  } else if (reversed && first && activeStatus(p.status) && a.state.outcome !== "open") {
+    yield* open(review, first.dueDate, principal(due), true)
+    yield* save(a, at)
+  } else if (a.state.outcome === "open") {
+    yield* cancelPending(a.id)
+    if (reversed)
+      yield* task(
+        a,
+        "reversal:" + digest(p.demands),
+        "Review dishonoured rent for " + p.reference,
+        at,
+      )
+  }
+})
 export const sweep = Effect.fn("Arrears.sweep")(function* (
   review: Review,
   userId: string | null = null,
@@ -325,6 +362,17 @@ export const sweep = Effect.fn("Arrears.sweep")(function* (
     }
   }
   yield* alerts(review)
+  if (review.life?.notice?.kind === "section_8" && !a.state.notice) {
+    yield* cancelPending(a.id)
+    yield* task(
+      a,
+      "notice:" + review.life.notice.deemedOn,
+      "Verify Section 8 service for " + p.reference,
+      at,
+    )
+    if (userId) return yield* blocked("A Section 8 notice already exists on this tenancy.")
+    return
+  }
   if (!ready || guard.length) return
   const plan = activePlan(a.state)
   if (plan && userId) return yield* blocked("An approved payment plan is active.")

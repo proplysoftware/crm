@@ -36,16 +36,7 @@ import { getHolding } from "./holding"
 import { activationReadiness } from "./lifecycle"
 import { moveInRecord, openingBills } from "./move-in"
 import { applicationMembers, checksFor, memberFigures, readiness } from "./people"
-import {
-  blocked,
-  corporate,
-  currentTerms,
-  financialRole,
-  link,
-  market,
-  rosterData,
-  today,
-} from "./shared"
+import { blocked, corporate, currentTerms, link, market, rosterData, today } from "./shared"
 import { agreements } from "./signing"
 import { depositCaps, getTenancy, requireLettingsAccess } from "./tenancy"
 
@@ -270,6 +261,7 @@ export const lettingsGet = Effect.fn("Lettings.get")(function* (actor: StaffActo
     : []
   const charges = tenancy && move ? yield* openingBills(tenancy, move) : []
   const caps = corporate(terms) ? null : depositCaps(terms)
+  const accounts = actor.role === "accounts"
   const result = {
     ...terms,
     id,
@@ -290,15 +282,21 @@ export const lettingsGet = Effect.fn("Lettings.get")(function* (actor: StaffActo
     today: yield* today,
     reason: offer?.reason ?? application?.reason ?? null,
     offer: offer ?? null,
-    members,
-    checks: checks.map((c) =>
-      financialRole(actor) || actor.role === "negotiator" ? c : { ...c, annualIncomePence: null },
-    ),
+    members: accounts ? members.map((m) => ({ ...m, dateOfBirth: null })) : members,
+    checks: accounts ? checks.map((c) => ({ ...c, annualIncomePence: null })) : checks,
     blockers,
     holding: holding ?? null,
     next,
     previous,
-    tenancy,
+    tenancy:
+      accounts && tenancy
+        ? {
+            ...tenancy,
+            parties: tenancy.parties.map((member) => ({ ...member, dateOfBirth: null })),
+          }
+        : tenancy,
+    writtenTermsProof: accounts ? null : (move?.writtenTermsProof ?? null),
+    representativeId: move?.representativeId ?? null,
     inspection,
     keys,
     envelopes,

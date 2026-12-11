@@ -5,7 +5,7 @@ import {
   StoredItems,
   type Command,
   type HoldReason,
-  type StatementItem,
+  StatementItem,
 } from "@proply/contracts/payouts"
 import { and, eq, payoutCycles, payoutOwners, payoutSchedules, payoutStatements } from "@proply/db"
 import { publicLinks } from "../appraisal/services/messages"
@@ -26,7 +26,7 @@ import { saveFile, statementPdf } from "./files"
 import { requireCash } from "./funds"
 import { transfer } from "./ledger"
 import { nextDue } from "./schedule"
-import { notify, occupants, ownerGate, payeeFor, setDue } from "./setup"
+import { managedVacancy, notify, occupants, ownerGate, payeeFor, setDue } from "./setup"
 import {
   type Desk,
   type ScheduleRow,
@@ -44,6 +44,7 @@ import {
   result,
   signal,
   task,
+  topUpRef,
 } from "./shared"
 
 const changed = () =>
@@ -83,25 +84,110 @@ const liveItems = Effect.fn("Payout.liveItems")(function* (
     : []
   if (permitted.length !== tenancyIds.length)
     return yield* invalid("An allocation belongs to another tenancy or agreement.")
+  const feeIds = sources
+    .filter((item) => item.kind === "fee" && item.amountPence > 0n && item.pairedDemandId)
+    .map((item) => item.id)
+  const cancelled = feeIds.length
+    ? yield* ctx.db.query.lettingInvoices
+        .findMany({
+          where: { ...ctx.scope, propertyId, id: { in: feeIds }, status: "cancelled" },
+          columns: { id: true },
+        })
+        .pipe(Effect.orDie)
+    : []
+  const validSource = Schema.is(StatementItem)
   for (const source of sources) {
+    const { kind, amountPence, vatPence } = source
     if (
       source.propertyId !== propertyId ||
-      (source.tenancyId === null && source.kind !== "contractor") ||
-      (source.amountPence < 0n && source.kind !== "adjustment") ||
-      source.vatPence < 0n ||
-      (source.kind === "fee" && source.vatPence > source.amountPence)
+      !validSource(source) ||
+      (amountPence >= 0n
+        ? vatPence < 0n || vatPence > amountPence
+        : vatPence > 0n || vatPence < amountPence)
     )
       return yield* invalidStored()
     if (
-      source.kind === "fee" &&
+      kind === "fee" &&
+      amountPence > 0n &&
       source.pairedDemandId &&
-      (!source.pairedDemandClearedPence || !source.pairedDemandTotalPence)
+      (!source.pairedDemandClearedPence || !source.pairedDemandTotalPence) &&
+      !cancelled.some((i) => i.id === source.id)
     )
       return yield* conflict(
         "A fee includes unpaid rent. Split the invoice against cleared receipts in Accounts.",
       )
   }
   return sources
+})
+
+const receiptOwners = Effect.fn("Payout.receiptOwners")(function* (
+  ctx: Desk,
+  propertyId: string,
+  sources: readonly StatementItem[],
+  owners: readonly { partyId: string }[],
+) {
+  const receipts = sources.filter((s) => s.kind === "landlord_receipt")
+  const byItem = new Map<string, string>()
+  const byOwner = new Map<string, bigint>()
+  if (!receipts.length) return { byItem, byOwner }
+  const where = { ...ctx.scope, propertyId }
+  const credits = receipts.filter((i) => i.amountPence > 0n).map((i) => i.id)
+  const debits = receipts.filter((i) => i.amountPence < 0n).map((i) => i.id)
+  const reversals = debits.length
+    ? yield* ctx.db.query.bankPayments
+        .findMany({
+          where: {
+            ...where,
+            journalEntryId: { in: debits },
+            originalReceiptId: { isNotNull: true },
+          },
+        })
+        .pipe(Effect.orDie)
+    : []
+  const ids = [
+    ...credits,
+    ...reversals.flatMap((r) => (r.originalReceiptId ? [r.originalReceiptId] : [])),
+  ]
+  const payments = ids.length
+    ? yield* ctx.db.query.bankPayments
+        .findMany({
+          where: { ...where, id: { in: ids }, kind: "landlord_receipt", direction: "in" },
+        })
+        .pipe(Effect.orDie)
+    : []
+  const requests = yield* ctx.db.query.payoutStatements
+    .findMany({
+      where: { ...where, topUp: { isNotNull: true }, status: { ne: "deleted" } },
+      columns: { id: true, ownerId: true },
+    })
+    .pipe(Effect.orDie)
+  for (const receipt of receipts) {
+    const paymentId =
+      receipt.amountPence < 0n
+        ? reversals.find((r) => r.journalEntryId === receipt.id)?.originalReceiptId
+        : receipt.id
+    const payment = payments.find((p) => p.id === paymentId)
+    if (
+      !payment ||
+      payment.tenancyId !== receipt.tenancyId ||
+      payment.amountPence !==
+        (receipt.amountPence < 0n ? -receipt.amountPence : receipt.amountPence)
+    )
+      return yield* invalidStored()
+    const ref = payment.reference.trim().toUpperCase()
+    const matches = requests.filter((r) => topUpRef(r.id) === ref)
+    const ownerId =
+      matches.length === 1
+        ? matches[0]?.ownerId
+        : owners.length === 1 && receipt.tenancyId !== null && !ref.startsWith("TOP-")
+          ? owners[0]?.partyId
+          : undefined
+    if (!ownerId || !owners.some((o) => o.partyId === ownerId))
+      return yield* conflict("Match the landlord receipt to a single top-up reference in Accounts.")
+    byItem.set(receipt.id, ownerId)
+    byOwner.set(ownerId, (byOwner.get(ownerId) ?? 0n) + receipt.amountPence)
+  }
+  return { byItem, byOwner }
 })
 
 const assess = Effect.fn("Payout.assess")(function* (
@@ -116,6 +202,12 @@ const assess = Effect.fn("Payout.assess")(function* (
   if (!property || property.archivedAt || !plan.due)
     return yield* conflict("The payout agreement is not active.")
   const active = yield* occupants(ctx, propertyId)
+  if (
+    !active.length &&
+    (plan.service !== "fully_managed" ||
+      (yield* managedVacancy(ctx, propertyId))?.id !== plan.instructionId)
+  )
+    return yield* conflict("Verify the signed management agreement for this vacant property.")
   if (active.some((t) => t.instructionId !== plan.instructionId || t.serviceLevel !== plan.service))
     return yield* conflict("The active tenancy does not match the payout agreement.")
   if (final && (active.some((t) => t.status !== "ending") || plan.retention > 0n))
@@ -146,11 +238,13 @@ const assess = Effect.fn("Payout.assess")(function* (
     sum(sources.filter((i) => i.kind === kind).map((i) => i.amountPence))
   const vat = sum(sources.filter((i) => i.kind === "fee").map((i) => i.vatPence))
   const taxableOther = total("recharge") + total("adjustment")
+  const receipts = yield* receiptOwners(ctx, propertyId, sources, owners)
   const amounts = computeLandlordPayoutWaterfall({
     owners,
     date: cutoff,
     rent: total("rent"),
-    other: taxableOther + total("landlord_receipt"),
+    other: taxableOther,
+    ownerReceipts: receipts.byOwner,
     taxableOther,
     fee: total("fee") - vat,
     vat,
@@ -164,6 +258,18 @@ const assess = Effect.fn("Payout.assess")(function* (
   const lines = owners.map(() => new Array<(typeof Snapshot.Type.sources)[number]>())
   const distributed = new Map<string, bigint>()
   for (const item of sources) {
+    const recipient = receipts.byItem.get(item.id)
+    if (recipient) {
+      const i = owners.findIndex((o) => o.partyId === recipient)
+      lines[i]?.push({
+        id: item.id,
+        kind: item.kind,
+        amount: item.amountPence,
+        date: item.date,
+        tenancyId: item.tenancyId,
+      })
+      continue
+    }
     const allocate = (key: string, value: bigint) => {
       const start = distributed.get(key) ?? 0n
       const prior = apportion(start, owners)
@@ -306,7 +412,7 @@ const advance = Effect.fn("Payout.advance")(function* (
   if (final || plan.cadence === "move_in_only") due = null
   else if (due && plan.cadence !== "on_receipt") {
     do {
-      due = nextDue(due, plan.cadence)
+      due = nextDue(due, plan.cadence, plan.firstDue)
     } while (due && due <= cutoff)
   }
   yield* ctx.db
@@ -350,6 +456,7 @@ const refresh = Effect.fn("Payout.refresh")(function* (
     const negative = (yield* decodeSnapshot(row)).breakdown.available < 0n
     const reason = gate ?? (draft ? draft.hold : negative ? "negative_balance" : null)
     const hold = reason === "negative_balance" && retainProof ? null : reason
+    if (ctx.automated && hold === row.hold && (!draft || draft.revision === row.revision)) continue
     const [saved] = yield* ctx.db
       .update(payoutStatements)
       .set({
@@ -397,7 +504,8 @@ export const dispatchStatement = Effect.fn("Payout.dispatch")(function* (
     subject,
     subject +
       " is ready. Sign in to your landlord portal to view your statement and payment details. " +
-      links.residentUrl,
+      links.residentUrl +
+      "/#landlord-statements",
   )
 })
 
@@ -406,6 +514,7 @@ type Review = Command<
   | "deleteDraftStatement"
   | "finalizeStatement"
   | "requestLandlordTopUp"
+  | "recordClearedTopUp"
   | "confirmDeficitCarryForward"
 >
 export const review = Effect.fn("Payout.review")(function* (ctx: Desk, input: Review) {
@@ -423,6 +532,10 @@ export const review = Effect.fn("Payout.review")(function* (ctx: Desk, input: Re
     .pipe(Effect.orDie)
   if (input["_tag"] === "deleteDraftStatement") {
     if (cycle.lockedAt) return yield* conflict("A co-owner already locked this cycle.")
+    if (rows.some((r) => r.topUp !== null))
+      return yield* conflict(
+        "A funds request is linked to these drafts. Keep the payment reference available.",
+      )
     yield* ctx.db
       .update(payoutStatements)
       .set({ status: "deleted" })
@@ -445,10 +558,69 @@ export const review = Effect.fn("Payout.review")(function* (ctx: Desk, input: Re
   const snapshot = yield* decodeSnapshot(row)
   const x = snapshot.breakdown
   const sources = yield* decodeItems(cycle)
+  if (input["_tag"] === "recordClearedTopUp") {
+    if (!row.topUp || row.hold !== "negative_balance" || x.available >= 0n || cycle.lockedAt)
+      return yield* conflict("An outstanding funds request is required.")
+    const requestReference = topUpRef(id)
+    if (
+      input.amount > row.topUp ||
+      input.amount > -x.available ||
+      input.paymentDate > ctx.today ||
+      input.bankMovementId === requestReference
+    )
+      return yield* invalid("Check the outstanding amount, clearing date and bank transaction ID.")
+    const current = yield* assess(ctx, plan, row.cutoff, cycle.final, true)
+    if (
+      !current.drafts.some(
+        (d) =>
+          d.ownerId === ownerId && d.revision === row.revision && d.hold === "negative_balance",
+      )
+    )
+      return yield* changed()
+    const tenancyId = sources[0]?.tenancyId
+    const location =
+      tenancyId && sources.every((i) => i.tenancyId === tenancyId)
+        ? { tenancyId }
+        : { tenancyId: null, propertyId }
+    const receipt = yield* ctx.ledger.receive(ctx.actor, {
+      ...location,
+      branchId: ctx.scope.branchId,
+      kind: "landlord_receipt",
+      idempotencyKey: "wf10:topup:" + fingerprint(input.bankMovementId),
+      reference: requestReference,
+      paymentDate: input.paymentDate,
+      amountPence: input.amount,
+    })
+    if (sources.some((source) => source.id === receipt.id))
+      return yield* conflict("This payment is already on the statement.")
+    yield* refresh(ctx, plan, cycle, rows)
+    yield* signal(ctx, "accounts.statement.top_up_received", {
+      id,
+      propertyId,
+      partyId: ownerId,
+      amount: input.amount,
+      bankPaymentId: receipt.id,
+    })
+    return result(receipt.id, [id])
+  }
   if (input["_tag"] === "requestLandlordTopUp") {
-    if (x.available >= 0n || row.topUp !== null || row.carryProof)
+    if (
+      row.hold !== "negative_balance" ||
+      x.available >= 0n ||
+      row.topUp !== null ||
+      row.carryProof ||
+      cycle.lockedAt
+    )
       return yield* conflict("A top-up cannot be requested for this statement.")
-    const ref = "TOP-" + id.slice(0, 8).toUpperCase()
+    const current = yield* assess(ctx, plan, row.cutoff, cycle.final, false)
+    if (
+      !current.drafts.some(
+        (d) =>
+          d.ownerId === row.ownerId && d.revision === row.revision && d.hold === "negative_balance",
+      )
+    )
+      return yield* changed()
+    const ref = topUpRef(id)
     const bytes = yield* statementPdf(ref, ctx.today, snapshot, true)
     const sha256 = yield* saveFile(ctx, id, "top_up", ref + ".pdf", bytes)
     yield* ctx.db
@@ -461,7 +633,11 @@ export const review = Effect.fn("Payout.review")(function* (ctx: Desk, input: Re
       ownerId,
       id,
       "Client account top-up requested",
-      "Please contact your branch and quote " + ref + " to restore your client balance.",
+      "Please review your top-up request in the landlord portal. Confirm bank details with your branch by phone and quote " +
+        ref +
+        ". " +
+        (yield* publicLinks).residentUrl +
+        "/#landlord-statements",
     )
     yield* signal(ctx, "accounts.statement.top_up_requested", { id, amount: -x.available, sha256 })
     return result(id)
@@ -473,7 +649,10 @@ export const review = Effect.fn("Payout.review")(function* (ctx: Desk, input: Re
       row.hold !== "negative_balance" ||
       x.available >= 0n ||
       plan.service === "let_only" ||
-      !sources.some((i) => !i.paid && (i.kind === "contractor" || i.kind === "fee"))
+      x.fee + x.vat + x.expenses < -x.available ||
+      !sources.some(
+        (i) => !i.paid && i.amountPence > 0n && (i.kind === "contractor" || i.kind === "fee"),
+      )
     )
       return yield* conflict("Only deferred contractor or fee debt can be carried.")
     yield* ctx.db

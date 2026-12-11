@@ -265,6 +265,7 @@ export const State = S.Struct({
   renewal: opt(S.Struct({ ...Renewal.fields, endDate: DateOnly, signed: opt(Evidence) })),
   swap: opt(Swap),
   piDue: opt(DateOnly),
+  piTenantIds: S.optional(list(Id)),
   notice: opt(Notice),
   possession: opt(Possession),
   deceased: opt(Evidence),
@@ -309,6 +310,7 @@ export const ResidentReview = S.Struct({
   refundPence: Pence,
 })
 export const LifecycleData = S.Struct({
+  piRecipients: S.Array(S.Struct({ partyId: Id, name: Evidence })),
   agreements: S.Array(S.Struct({ id: Id, category: S.String, title: S.String })),
   nextTermStart: opt(DateOnly),
   unpaidRent: S.Array(
@@ -316,7 +318,7 @@ export const LifecycleData = S.Struct({
   ),
   claims: S.Array(S.Struct({ id: Id, amountPence: Pence })),
   source: Source,
-  keys: S.Array(S.Struct({ keySetId: Id, tag: S.String })),
+  keys: S.Array(S.Struct({ keySetId: Id, tag: S.String, holderPartyId: Id })),
   state: State,
   today: DateOnly,
   depositCapPence: opt(Pence),

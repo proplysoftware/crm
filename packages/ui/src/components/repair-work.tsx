@@ -43,10 +43,11 @@ export function WorkActions({ order: o, change, keys, occupied = true }: WorkPro
         <Expand title={staff ? "Arrange a visit" : "Propose a visit"}>
           <ActionForm
             label="Save appointment"
-            submit={(f, key) =>
+            submit={async (f, key) =>
               change(
                 {
                   _tag: "book",
+                  ...(value(f, "access") === "notice" ? { noticeProof: await attachment(f) } : {}),
                   orderId,
                   startsAt: instant(f, "start"),
                   endsAt: instant(f, "end"),
@@ -83,6 +84,12 @@ export function WorkActions({ order: o, change, keys, occupied = true }: WorkPro
                   label="Access arrangements, emergency reason or written notice record"
                   optional
                 />
+                {occupied && (
+                  <Attachment
+                    label="Copy served on all occupiers, required for written notice"
+                    optional
+                  />
+                )}
                 <Expand title="Manager overrides">
                   <Field
                     name="dependency"
@@ -363,10 +370,12 @@ export function StaffInvoice({
   order: o,
   change,
   role,
+  closed,
 }: {
   order: WorkOrder
   change: Change
   role: Desk["role"]
+  closed: boolean
 }) {
   const inv = o.invoice
   if (!inv) return null
@@ -419,6 +428,33 @@ export function StaffInvoice({
           </ActionForm>
         </>
       )}
+      {!closed &&
+        ["manager", "admin"].includes(role) &&
+        o.status === "invoiced" &&
+        !inv.dispute && (
+          <Expand title="Correct this invoice">
+            <p className="text-sm">
+              Reverse the unpaid invoice and linked charges. The replacement needs a new supplier
+              reference.
+            </p>
+            <ActionForm
+              secondary
+              label="Reverse invoice"
+              submit={(f, key) =>
+                change(
+                  {
+                    _tag: "reverseInvoice",
+                    orderId,
+                    reason: value(f, "reason"),
+                  },
+                  key,
+                )
+              }
+            >
+              <Field name="reason" label="Reason for reversal" />
+            </ActionForm>
+          </Expand>
+        )}
       {inv.dispute && <Badge variant="info">{human(inv.dispute)}</Badge>}
       {finance && inv.tenantInvoiceId && !inv.dispute && (
         <Dispute change={change} orderId={orderId} />

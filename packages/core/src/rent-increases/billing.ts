@@ -75,7 +75,7 @@ export const splitPeriod = (t: RentReviewSource, outcome: Outcome) => {
   const vacate = t.vacateDate
   const until = vacate ? addLondonDays(vacate, 1) : null
   const parts = []
-  if (next !== outcome.effectiveDate) {
+  if (next !== outcome.effectiveDate && outcome.rentPence !== t.rentPence) {
     const start = periodStart(t, outcome.effectiveDate)
     parts.push(segment(start, outcome.effectiveDate, t.rentPence * periods))
     parts.push(
@@ -86,7 +86,12 @@ export const splitPeriod = (t: RentReviewSource, outcome: Outcome) => {
       ),
     )
   }
-  if (vacate && until && vacate >= next && nextPeriod(t, until) !== until)
+  if (
+    vacate &&
+    until &&
+    (vacate >= next || outcome.rentPence === t.rentPence) &&
+    nextPeriod(t, until) !== until
+  )
     parts.push(segment(periodStart(t, vacate), until, outcome.rentPence * periods))
   return parts
 }

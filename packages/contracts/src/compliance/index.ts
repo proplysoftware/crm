@@ -58,9 +58,14 @@ export const ProgrammeAction = S.Union([
   action("cancel", { reason: Reason }),
   action("schedule", { dueDate: CalendarDay }),
   action("upload", { inspection: Inspection, file: FileUpload }),
-  action("review", { decision: S.Literals(["approve", "reject"]), note: Reason }),
+  action("use_completion", { inspection: Inspection, documentId: Identifier }),
+  action("review", {
+    contractorId: S.optionalKey(Identifier),
+    decision: S.Literals(["approve", "reject"]),
+    note: Reason,
+  }),
   action("settle_visit", { reason: Reason }),
-  action("resolve", { file: FileUpload, note: Reason }),
+  action("resolve", { file: FileUpload, note: Reason, contractorId: S.optionalKey(Identifier) }),
   action("serve", { delivery: TenantService }),
   action("authority", { proof: Reason }),
   action("access", { attempt: AccessAttempt, file: FileUpload }),
@@ -88,6 +93,7 @@ export const IssueLink = S.Struct({
 })
 export type IssueLink = typeof IssueLink.Type
 export const Register = S.Struct({
+  branches: S.Array(S.Struct({ id: Identifier, name: S.String })),
   programmes: S.Array(ProgrammeSummary),
   assets: S.Array(Asset),
   definitions: S.Array(ProgrammeDefinition),
@@ -136,5 +142,10 @@ export class ComplianceRpcs extends RpcGroup.make(
 export class CompliancePortalRpcs extends RpcGroup.make(
   call("CompliancePortal", token, PortalInfo),
   call("CompliancePortalFile", token, FileUpload),
+  call(
+    "ComplianceConfirmDownload",
+    { ...token, checksum: S.String.check(S.isPattern(/^[0-9a-f]{64}$/)) },
+    S.Boolean,
+  ),
   call("CompliancePortalSubmit", { ...token, action: PortalAction }, S.Boolean),
 ) {}
