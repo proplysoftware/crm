@@ -1,4 +1,3 @@
-import { lettingMoveIns } from "@proply/db"
 import { permanentDecantSurrender } from "./decant"
 import { lifecyclePack } from "./reports"
 import { PDFDocument } from "pdf-lib"
@@ -6,9 +5,8 @@ import { signed, signing } from "./evidence-fixture"
 import { RentReviewSetup, TenancyId } from "@proply/contracts/rent-increases"
 import { RentReviewBillingLive, configureReview, createReview, getReview } from "../rent-increases"
 import { terms } from "../rent-increases/fixtures"
-import { instructions, tenancyTerms } from "@proply/db"
 import { assert, describe, layer } from "@effect/vitest"
-import { Effect, Layer, Schema as S } from "effect"
+import { Effect, Layer, Result, Schema as S } from "effect"
 import { TestClock } from "effect/testing"
 import { OrganisationId, type StaffActor } from "@proply/contracts/appraisal"
 import { LifecycleView, type Action, type Command } from "@proply/contracts/tenancy"
@@ -16,10 +14,15 @@ import {
   Database,
   depositReviewLinks,
   eq,
+  instructions,
   keySets,
+  lettingMoveIns,
   parties,
   tenancies,
   tenancyParties,
+  tenancyLifecycles,
+  tenancyLifecycleEvents,
+  tenancyTerms,
 } from "@proply/db"
 import {
   createCharge,
@@ -34,6 +37,7 @@ import { hasDatabase } from "../appraisal/services/test-fixtures"
 import { ScenarioServices } from "../appraisal/services/test-scenarios"
 import { getTenancy } from "../lettings"
 import { checkoutTenancyKeys, listTenancyKeys } from "../viewing"
+import { withViewings } from "../viewing/fixtures"
 import { sweepTenancy } from "./jobs"
 import { LifecycleDependencies } from "./ports"
 import { depositRespond, depositReview } from "./resident"
@@ -119,6 +123,75 @@ describe.skipIf(!hasDatabase)("WF05 lifecycle", () => {
       excludeTestServices: true,
     },
   )("PostgreSQL", (test) => {
+    test.effect(
+      "serialises independent staff writes, worker ticks and competing resident decisions",
+      () =>
+        withViewings(({ actor, occupy, tenancyId }) =>
+          Effect.gen(function* () {
+            yield* occupy
+            const { db, view, run } = yield* open(actor, tenancyId, 100001n)
+            yield* Effect.gen(function* () {
+              const { version } = (yield* view()).source
+              const first = executeLifecycle(actor, {
+                tenancyId,
+                version,
+                command: setup,
+                idempotencyKey: "setup-retry",
+              })
+              const [a, b] = yield* Effect.all([first, first], { concurrency: 2 })
+              assert.deepEqual(a, b)
+              const serve = (idempotencyKey: string) =>
+                Effect.result(
+                  executeLifecycle(actor, {
+                    tenancyId,
+                    version: a.version,
+                    command: notice,
+                    idempotencyKey,
+                  }),
+                )
+              const attempts = yield* Effect.all([serve("serve-first"), serve("serve-second")], {
+                concurrency: 2,
+              })
+              assert.lengthOf(attempts.filter(Result.isSuccess), 1)
+              const tick = sweepTenancy(actor, tenancyId)
+              const outcomes = yield* Effect.all([tick, tick], { concurrency: 2 })
+              assert.sameMembers(outcomes, [true, false])
+              yield* run(checkout)
+              const receipt = yield* run({ _tag: "propose", lines: [line], authority: "Owner" })
+              const token = receipt.reviewUrl?.split("/").at(-1) ?? ""
+              const decide = (disputed: string[]) =>
+                Effect.result(
+                  depositRespond({
+                    token,
+                    idempotencyKey: crypto.randomUUID(),
+                    response: { disputed, reason: disputed.length ? "Disputed" : null },
+                  }),
+                )
+              const responses = yield* Effect.all([decide([]), decide([line.id])], {
+                concurrency: 2,
+              })
+              assert.lengthOf(responses.filter(Result.isSuccess), 1)
+              const final = yield* view()
+              assert.equal(final.source.version, version + 6)
+              assert.lengthOf(final.history, 6)
+            }).pipe(
+              Effect.ensuring(
+                Effect.gen(function* () {
+                  yield* db
+                    .delete(depositReviewLinks)
+                    .where(eq(depositReviewLinks.tenancyId, tenancyId))
+                  yield* db
+                    .delete(tenancyLifecycleEvents)
+                    .where(eq(tenancyLifecycleEvents.tenancyId, tenancyId))
+                  yield* db
+                    .delete(tenancyLifecycles)
+                    .where(eq(tenancyLifecycles.tenancyId, tenancyId))
+                }).pipe(Effect.orDie),
+              ),
+            )
+          }),
+        ),
+    )
     test.effect("requires a complete signed surrender with matching tenancy and category", () =>
       withBooks(({ actor, branchId, tenancyId }) =>
         Effect.gen(function* () {
@@ -533,6 +606,47 @@ describe.skipIf(!hasDatabase)("WF05 lifecycle", () => {
           ),
       )
     }
+    test.effect("schedules each expiry window once and appends an unchanged periodic term", () =>
+      withBooks(({ actor, tenancyId }) =>
+        Effect.gen(function* () {
+          const { db, view } = yield* open(actor, tenancyId)
+          const endDate = days(today, 90)
+          yield* db
+            .update(tenancies)
+            .set({ tenancyType: "assured_shorthold", termMonths: 12, endDate })
+            .where(eq(tenancies.id, tenancyId))
+          yield* db
+            .insert(tenancyTerms)
+            .values({
+              id: "initial_" + tenancyId,
+              tenancyId,
+              startDate: "2026-01-01",
+              endDate,
+              rentPence: 100001n,
+              termMonths: 12,
+            })
+          for (const [elapsed, alert] of [
+            [0, 90],
+            [30, 60],
+            [91, null],
+          ] as const) {
+            yield* Effect.gen(function* () {
+              yield* TestClock.setTime(Date.parse(days(today, elapsed) + "T12:00:00Z"))
+              assert.isTrue(yield* sweepTenancy(actor, tenancyId))
+              assert.isFalse(yield* sweepTenancy(actor, tenancyId))
+              assert.equal((yield* view()).state.expiryAlert, alert)
+            }).pipe(Effect.provide(TestClock.layer()))
+          }
+          const t = yield* getTenancy(actor, tenancyId)
+          assert.equal(t.tenancyType, "assured_periodic")
+          assert.equal(t.originalTermStartDate, "2026-01-01")
+          assert.equal(t.startDate, days(endDate, 1))
+          assert.isNull(t.endDate)
+          assert.equal(t.rentPence, 100001n)
+          assert.lengthOf(yield* db.query.tenancyTerms.findMany({ where: { tenancyId } }), 2)
+        }),
+      ),
+    )
     test.effect(
       "rolls forward the next expiry after a signed renewal and keeps the original term",
       () =>
