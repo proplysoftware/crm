@@ -140,17 +140,6 @@ export const StoredItems = Schema.Array(
     pairedDemandClearedPence: nullable(money),
   }).check(validTenancy),
 )
-export const Funds = Schema.Struct({
-  clearedPence: Schema.BigInt,
-  retentionPence: Schema.BigInt,
-  availablePence: Schema.BigInt,
-})
-export const BankPosition = Schema.Struct({
-  bankAccountId: nullable(id),
-  latestFeedAt: nullable(Schema.String),
-  reconciled: Schema.Boolean,
-})
-export const Posting = Schema.Struct({ id })
 export const SequenceRows = Schema.Array(Schema.Struct({ value: Schema.Int }))
 const command = <const T extends string, F extends Schema.Struct.Fields>(tag: T, fields: F) =>
   Schema.TaggedStruct(tag, fields)
@@ -305,7 +294,6 @@ export const PayoutDesk = Schema.Struct({
   branchId: id,
   branches: Schema.Array(Schema.Struct({ id, name: Schema.String })),
   today: BusinessDate,
-  ledgerEnabled: Schema.Boolean,
   attestedAt: nullable(Schema.String),
   bankingEnabled: Schema.Boolean,
   properties: Schema.Array(plan),

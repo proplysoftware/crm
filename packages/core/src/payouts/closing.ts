@@ -4,7 +4,7 @@ import { Database } from "@proply/db"
 import { getTenancy } from "../lettings"
 import { Transaction } from "../platform"
 import { missing, sum } from "./domain"
-import { PayoutLedger, type PropertyScope } from "./ledger"
+import { ledger, type PropertyScope } from "./ledger"
 import { decodeItems } from "./shared"
 
 interface ClosingQuery extends PropertyScope {
@@ -16,7 +16,6 @@ export const getClosingStatus = Effect.fn("Payout.getClosingStatus")(function* (
   input: ClosingQuery,
 ) {
   const db = yield* Database
-  const ledger = yield* PayoutLedger
   const tx = yield* Transaction
   return yield* tx.run(
     Effect.gen(function* () {
