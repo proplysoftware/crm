@@ -419,7 +419,12 @@ export function sections(
               check("dispute." + l.id, l.description + " (" + sterling(l.amountPence) + ")"),
             ),
             opt("reason", "Resident’s reason for any dispute"),
-            text("proof", "Signed response reference"),
+            text(
+              "proof",
+              state.deceased
+                ? "Signed response from the estate representative"
+                : "Signed response reference",
+            ),
           ],
           "Leaving all items unchecked records full agreement.",
         ),

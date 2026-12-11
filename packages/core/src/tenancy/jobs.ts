@@ -36,6 +36,7 @@ const timedChange = Effect.fn("Tenancy.timedChange")(function* (
             ? "warning"
             : null
     if (alert && alert !== d.alert) {
+      yield* cancelPrompts(s, ["release"])
       yield* prompt(
         s,
         "release",

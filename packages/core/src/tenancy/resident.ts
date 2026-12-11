@@ -30,7 +30,12 @@ const openReview = Effect.fn("Tenancy.review")(function* (token: string, write: 
   )
   const current = yield* find()
   const at = yield* now
-  if (!current || source.leadTenantId !== current.partyId || current.expiresAt <= at)
+  if (
+    state.deceased ||
+    !current ||
+    source.leadTenantId !== current.partyId ||
+    current.expiresAt <= at
+  )
     return yield* inactive()
   return { source, state, at, current }
 })

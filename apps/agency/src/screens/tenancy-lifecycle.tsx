@@ -170,7 +170,7 @@ export function TenancyLifecycleScreen({ tenancyId }: { tenancyId: string }) {
   const [rows, setRows] = useState<string[]>([])
   const [selection, setSelection] = useState<ReadonlyMap<string, string>>(new Map())
   const [invalid, setInvalid] = useState("")
-  const [link, setLink] = useState<string | null>(null)
+  const [link, setLink] = useState<{ tenancyId: string; version: number; url: string } | null>(null)
   const term = selection.get("partySearch")?.trim() ?? ""
   const people = useQuery({
     queryKey: ["party", "tenancy-swap", tenancyId, term],
@@ -216,7 +216,9 @@ export function TenancyLifecycleScreen({ tenancyId }: { tenancyId: string }) {
     gcTime: 0,
     onSuccess: async (receipt) => {
       setEditing(null)
-      setLink(receipt.reviewUrl)
+      setLink(
+        receipt.reviewUrl ? { tenancyId, version: receipt.version, url: receipt.reviewUrl } : null,
+      )
       await Promise.all(
         ["tenancy", "tenancies", "rent-increases", "tasks"].map((entity) =>
           queries.invalidateQueries({ queryKey: [entity] }),
@@ -263,7 +265,12 @@ export function TenancyLifecycleScreen({ tenancyId }: { tenancyId: string }) {
   const current = editing?.version === s.version
   const tag = editing?.tag
   const repeat = tag === "checkout" || tag === "propose"
-  const showLink = state.settlement?.stage === "proposed" && link
+  const showLink =
+    state.settlement?.stage === "proposed" &&
+    !state.deceased &&
+    link?.tenancyId === tenancyId &&
+    link.version === s.version &&
+    link.url
   const warning = state.maintenanceDue
     ? "Maintenance has not confirmed the handover. The worker will retry."
     : state.deceased

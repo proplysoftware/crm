@@ -9,6 +9,7 @@ import { terms } from "../rent-increases/fixtures"
 import { instructions, tenancyTerms } from "@proply/db"
 import { assert, describe, layer } from "@effect/vitest"
 import { Effect, Layer, Schema as S } from "effect"
+import { TestClock } from "effect/testing"
 import { OrganisationId, type StaffActor } from "@proply/contracts/appraisal"
 import { LifecycleView, type Action, type Command } from "@proply/contracts/tenancy"
 import {
@@ -238,7 +239,7 @@ describe.skipIf(!hasDatabase)("WF05 lifecycle", () => {
     test.effect("preserves move-in inventory and utilities and supports a sole tenant estate", () =>
       withBooks(({ actor, tenancyId, lead }) =>
         Effect.gen(function* () {
-          const { db, run, view } = yield* open(actor, tenancyId)
+          const { db, run, view } = yield* open(actor, tenancyId, 100001n)
           yield* db.insert(lettingMoveIns).values({
             tenancyId,
             inspection: {
@@ -274,8 +275,54 @@ describe.skipIf(!hasDatabase)("WF05 lifecycle", () => {
           yield* Effect.flip(run(out))
           yield* run({ ...out, possession: "executor" })
           assert.isTrue((yield* view()).state.checkout?.possession === "executor")
+          const proposal = yield* run({ _tag: "propose", lines: [line], authority: "Owner" })
+          assert.isNull(proposal.reviewUrl)
+          assert.notInclude((yield* view()).actions, "reviewLink")
+          yield* Effect.flip(run({ _tag: "reviewLink" }))
+          yield* run({
+            _tag: "recordResponse",
+            proof: "Signed executor response",
+            disputed: [],
+            reason: null,
+          })
+          assert.equal((yield* view()).state.settlement?.stage, "agreed")
         }),
       ),
+    )
+    test.effect(
+      "escalates the deposit deadline once at each threshold without duplicate open tasks",
+      () =>
+        withBooks(({ actor, tenancyId, organisationId }) =>
+          Effect.gen(function* () {
+            const { db, run, view } = yield* open(actor, tenancyId, 100001n)
+            yield* run(setup)
+            yield* run(notice)
+            yield* sweepTenancy(actor, tenancyId)
+            yield* run(checkout)
+            yield* run({ _tag: "propose", lines: [], authority: "Owner approval" })
+            assert.equal((yield* view()).state.settlement?.dueOn, days(today, 10))
+            for (const [day, alert] of [
+              [6, null],
+              [7, "warning"],
+              [9, "urgent"],
+              [11, "breach"],
+            ] as const) {
+              yield* Effect.gen(function* () {
+                yield* TestClock.setTime(Date.parse(days(today, day) + "T12:00:00Z"))
+                assert.equal(yield* sweepTenancy(actor, tenancyId), !!alert)
+                assert.isFalse(yield* sweepTenancy(actor, tenancyId))
+              }).pipe(Effect.provide(TestClock.layer()))
+              assert.equal((yield* view()).state.settlement?.alert, alert)
+              const tasks = yield* db.query.tasks.findMany({
+                where: { organisationId, status: "open" },
+              })
+              assert.lengthOf(
+                tasks.filter((t) => t.dedupeKey?.startsWith("wf05:" + tenancyId + ":release:")),
+                1,
+              )
+            }
+          }),
+        ),
     )
     test.effect(
       "keeps Section 8 separate from vacancy and never bills ordinary rent on holdover",

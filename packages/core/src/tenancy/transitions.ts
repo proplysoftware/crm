@@ -348,6 +348,15 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
       const settlement = yield* propose(actor, s, state, c.lines, at)
       if (settlement.stage === "agreed")
         yield* prompt(s, "release", "Return the agreed deposit", today, true)
+      if (settlement.stage === "proposed")
+        yield* prompt(
+          s,
+          "response",
+          state.deceased
+            ? "Obtain the estate representative’s signed response"
+            : "Obtain a response to the deposit proposal",
+          today,
+        )
       return change(
         state,
         "deposit.settlement_proposed",
@@ -360,6 +369,8 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
       )
     }
     case "reviewLink":
+      if (state.deceased)
+        return yield* invalid("Record the estate representative’s signed response.")
       if (d?.stage !== "proposed")
         return yield* invalid("A review link requires proposed deductions.")
       return change(state, "deposit.link_issued", {})
@@ -373,6 +384,7 @@ export const transition = Effect.fn("Tenancy.transition")(function* (
       })
     case "adjudicate": {
       const settlement = yield* adjudicate(d, c, at)
+      yield* cancelPrompts(s, ["release"])
       yield* prompt(s, "release", "Execute the recorded deposit award", today, true)
       return change(state, "deposit.adjudicated", { settlement })
     }

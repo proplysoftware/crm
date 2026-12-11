@@ -63,7 +63,7 @@ export function availableActions(
   } else if (!d && manage) out.push("propose")
   if (checkout && piDue && manage) out.push("servePI")
   if (d?.stage === "proposed") {
-    out.push("reviewLink")
+    if (!deceased) out.push("reviewLink")
     if (manage) out.push("recordResponse")
   }
   if (manage && d) {

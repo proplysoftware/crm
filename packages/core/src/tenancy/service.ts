@@ -29,7 +29,7 @@ import { depositCap, claimable, failure } from "./rules"
 import { issuedKeys } from "./move"
 import { nextAction } from "./schedule"
 import { releasePlan } from "./settlement"
-import { digest, load, prompt, scope, updateMaster } from "./store"
+import { cancelPrompts, digest, load, prompt, scope, updateMaster } from "./store"
 import { editable, financial, manager, transition, type Step } from "./transitions"
 
 export const atomic = <A, E, R>(work: Effect.Effect<A, E, R>) =>
@@ -199,7 +199,8 @@ export const persist = Effect.fn("Tenancy.persist")(function* (
         ),
       )
       .pipe(Effect.orDie)
-    if (topic === "deposit.dispute_opened" || topic === "deposit.agreed")
+    if (topic === "deposit.dispute_opened" || topic === "deposit.agreed") {
+      yield* cancelPrompts(s, ["response"])
       yield* prompt(
         s,
         "release",
@@ -209,11 +210,13 @@ export const persist = Effect.fn("Tenancy.persist")(function* (
         londonDate(at),
         true,
       )
+    }
   }
   let reviewUrl: string | null = null
   if (
-    topic === "deposit.link_issued" ||
-    (topic === "deposit.settlement_proposed" && state.settlement?.stage === "proposed")
+    !state.deceased &&
+    (topic === "deposit.link_issued" ||
+      (topic === "deposit.settlement_proposed" && state.settlement?.stage === "proposed"))
   ) {
     const token = yield* (yield* Ids).token
     yield* db
@@ -274,6 +277,7 @@ export const executeLifecycle = Effect.fn("Tenancy.execute")(function* (
   const at = yield* now
   const step = yield* transition(actor, s, state, input.command, at)
   const next = yield* handOff(actor, s, step.state)
+  if (state.maintenanceDue && !next.maintenanceDue) yield* cancelPrompts(s, ["repair"])
   if (next.maintenanceDue && !state.maintenanceDue)
     yield* prompt(s, "repair", "Send lost keys and repairs to maintenance", londonDate(at), true)
   return yield* persist(s, { ...step, state: next }, event, at, actor)
