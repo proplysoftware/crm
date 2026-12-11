@@ -9,7 +9,7 @@ const opt = S.optionalKey
 const n = S.NullOr
 const sale = { saleId: Id }
 const offer = { offerId: Id }
-const target = { offerId: Id, saleId: opt(Id) }
+const target = { offerId: opt(Id), saleId: opt(Id) }
 const warn = { acknowledgeWarnings: opt(S.Boolean), overrideNote: opt(Text) }
 const act = <const T extends string, F extends S.Struct.Fields>(name: T, fields: F) =>
   S.TaggedStruct(name, fields)
