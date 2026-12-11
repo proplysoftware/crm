@@ -19,17 +19,23 @@ import { decodeStored, now, requireBranchAccess, requireRole, toIsoOrNull } from
 export const requireLettingsAccess = (actor: StaffActor) =>
   requireRole(actor, ["manager", "admin", "accounts", "negotiator"])
 
-export const getTenancy = Effect.fn("Lettings.getTenancy")(function* (
+const readTenancy = Effect.fn("Lettings.readTenancy")(function* (
   actor: StaffActor,
   tenancyId: string,
+  activeOnly: boolean,
 ) {
-  yield* requireLettingsAccess(actor)
   const db = yield* Database
   const rows = yield* db
     .select({ tenancy: tenancies, party: tenancyParties })
     .from(tenancies)
     .innerJoin(tenancyParties, eq(tenancyParties.tenancyId, tenancies.id))
-    .where(and(eq(tenancies.organisationId, actor.organisationId), eq(tenancies.id, tenancyId)))
+    .where(
+      and(
+        eq(tenancies.organisationId, actor.organisationId),
+        eq(tenancies.id, tenancyId),
+        activeOnly ? and(eq(tenancies.status, "active"), isNull(tenancies.archivedAt)) : undefined,
+      ),
+    )
     .pipe(Effect.orDie)
   const t = rows[0]?.tenancy
   if (!t) return yield* new NotFound({ entity: "tenancy", id: tenancyId })
@@ -44,6 +50,52 @@ export const getTenancy = Effect.fn("Lettings.getTenancy")(function* (
     prescribedInfoServedAt: toIsoOrNull(t.prescribedInfoServedAt),
     parties: rows.map((r) => r.party),
   }).pipe(Effect.orDie)
+})
+
+export const getTenancy = Effect.fn("Lettings.getTenancy")(function* (
+  actor: StaffActor,
+  tenancyId: string,
+) {
+  yield* requireLettingsAccess(actor)
+  return yield* readTenancy(actor, tenancyId, false)
+})
+
+export const getTenancyForDecant = Effect.fn("Lettings.getTenancyForDecant")(function* (
+  actor: StaffActor,
+  tenancyId: string,
+) {
+  yield* requireRole(actor, ["admin", "manager", "negotiator", "property_manager"])
+  const t = yield* readTenancy(actor, tenancyId, true)
+  return {
+    id: t.id,
+    organisationId: t.organisationId,
+    branchId: t.branchId,
+    propertyId: t.propertyId,
+    landlordPartyId: t.landlordPartyId,
+    leadTenantId: t.leadTenantId,
+    reference: t.reference,
+    status: t.status,
+    serviceLevel: t.serviceLevel,
+    startDate: t.startDate,
+    originalTermStartDate: t.originalTermStartDate,
+    vacateDate: t.vacateDate,
+    rentPence: t.rentPence,
+    rentFrequencyUnit: t.rentFrequencyUnit,
+    rentFrequencyCount: t.rentFrequencyCount,
+    depositPence: t.depositPence,
+    tdpReference: t.tdpReference,
+    prescribedInfoServedAt: t.prescribedInfoServedAt,
+    depositProtectedAt: t.depositProtectedAt,
+    tdpStatutoryBreach: t.tdpStatutoryBreach,
+    parties: t.parties
+      .filter((p) => p.role !== "guarantor")
+      .map(({ partyId, role, movedInDate, movedOutDate }) => ({
+        partyId,
+        role,
+        movedInDate,
+        movedOutDate,
+      })),
+  } as const
 })
 
 export interface OccupancyScope {
