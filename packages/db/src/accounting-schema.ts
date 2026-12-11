@@ -435,3 +435,26 @@ export const workflowRequests = pgTable(
   },
   (t) => [uniqueIndex().on(t.kind, t.sourceId), index().on(t.acknowledgedAt)],
 )
+
+export const rentAbatements = pgTable(
+  "accounting_rent_abatements",
+  {
+    ...scope(),
+    tenancyId: text("tenancy_id")
+      .notNull()
+      .references(() => tenancies.id),
+    decantId: text("decant_id").notNull(),
+    startDate: date("start_date").notNull(),
+    endDate: date("end_date"),
+    percentBps: integer("percent_bps").notNull(),
+    permanent: boolean("permanent").notNull().default(false),
+  },
+  (t) => [
+    primaryKey({ columns: [t.organisationId, t.branchId, t.decantId] }),
+    index().on(t.tenancyId),
+    check(
+      "abatement_window",
+      sql`${t.percentBps} between 1 and 10000 and (${t.endDate} is null or ${t.endDate} >= ${t.startDate})`,
+    ),
+  ],
+)

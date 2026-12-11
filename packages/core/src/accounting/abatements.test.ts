@@ -1,0 +1,158 @@
+import { assert, describe, layer } from "@effect/vitest"
+import { Effect } from "effect"
+import { hasDatabase } from "../appraisal/services/test-fixtures"
+import { ScenarioServices } from "../appraisal/services/test-scenarios"
+import { withBooks } from "./fixtures"
+import {
+  applyAbatement,
+  applyRentChange,
+  configureBilling,
+  createCharge,
+  getTenancyBalances,
+  listStatementItems,
+  outstandingRent,
+  recordReceipt,
+  activateScheduledAbatement,
+  setRentAbatement,
+} from "./index"
+import { billDueRent } from "./jobs"
+
+describe.skipIf(!hasDatabase)("rent credits", () =>
+  layer(ScenarioServices(), { excludeTestServices: true })("holds", (test) => {
+    test.effect(
+      "holds scheduled and manual demands until return and applies covered days once",
+      () =>
+        withBooks(({ actor, organisationId, branchId, tenancyId }) =>
+          Effect.gen(function* () {
+            const loc = { branchId, tenancyId }
+            yield* configureBilling(actor, {
+              ...loc,
+              idempotencyKey: "cfg",
+              autoBill: true,
+              vatRegistered: true,
+              feeBps: 1000,
+            })
+            const a = {
+              ...loc,
+              organisationId,
+              decantId: "case",
+              startDate: "2026-01-08",
+              endDate: null,
+              percentBps: 10000,
+              permanent: false,
+            }
+            yield* activateScheduledAbatement(a)
+            yield* billDueRent()
+            assert.lengthOf(yield* outstandingRent(actor, loc), 0)
+            const charge = {
+              ...loc,
+              kind: "rent_demand" as const,
+              amountPence: 100001n,
+              dueDate: "2026-01-01",
+              description: "Rent",
+              idempotencyKey: "rent",
+              vat: "exempt" as const,
+              inclusive: true,
+            }
+            assert.equal((yield* Effect.flip(createCharge(actor, charge))).status, 409)
+            const ended = { ...a, endDate: "2026-01-22" }
+            yield* setRentAbatement(actor, ended)
+            yield* setRentAbatement(actor, ended)
+            yield* activateScheduledAbatement(a)
+            yield* billDueRent()
+            assert.equal((yield* outstandingRent(actor, loc))[0]?.balancePence, 50001n)
+          }),
+        ),
+    )
+    for (const mode of ["abatement", "withdraw"] as const)
+      test.effect("repairs cleared fees and protects tenant credit on " + mode, () =>
+        withBooks(({ actor, organisationId, propertyId, tenancyId, branchId }) =>
+          Effect.gen(function* () {
+            const loc = { branchId, tenancyId }
+            const dueDate = "2026-01-01"
+            yield* configureBilling(actor, {
+              ...loc,
+              idempotencyKey: "cfg",
+              autoBill: true,
+              vatRegistered: true,
+              feeBps: 1000,
+            })
+            const { id } = yield* createCharge(actor, {
+              ...loc,
+              kind: "rent_demand",
+              amountPence: 100001n,
+              dueDate,
+              description: "Rent",
+              idempotencyKey: "rent",
+              vat: "exempt",
+              inclusive: true,
+            })
+            yield* recordReceipt(actor, {
+              ...loc,
+              amountPence: 100001n,
+              kind: "rent_receipt",
+              paymentDate: dueDate,
+              reference: "Rent",
+              idempotencyKey: "receive",
+            })
+            const fees = () =>
+              listStatementItems(actor, { branchId, propertyId }).pipe(
+                Effect.map((rows) =>
+                  rows
+                    .filter((r) => r.kind === "fee")
+                    .reduce(
+                      (s, r) => ({ amount: s.amount + r.amountPence, vat: s.vat + r.vatPence }),
+                      { amount: 0n, vat: 0n },
+                    ),
+                ),
+              )
+            const change = {
+              ...loc,
+              organisationId,
+              propertyId,
+              revisionId: "credit",
+              caseId: "case",
+              effectiveDate: dueDate,
+              previousRentPence: 100001n,
+              newRentPence: 50001n,
+              previousFeePence: 10000n,
+              previousVatPence: 2000n,
+              feePence: 5000n,
+              vatPence: 1000n,
+              transition: [],
+              reverses: null,
+            }
+            if (mode === "abatement")
+              yield* applyAbatement(actor, {
+                ...loc,
+                invoiceId: id,
+                amountPence: 50000n,
+                idempotencyKey: "credit",
+                reason: "Return",
+              })
+            else yield* applyRentChange(actor, change)
+            assert.deepEqual(yield* fees(), { amount: 6000n, vat: 1000n })
+            assert.equal((yield* getTenancyBalances(actor, loc)).suspensePence, 50000n)
+            if (mode === "withdraw") {
+              const revert = {
+                ...change,
+                revisionId: "withdraw",
+                reverses: "credit",
+                previousRentPence: 50001n,
+                newRentPence: 100001n,
+                previousFeePence: 5000n,
+                previousVatPence: 1000n,
+                feePence: 10000n,
+                vatPence: 2000n,
+              }
+              yield* applyRentChange(actor, revert)
+              yield* applyRentChange(actor, revert)
+              assert.lengthOf(yield* outstandingRent(actor, loc), 0)
+              assert.equal((yield* getTenancyBalances(actor, loc)).suspensePence, 0n)
+              assert.deepEqual(yield* fees(), { amount: 12000n, vat: 2000n })
+            }
+          }),
+        ),
+      )
+  }),
+)
