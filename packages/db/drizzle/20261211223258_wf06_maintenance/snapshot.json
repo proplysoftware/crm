@@ -1,0 +1,4677 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "ff88d3fd-d065-48d1-a084-1def47eb8224",
+  "prevIds": [
+    "d05d3937-281d-49a9-9b06-51e89af077ac",
+    "55ac94bf-b6c8-4c79-96ce-d9ee08b4e3df",
+    "6c1de97f-0b92-48ec-af25-4717b0cb3b79"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_appointments"
+      ],
+      "writes": [
+        "s|tbl|public.maintenance_appointments",
+        "n|tbl|public.maintenance_appointments",
+        "e|tbl|public.maintenance_appointments",
+        "n|rel|public.maintenance_appointments",
+        "n|type|public.maintenance_appointments",
+        "n|rel|public.maintenance_appointments_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_documents"
+      ],
+      "writes": [
+        "s|tbl|public.maintenance_documents",
+        "n|tbl|public.maintenance_documents",
+        "e|tbl|public.maintenance_documents",
+        "n|rel|public.maintenance_documents",
+        "n|type|public.maintenance_documents",
+        "n|rel|public.maintenance_documents_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_drafts"
+      ],
+      "writes": [
+        "s|tbl|public.maintenance_drafts",
+        "n|tbl|public.maintenance_drafts",
+        "e|tbl|public.maintenance_drafts",
+        "n|rel|public.maintenance_drafts",
+        "n|type|public.maintenance_drafts",
+        "n|rel|public.maintenance_drafts_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_grants"
+      ],
+      "writes": [
+        "s|tbl|public.maintenance_grants",
+        "n|tbl|public.maintenance_grants",
+        "e|tbl|public.maintenance_grants",
+        "n|rel|public.maintenance_grants",
+        "n|type|public.maintenance_grants",
+        "n|rel|public.maintenance_grants_pkey",
+        "n|rel|public.maintenance_grants_token_hash_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_issues"
+      ],
+      "writes": [
+        "s|tbl|public.maintenance_issues",
+        "n|tbl|public.maintenance_issues",
+        "e|tbl|public.maintenance_issues",
+        "n|rel|public.maintenance_issues",
+        "n|type|public.maintenance_issues",
+        "n|rel|public.maintenance_issues_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_limits"
+      ],
+      "writes": [
+        "s|tbl|public.maintenance_limits",
+        "n|tbl|public.maintenance_limits",
+        "e|tbl|public.maintenance_limits",
+        "n|rel|public.maintenance_limits",
+        "n|type|public.maintenance_limits",
+        "n|rel|public.maintenance_limits_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_postings"
+      ],
+      "writes": [
+        "s|tbl|public.maintenance_postings",
+        "n|tbl|public.maintenance_postings",
+        "e|tbl|public.maintenance_postings",
+        "n|rel|public.maintenance_postings",
+        "n|type|public.maintenance_postings",
+        "n|rel|public.maintenance_postings_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_requests"
+      ],
+      "writes": [
+        "s|tbl|public.maintenance_requests",
+        "n|tbl|public.maintenance_requests",
+        "e|tbl|public.maintenance_requests",
+        "n|rel|public.maintenance_requests",
+        "n|type|public.maintenance_requests",
+        "n|rel|public.maintenance_requests_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_suppliers"
+      ],
+      "writes": [
+        "s|tbl|public.maintenance_suppliers",
+        "n|tbl|public.maintenance_suppliers",
+        "e|tbl|public.maintenance_suppliers",
+        "n|rel|public.maintenance_suppliers",
+        "n|type|public.maintenance_suppliers",
+        "n|rel|public.maintenance_suppliers_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_targets"
+      ],
+      "writes": [
+        "s|tbl|public.maintenance_targets",
+        "n|tbl|public.maintenance_targets",
+        "e|tbl|public.maintenance_targets",
+        "n|rel|public.maintenance_targets",
+        "n|type|public.maintenance_targets",
+        "n|rel|public.maintenance_targets_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "maintenance_appointments",
+        "maintenance_appointments_organisation_id_branch_id_starts_at_index"
+      ],
+      "writes": [
+        "s|idx|public.maintenance_appointments_organisation_id_branch_id_starts_at_index",
+        "n|idx|public.maintenance_appointments_organisation_id_branch_id_starts_at_index",
+        "e|idx|public.maintenance_appointments_organisation_id_branch_id_starts_at_index",
+        "n|rel|public.maintenance_appointments_organisation_id_branch_id_starts_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_appointments",
+        "n|sch|public",
+        "n|col|public.maintenance_appointments.organisation_id",
+        "n|col|public.maintenance_appointments.branch_id",
+        "n|col|public.maintenance_appointments.starts_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "maintenance_appointments",
+        "maintenance_appointments_work_order_id_index"
+      ],
+      "writes": [
+        "s|idx|public.maintenance_appointments_work_order_id_index",
+        "n|idx|public.maintenance_appointments_work_order_id_index",
+        "e|idx|public.maintenance_appointments_work_order_id_index",
+        "n|rel|public.maintenance_appointments_work_order_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_appointments",
+        "n|sch|public",
+        "n|col|public.maintenance_appointments.work_order_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "maintenance_documents",
+        "maintenance_documents_issue_id_index"
+      ],
+      "writes": [
+        "s|idx|public.maintenance_documents_issue_id_index",
+        "n|idx|public.maintenance_documents_issue_id_index",
+        "e|idx|public.maintenance_documents_issue_id_index",
+        "n|rel|public.maintenance_documents_issue_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_documents",
+        "n|sch|public",
+        "n|col|public.maintenance_documents.issue_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "maintenance_documents",
+        "maintenance_documents_draft_id_index"
+      ],
+      "writes": [
+        "s|idx|public.maintenance_documents_draft_id_index",
+        "n|idx|public.maintenance_documents_draft_id_index",
+        "e|idx|public.maintenance_documents_draft_id_index",
+        "n|rel|public.maintenance_documents_draft_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_documents",
+        "n|sch|public",
+        "n|col|public.maintenance_documents.draft_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "maintenance_drafts",
+        "maintenance_drafts_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.maintenance_drafts_created_at_index",
+        "n|idx|public.maintenance_drafts_created_at_index",
+        "e|idx|public.maintenance_drafts_created_at_index",
+        "n|rel|public.maintenance_drafts_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_drafts",
+        "n|sch|public",
+        "n|col|public.maintenance_drafts.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "maintenance_grants",
+        "maintenance_grants_issue_id_index"
+      ],
+      "writes": [
+        "s|idx|public.maintenance_grants_issue_id_index",
+        "n|idx|public.maintenance_grants_issue_id_index",
+        "e|idx|public.maintenance_grants_issue_id_index",
+        "n|rel|public.maintenance_grants_issue_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_grants",
+        "n|sch|public",
+        "n|col|public.maintenance_grants.issue_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "maintenance_grants",
+        "maintenance_grants_target_id_index"
+      ],
+      "writes": [
+        "s|idx|public.maintenance_grants_target_id_index",
+        "n|idx|public.maintenance_grants_target_id_index",
+        "e|idx|public.maintenance_grants_target_id_index",
+        "n|rel|public.maintenance_grants_target_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_grants",
+        "n|sch|public",
+        "n|col|public.maintenance_grants.target_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "maintenance_grants",
+        "maintenance_grants_user_id_index"
+      ],
+      "writes": [
+        "s|idx|public.maintenance_grants_user_id_index",
+        "n|idx|public.maintenance_grants_user_id_index",
+        "e|idx|public.maintenance_grants_user_id_index",
+        "n|rel|public.maintenance_grants_user_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_grants",
+        "n|sch|public",
+        "n|col|public.maintenance_grants.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "maintenance_issues",
+        "maintenance_issues_organisation_id_source_source_id_index"
+      ],
+      "writes": [
+        "s|idx|public.maintenance_issues_organisation_id_source_source_id_index",
+        "n|idx|public.maintenance_issues_organisation_id_source_source_id_index",
+        "e|idx|public.maintenance_issues_organisation_id_source_source_id_index",
+        "n|rel|public.maintenance_issues_organisation_id_source_source_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_issues",
+        "n|sch|public",
+        "n|col|public.maintenance_issues.organisation_id",
+        "n|col|public.maintenance_issues.source",
+        "n|col|public.maintenance_issues.source_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "maintenance_issues",
+        "maintenance_issues_organisation_id_reference_index"
+      ],
+      "writes": [
+        "s|idx|public.maintenance_issues_organisation_id_reference_index",
+        "n|idx|public.maintenance_issues_organisation_id_reference_index",
+        "e|idx|public.maintenance_issues_organisation_id_reference_index",
+        "n|rel|public.maintenance_issues_organisation_id_reference_index"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_issues",
+        "n|sch|public",
+        "n|col|public.maintenance_issues.organisation_id",
+        "n|col|public.maintenance_issues.reference"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "maintenance_issues",
+        "maintenance_issues_organisation_id_branch_id_updated_at_index"
+      ],
+      "writes": [
+        "s|idx|public.maintenance_issues_organisation_id_branch_id_updated_at_index",
+        "n|idx|public.maintenance_issues_organisation_id_branch_id_updated_at_index",
+        "e|idx|public.maintenance_issues_organisation_id_branch_id_updated_at_index",
+        "n|rel|public.maintenance_issues_organisation_id_branch_id_updated_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_issues",
+        "n|sch|public",
+        "n|col|public.maintenance_issues.organisation_id",
+        "n|col|public.maintenance_issues.branch_id",
+        "n|col|public.maintenance_issues.updated_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "maintenance_issues",
+        "maintenance_issues_property_id_index"
+      ],
+      "writes": [
+        "s|idx|public.maintenance_issues_property_id_index",
+        "n|idx|public.maintenance_issues_property_id_index",
+        "e|idx|public.maintenance_issues_property_id_index",
+        "n|rel|public.maintenance_issues_property_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_issues",
+        "n|sch|public",
+        "n|col|public.maintenance_issues.property_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "maintenance_issues",
+        "maintenance_issues_block_id_index"
+      ],
+      "writes": [
+        "s|idx|public.maintenance_issues_block_id_index",
+        "n|idx|public.maintenance_issues_block_id_index",
+        "e|idx|public.maintenance_issues_block_id_index",
+        "n|rel|public.maintenance_issues_block_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_issues",
+        "n|sch|public",
+        "n|col|public.maintenance_issues.block_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "maintenance_issues",
+        "maintenance_issues_next_check_at_index"
+      ],
+      "writes": [
+        "s|idx|public.maintenance_issues_next_check_at_index",
+        "n|idx|public.maintenance_issues_next_check_at_index",
+        "e|idx|public.maintenance_issues_next_check_at_index",
+        "n|rel|public.maintenance_issues_next_check_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_issues",
+        "n|sch|public",
+        "n|col|public.maintenance_issues.next_check_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "maintenance_postings",
+        "maintenance_postings_organisation_id_contractor_id_invoice_number_index"
+      ],
+      "writes": [
+        "s|idx|public.maintenance_postings_organisation_id_contractor_id_invoice_number_index",
+        "n|idx|public.maintenance_postings_organisation_id_contractor_id_invoice_number_index",
+        "e|idx|public.maintenance_postings_organisation_id_contractor_id_invoice_number_index",
+        "n|rel|public.maintenance_postings_organisation_id_contractor_id_invoice_number_index"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_postings",
+        "n|sch|public",
+        "n|col|public.maintenance_postings.organisation_id",
+        "n|col|public.maintenance_postings.contractor_id",
+        "n|col|public.maintenance_postings.invoice_number"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "maintenance_postings",
+        "maintenance_post_once"
+      ],
+      "writes": [
+        "s|idx|public.maintenance_post_once",
+        "n|idx|public.maintenance_post_once",
+        "e|idx|public.maintenance_post_once",
+        "n|rel|public.maintenance_post_once"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_postings",
+        "n|sch|public",
+        "n|col|public.maintenance_postings.work_order_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "maintenance_postings",
+        "maintenance_postings_organisation_id_branch_id_tenancy_id_posted_at_index"
+      ],
+      "writes": [
+        "s|idx|public.maintenance_postings_organisation_id_branch_id_tenancy_id_posted_at_index",
+        "n|idx|public.maintenance_postings_organisation_id_branch_id_tenancy_id_posted_at_index",
+        "e|idx|public.maintenance_postings_organisation_id_branch_id_tenancy_id_posted_at_index",
+        "n|rel|public.maintenance_postings_organisation_id_branch_id_tenancy_id_posted_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_postings",
+        "n|sch|public",
+        "n|col|public.maintenance_postings.organisation_id",
+        "n|col|public.maintenance_postings.branch_id",
+        "n|col|public.maintenance_postings.tenancy_id",
+        "n|col|public.maintenance_postings.posted_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "maintenance_suppliers",
+        "maintenance_suppliers_organisation_id_branch_id_index"
+      ],
+      "writes": [
+        "s|idx|public.maintenance_suppliers_organisation_id_branch_id_index",
+        "n|idx|public.maintenance_suppliers_organisation_id_branch_id_index",
+        "e|idx|public.maintenance_suppliers_organisation_id_branch_id_index",
+        "n|rel|public.maintenance_suppliers_organisation_id_branch_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_suppliers",
+        "n|sch|public",
+        "n|col|public.maintenance_suppliers.organisation_id",
+        "n|col|public.maintenance_suppliers.branch_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "maintenance_targets",
+        "maintenance_targets_property_id_index"
+      ],
+      "writes": [
+        "s|idx|public.maintenance_targets_property_id_index",
+        "n|idx|public.maintenance_targets_property_id_index",
+        "e|idx|public.maintenance_targets_property_id_index",
+        "n|rel|public.maintenance_targets_property_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_targets",
+        "n|sch|public",
+        "n|col|public.maintenance_targets.property_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "maintenance_targets",
+        "maintenance_targets_block_id_index"
+      ],
+      "writes": [
+        "s|idx|public.maintenance_targets_block_id_index",
+        "n|idx|public.maintenance_targets_block_id_index",
+        "e|idx|public.maintenance_targets_block_id_index",
+        "n|rel|public.maintenance_targets_block_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_targets",
+        "n|sch|public",
+        "n|col|public.maintenance_targets.block_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "maintenance_targets",
+        "maintenance_targets_organisation_id_branch_id_index"
+      ],
+      "writes": [
+        "s|idx|public.maintenance_targets_organisation_id_branch_id_index",
+        "n|idx|public.maintenance_targets_organisation_id_branch_id_index",
+        "e|idx|public.maintenance_targets_organisation_id_branch_id_index",
+        "n|rel|public.maintenance_targets_organisation_id_branch_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_targets",
+        "n|sch|public",
+        "n|col|public.maintenance_targets.organisation_id",
+        "n|col|public.maintenance_targets.branch_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_appointments"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_appointments.maintenance_appointments_organisation_id_organisations_id_fkey",
+        "n|fk|public.maintenance_appointments.maintenance_appointments_organisation_id_organisations_id_fkey",
+        "e|fk|public.maintenance_appointments.maintenance_appointments_organisation_id_organisations_id_fkey",
+        "n|con|public.maintenance_appointments.maintenance_appointments_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_appointments",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.maintenance_appointments.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_appointments"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_appointments.maintenance_appointments_branch_id_branches_id_fkey",
+        "n|fk|public.maintenance_appointments.maintenance_appointments_branch_id_branches_id_fkey",
+        "e|fk|public.maintenance_appointments.maintenance_appointments_branch_id_branches_id_fkey",
+        "n|con|public.maintenance_appointments.maintenance_appointments_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_appointments",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.maintenance_appointments.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_appointments"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_appointments.maintenance_appointments_issue_id_maintenance_issues_id_fkey",
+        "n|fk|public.maintenance_appointments.maintenance_appointments_issue_id_maintenance_issues_id_fkey",
+        "e|fk|public.maintenance_appointments.maintenance_appointments_issue_id_maintenance_issues_id_fkey",
+        "n|con|public.maintenance_appointments.maintenance_appointments_issue_id_maintenance_issues_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_appointments",
+        "n|sch|public",
+        "n|tbl|public.maintenance_issues",
+        "n|sch|public",
+        "n|col|public.maintenance_appointments.issue_id",
+        "n|col|public.maintenance_issues.id",
+        "e|uniqueness|public.maintenance_issues.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_appointments"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_appointments.maintenance_appointments_5g28aTpRfOiA_fkey",
+        "n|fk|public.maintenance_appointments.maintenance_appointments_5g28aTpRfOiA_fkey",
+        "e|fk|public.maintenance_appointments.maintenance_appointments_5g28aTpRfOiA_fkey",
+        "n|con|public.maintenance_appointments.maintenance_appointments_5g28aTpRfOiA_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_appointments",
+        "n|sch|public",
+        "n|tbl|public.maintenance_suppliers",
+        "n|sch|public",
+        "n|col|public.maintenance_appointments.contractor_id",
+        "n|col|public.maintenance_suppliers.id",
+        "e|uniqueness|public.maintenance_suppliers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_appointments"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_appointments.maintenance_appointments_key_set_id_key_sets_id_fkey",
+        "n|fk|public.maintenance_appointments.maintenance_appointments_key_set_id_key_sets_id_fkey",
+        "e|fk|public.maintenance_appointments.maintenance_appointments_key_set_id_key_sets_id_fkey",
+        "n|con|public.maintenance_appointments.maintenance_appointments_key_set_id_key_sets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_appointments",
+        "n|sch|public",
+        "n|tbl|public.key_sets",
+        "n|sch|public",
+        "n|col|public.maintenance_appointments.key_set_id",
+        "n|col|public.key_sets.id",
+        "e|uniqueness|public.key_sets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_documents"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_documents.maintenance_documents_organisation_id_organisations_id_fkey",
+        "n|fk|public.maintenance_documents.maintenance_documents_organisation_id_organisations_id_fkey",
+        "e|fk|public.maintenance_documents.maintenance_documents_organisation_id_organisations_id_fkey",
+        "n|con|public.maintenance_documents.maintenance_documents_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_documents",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.maintenance_documents.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_documents"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_documents.maintenance_documents_branch_id_branches_id_fkey",
+        "n|fk|public.maintenance_documents.maintenance_documents_branch_id_branches_id_fkey",
+        "e|fk|public.maintenance_documents.maintenance_documents_branch_id_branches_id_fkey",
+        "n|con|public.maintenance_documents.maintenance_documents_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_documents",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.maintenance_documents.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_documents"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_documents.maintenance_documents_issue_id_maintenance_issues_id_fkey",
+        "n|fk|public.maintenance_documents.maintenance_documents_issue_id_maintenance_issues_id_fkey",
+        "e|fk|public.maintenance_documents.maintenance_documents_issue_id_maintenance_issues_id_fkey",
+        "n|con|public.maintenance_documents.maintenance_documents_issue_id_maintenance_issues_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_documents",
+        "n|sch|public",
+        "n|tbl|public.maintenance_issues",
+        "n|sch|public",
+        "n|col|public.maintenance_documents.issue_id",
+        "n|col|public.maintenance_issues.id",
+        "e|uniqueness|public.maintenance_issues.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_documents"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_documents.maintenance_documents_draft_id_maintenance_drafts_id_fkey",
+        "n|fk|public.maintenance_documents.maintenance_documents_draft_id_maintenance_drafts_id_fkey",
+        "e|fk|public.maintenance_documents.maintenance_documents_draft_id_maintenance_drafts_id_fkey",
+        "n|con|public.maintenance_documents.maintenance_documents_draft_id_maintenance_drafts_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_documents",
+        "n|sch|public",
+        "n|tbl|public.maintenance_drafts",
+        "n|sch|public",
+        "n|col|public.maintenance_documents.draft_id",
+        "n|col|public.maintenance_drafts.id",
+        "e|uniqueness|public.maintenance_drafts.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_drafts"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_drafts.maintenance_drafts_organisation_id_organisations_id_fkey",
+        "n|fk|public.maintenance_drafts.maintenance_drafts_organisation_id_organisations_id_fkey",
+        "e|fk|public.maintenance_drafts.maintenance_drafts_organisation_id_organisations_id_fkey",
+        "n|con|public.maintenance_drafts.maintenance_drafts_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_drafts",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.maintenance_drafts.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_drafts"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_drafts.maintenance_drafts_branch_id_branches_id_fkey",
+        "n|fk|public.maintenance_drafts.maintenance_drafts_branch_id_branches_id_fkey",
+        "e|fk|public.maintenance_drafts.maintenance_drafts_branch_id_branches_id_fkey",
+        "n|con|public.maintenance_drafts.maintenance_drafts_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_drafts",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.maintenance_drafts.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_drafts"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_drafts.maintenance_drafts_target_id_maintenance_targets_id_fkey",
+        "n|fk|public.maintenance_drafts.maintenance_drafts_target_id_maintenance_targets_id_fkey",
+        "e|fk|public.maintenance_drafts.maintenance_drafts_target_id_maintenance_targets_id_fkey",
+        "n|con|public.maintenance_drafts.maintenance_drafts_target_id_maintenance_targets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_drafts",
+        "n|sch|public",
+        "n|tbl|public.maintenance_targets",
+        "n|sch|public",
+        "n|col|public.maintenance_drafts.target_id",
+        "n|col|public.maintenance_targets.id",
+        "e|uniqueness|public.maintenance_targets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_grants"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_grants.maintenance_grants_organisation_id_organisations_id_fkey",
+        "n|fk|public.maintenance_grants.maintenance_grants_organisation_id_organisations_id_fkey",
+        "e|fk|public.maintenance_grants.maintenance_grants_organisation_id_organisations_id_fkey",
+        "n|con|public.maintenance_grants.maintenance_grants_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_grants",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.maintenance_grants.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_grants"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_grants.maintenance_grants_branch_id_branches_id_fkey",
+        "n|fk|public.maintenance_grants.maintenance_grants_branch_id_branches_id_fkey",
+        "e|fk|public.maintenance_grants.maintenance_grants_branch_id_branches_id_fkey",
+        "n|con|public.maintenance_grants.maintenance_grants_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_grants",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.maintenance_grants.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_grants"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_grants.maintenance_grants_issue_id_maintenance_issues_id_fkey",
+        "n|fk|public.maintenance_grants.maintenance_grants_issue_id_maintenance_issues_id_fkey",
+        "e|fk|public.maintenance_grants.maintenance_grants_issue_id_maintenance_issues_id_fkey",
+        "n|con|public.maintenance_grants.maintenance_grants_issue_id_maintenance_issues_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_grants",
+        "n|sch|public",
+        "n|tbl|public.maintenance_issues",
+        "n|sch|public",
+        "n|col|public.maintenance_grants.issue_id",
+        "n|col|public.maintenance_issues.id",
+        "e|uniqueness|public.maintenance_issues.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_grants"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_grants.maintenance_grants_target_id_maintenance_targets_id_fkey",
+        "n|fk|public.maintenance_grants.maintenance_grants_target_id_maintenance_targets_id_fkey",
+        "e|fk|public.maintenance_grants.maintenance_grants_target_id_maintenance_targets_id_fkey",
+        "n|con|public.maintenance_grants.maintenance_grants_target_id_maintenance_targets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_grants",
+        "n|sch|public",
+        "n|tbl|public.maintenance_targets",
+        "n|sch|public",
+        "n|col|public.maintenance_grants.target_id",
+        "n|col|public.maintenance_targets.id",
+        "e|uniqueness|public.maintenance_targets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_issues"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_issues.maintenance_issues_organisation_id_organisations_id_fkey",
+        "n|fk|public.maintenance_issues.maintenance_issues_organisation_id_organisations_id_fkey",
+        "e|fk|public.maintenance_issues.maintenance_issues_organisation_id_organisations_id_fkey",
+        "n|con|public.maintenance_issues.maintenance_issues_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_issues",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.maintenance_issues.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_issues"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_issues.maintenance_issues_branch_id_branches_id_fkey",
+        "n|fk|public.maintenance_issues.maintenance_issues_branch_id_branches_id_fkey",
+        "e|fk|public.maintenance_issues.maintenance_issues_branch_id_branches_id_fkey",
+        "n|con|public.maintenance_issues.maintenance_issues_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_issues",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.maintenance_issues.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_issues"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_issues.maintenance_issues_property_id_properties_id_fkey",
+        "n|fk|public.maintenance_issues.maintenance_issues_property_id_properties_id_fkey",
+        "e|fk|public.maintenance_issues.maintenance_issues_property_id_properties_id_fkey",
+        "n|con|public.maintenance_issues.maintenance_issues_property_id_properties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_issues",
+        "n|sch|public",
+        "n|tbl|public.properties",
+        "n|sch|public",
+        "n|col|public.maintenance_issues.property_id",
+        "n|col|public.properties.id",
+        "e|uniqueness|public.properties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_issues"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_issues.maintenance_issues_block_id_compliance_blocks_id_fkey",
+        "n|fk|public.maintenance_issues.maintenance_issues_block_id_compliance_blocks_id_fkey",
+        "e|fk|public.maintenance_issues.maintenance_issues_block_id_compliance_blocks_id_fkey",
+        "n|con|public.maintenance_issues.maintenance_issues_block_id_compliance_blocks_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_issues",
+        "n|sch|public",
+        "n|tbl|public.compliance_blocks",
+        "n|sch|public",
+        "n|col|public.maintenance_issues.block_id",
+        "n|col|public.compliance_blocks.id",
+        "e|uniqueness|public.compliance_blocks.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_issues"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_issues.maintenance_issues_tenancy_id_tenancies_id_fkey",
+        "n|fk|public.maintenance_issues.maintenance_issues_tenancy_id_tenancies_id_fkey",
+        "e|fk|public.maintenance_issues.maintenance_issues_tenancy_id_tenancies_id_fkey",
+        "n|con|public.maintenance_issues.maintenance_issues_tenancy_id_tenancies_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_issues",
+        "n|sch|public",
+        "n|tbl|public.tenancies",
+        "n|sch|public",
+        "n|col|public.maintenance_issues.tenancy_id",
+        "n|col|public.tenancies.id",
+        "e|uniqueness|public.tenancies.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_limits"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_limits.maintenance_limits_organisation_id_organisations_id_fkey",
+        "n|fk|public.maintenance_limits.maintenance_limits_organisation_id_organisations_id_fkey",
+        "e|fk|public.maintenance_limits.maintenance_limits_organisation_id_organisations_id_fkey",
+        "n|con|public.maintenance_limits.maintenance_limits_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_limits",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.maintenance_limits.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_limits"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_limits.maintenance_limits_branch_id_branches_id_fkey",
+        "n|fk|public.maintenance_limits.maintenance_limits_branch_id_branches_id_fkey",
+        "e|fk|public.maintenance_limits.maintenance_limits_branch_id_branches_id_fkey",
+        "n|con|public.maintenance_limits.maintenance_limits_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_limits",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.maintenance_limits.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_postings"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_postings.maintenance_postings_organisation_id_organisations_id_fkey",
+        "n|fk|public.maintenance_postings.maintenance_postings_organisation_id_organisations_id_fkey",
+        "e|fk|public.maintenance_postings.maintenance_postings_organisation_id_organisations_id_fkey",
+        "n|con|public.maintenance_postings.maintenance_postings_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_postings",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.maintenance_postings.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_postings"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_postings.maintenance_postings_branch_id_branches_id_fkey",
+        "n|fk|public.maintenance_postings.maintenance_postings_branch_id_branches_id_fkey",
+        "e|fk|public.maintenance_postings.maintenance_postings_branch_id_branches_id_fkey",
+        "n|con|public.maintenance_postings.maintenance_postings_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_postings",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.maintenance_postings.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_postings"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_postings.maintenance_postings_issue_id_maintenance_issues_id_fkey",
+        "n|fk|public.maintenance_postings.maintenance_postings_issue_id_maintenance_issues_id_fkey",
+        "e|fk|public.maintenance_postings.maintenance_postings_issue_id_maintenance_issues_id_fkey",
+        "n|con|public.maintenance_postings.maintenance_postings_issue_id_maintenance_issues_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_postings",
+        "n|sch|public",
+        "n|tbl|public.maintenance_issues",
+        "n|sch|public",
+        "n|col|public.maintenance_postings.issue_id",
+        "n|col|public.maintenance_issues.id",
+        "e|uniqueness|public.maintenance_issues.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_postings"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_postings.maintenance_postings_tenancy_id_tenancies_id_fkey",
+        "n|fk|public.maintenance_postings.maintenance_postings_tenancy_id_tenancies_id_fkey",
+        "e|fk|public.maintenance_postings.maintenance_postings_tenancy_id_tenancies_id_fkey",
+        "n|con|public.maintenance_postings.maintenance_postings_tenancy_id_tenancies_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_postings",
+        "n|sch|public",
+        "n|tbl|public.tenancies",
+        "n|sch|public",
+        "n|col|public.maintenance_postings.tenancy_id",
+        "n|col|public.tenancies.id",
+        "e|uniqueness|public.tenancies.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_postings"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_postings.maintenance_postings_wDtLE3vQ3NFv_fkey",
+        "n|fk|public.maintenance_postings.maintenance_postings_wDtLE3vQ3NFv_fkey",
+        "e|fk|public.maintenance_postings.maintenance_postings_wDtLE3vQ3NFv_fkey",
+        "n|con|public.maintenance_postings.maintenance_postings_wDtLE3vQ3NFv_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_postings",
+        "n|sch|public",
+        "n|tbl|public.maintenance_suppliers",
+        "n|sch|public",
+        "n|col|public.maintenance_postings.contractor_id",
+        "n|col|public.maintenance_suppliers.id",
+        "e|uniqueness|public.maintenance_suppliers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_requests"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_requests.maintenance_requests_organisation_id_organisations_id_fkey",
+        "n|fk|public.maintenance_requests.maintenance_requests_organisation_id_organisations_id_fkey",
+        "e|fk|public.maintenance_requests.maintenance_requests_organisation_id_organisations_id_fkey",
+        "n|con|public.maintenance_requests.maintenance_requests_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_requests",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.maintenance_requests.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_suppliers"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_suppliers.maintenance_suppliers_organisation_id_organisations_id_fkey",
+        "n|fk|public.maintenance_suppliers.maintenance_suppliers_organisation_id_organisations_id_fkey",
+        "e|fk|public.maintenance_suppliers.maintenance_suppliers_organisation_id_organisations_id_fkey",
+        "n|con|public.maintenance_suppliers.maintenance_suppliers_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_suppliers",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.maintenance_suppliers.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_suppliers"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_suppliers.maintenance_suppliers_branch_id_branches_id_fkey",
+        "n|fk|public.maintenance_suppliers.maintenance_suppliers_branch_id_branches_id_fkey",
+        "e|fk|public.maintenance_suppliers.maintenance_suppliers_branch_id_branches_id_fkey",
+        "n|con|public.maintenance_suppliers.maintenance_suppliers_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_suppliers",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.maintenance_suppliers.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_targets"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_targets.maintenance_targets_organisation_id_organisations_id_fkey",
+        "n|fk|public.maintenance_targets.maintenance_targets_organisation_id_organisations_id_fkey",
+        "e|fk|public.maintenance_targets.maintenance_targets_organisation_id_organisations_id_fkey",
+        "n|con|public.maintenance_targets.maintenance_targets_organisation_id_organisations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_targets",
+        "n|sch|public",
+        "n|tbl|public.organisations",
+        "n|sch|public",
+        "n|col|public.maintenance_targets.organisation_id",
+        "n|col|public.organisations.id",
+        "e|uniqueness|public.organisations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_targets"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_targets.maintenance_targets_branch_id_branches_id_fkey",
+        "n|fk|public.maintenance_targets.maintenance_targets_branch_id_branches_id_fkey",
+        "e|fk|public.maintenance_targets.maintenance_targets_branch_id_branches_id_fkey",
+        "n|con|public.maintenance_targets.maintenance_targets_branch_id_branches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_targets",
+        "n|sch|public",
+        "n|tbl|public.branches",
+        "n|sch|public",
+        "n|col|public.maintenance_targets.branch_id",
+        "n|col|public.branches.id",
+        "e|uniqueness|public.branches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_targets"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_targets.maintenance_targets_property_id_properties_id_fkey",
+        "n|fk|public.maintenance_targets.maintenance_targets_property_id_properties_id_fkey",
+        "e|fk|public.maintenance_targets.maintenance_targets_property_id_properties_id_fkey",
+        "n|con|public.maintenance_targets.maintenance_targets_property_id_properties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_targets",
+        "n|sch|public",
+        "n|tbl|public.properties",
+        "n|sch|public",
+        "n|col|public.maintenance_targets.property_id",
+        "n|col|public.properties.id",
+        "e|uniqueness|public.properties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "maintenance_targets"
+      ],
+      "writes": [
+        "s|fk|public.maintenance_targets.maintenance_targets_block_id_compliance_blocks_id_fkey",
+        "n|fk|public.maintenance_targets.maintenance_targets_block_id_compliance_blocks_id_fkey",
+        "e|fk|public.maintenance_targets.maintenance_targets_block_id_compliance_blocks_id_fkey",
+        "n|con|public.maintenance_targets.maintenance_targets_block_id_compliance_blocks_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.maintenance_targets",
+        "n|sch|public",
+        "n|tbl|public.compliance_blocks",
+        "n|sch|public",
+        "n|col|public.maintenance_targets.block_id",
+        "n|col|public.compliance_blocks.id",
+        "e|uniqueness|public.compliance_blocks.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "maintenance_appointments",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "maintenance_documents",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "maintenance_drafts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "maintenance_grants",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "maintenance_issues",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "maintenance_limits",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "maintenance_postings",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "maintenance_requests",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "maintenance_suppliers",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "maintenance_targets",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_appointments",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_appointments",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_appointments",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_appointments",
+        "name": "issue_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_appointments",
+        "name": "work_order_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_appointments",
+        "name": "contractor_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_appointments",
+        "name": "starts_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_appointments",
+        "name": "ends_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_appointments",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_appointments",
+        "name": "access",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_appointments",
+        "name": "key_set_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_appointments",
+        "name": "custody",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_appointments",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_documents",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_documents",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_documents",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_documents",
+        "name": "issue_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_documents",
+        "name": "draft_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_documents",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_documents",
+        "name": "media_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_documents",
+        "name": "content",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_documents",
+        "name": "sha256",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_documents",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_drafts",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_drafts",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_drafts",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_drafts",
+        "name": "target_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_drafts",
+        "name": "target_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_drafts",
+        "name": "party_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_drafts",
+        "name": "state",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_drafts",
+        "name": "outcome",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_drafts",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_grants",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_grants",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_grants",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_grants",
+        "name": "token_hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_grants",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_grants",
+        "name": "party_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_grants",
+        "name": "subject_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_grants",
+        "name": "issue_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_grants",
+        "name": "target_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_grants",
+        "name": "target_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_grants",
+        "name": "expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_grants",
+        "name": "revoked_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_grants",
+        "name": "used_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_grants",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_grants",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "property_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "block_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "tenancy_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "reference",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "source",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "source_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "request_hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "original_order_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "state",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "next_check_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_limits",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_limits",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_limits",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_limits",
+        "name": "pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_postings",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_postings",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_postings",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_postings",
+        "name": "issue_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_postings",
+        "name": "work_order_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_postings",
+        "name": "tenancy_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_postings",
+        "name": "contractor_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_postings",
+        "name": "invoice_number",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_postings",
+        "name": "actor_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_postings",
+        "name": "state",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_postings",
+        "name": "tenant_pence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_postings",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_postings",
+        "name": "posted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_postings",
+        "name": "accounting_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_postings",
+        "name": "tenant_invoice_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_requests",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_requests",
+        "name": "actor_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_requests",
+        "name": "key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_requests",
+        "name": "request_hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_requests",
+        "name": "result",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_requests",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_suppliers",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_suppliers",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_suppliers",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_suppliers",
+        "name": "state",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_suppliers",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_targets",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_targets",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_targets",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_targets",
+        "name": "property_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_targets",
+        "name": "block_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_targets",
+        "name": "label",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_targets",
+        "name": "state",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_targets",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_appointments",
+        "name": "maintenance_appointments_organisation_id_branch_id_starts_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "branch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "starts_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_appointments",
+        "name": "maintenance_appointments_work_order_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "work_order_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_documents",
+        "name": "maintenance_documents_issue_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "issue_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_documents",
+        "name": "maintenance_documents_draft_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "draft_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_drafts",
+        "name": "maintenance_drafts_created_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_grants",
+        "name": "maintenance_grants_issue_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "issue_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_grants",
+        "name": "maintenance_grants_target_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "target_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_grants",
+        "name": "maintenance_grants_user_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "maintenance_issues_organisation_id_source_source_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "source",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "source_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "maintenance_issues_organisation_id_reference_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "reference",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "maintenance_issues_organisation_id_branch_id_updated_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "branch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "updated_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "maintenance_issues_property_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "property_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "maintenance_issues_block_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "block_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "maintenance_issues_next_check_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "next_check_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_postings",
+        "name": "maintenance_postings_organisation_id_contractor_id_invoice_number_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "contractor_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "invoice_number",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_postings",
+        "name": "maintenance_post_once",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "work_order_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"invoice_number\" IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_postings",
+        "name": "maintenance_postings_organisation_id_branch_id_tenancy_id_posted_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "branch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "tenancy_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "posted_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_suppliers",
+        "name": "maintenance_suppliers_organisation_id_branch_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "branch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_targets",
+        "name": "maintenance_targets_property_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "property_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_targets",
+        "name": "maintenance_targets_block_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "block_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_targets",
+        "name": "maintenance_targets_organisation_id_branch_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "branch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_appointments",
+        "name": "maintenance_appointments_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_appointments",
+        "name": "maintenance_appointments_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_appointments",
+        "name": "maintenance_appointments_issue_id_maintenance_issues_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "issue_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "maintenance_issues",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_appointments",
+        "name": "maintenance_appointments_5g28aTpRfOiA_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "contractor_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "maintenance_suppliers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_appointments",
+        "name": "maintenance_appointments_key_set_id_key_sets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "key_set_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "key_sets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_documents",
+        "name": "maintenance_documents_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_documents",
+        "name": "maintenance_documents_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_documents",
+        "name": "maintenance_documents_issue_id_maintenance_issues_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "issue_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "maintenance_issues",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_documents",
+        "name": "maintenance_documents_draft_id_maintenance_drafts_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "draft_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "maintenance_drafts",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_drafts",
+        "name": "maintenance_drafts_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_drafts",
+        "name": "maintenance_drafts_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_drafts",
+        "name": "maintenance_drafts_target_id_maintenance_targets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "target_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "maintenance_targets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_grants",
+        "name": "maintenance_grants_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_grants",
+        "name": "maintenance_grants_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_grants",
+        "name": "maintenance_grants_issue_id_maintenance_issues_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "issue_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "maintenance_issues",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_grants",
+        "name": "maintenance_grants_target_id_maintenance_targets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "target_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "maintenance_targets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "maintenance_issues_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "maintenance_issues_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "maintenance_issues_property_id_properties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "property_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "properties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "maintenance_issues_block_id_compliance_blocks_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "block_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "compliance_blocks",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "maintenance_issues_tenancy_id_tenancies_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tenancy_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tenancies",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_limits",
+        "name": "maintenance_limits_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_limits",
+        "name": "maintenance_limits_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_postings",
+        "name": "maintenance_postings_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_postings",
+        "name": "maintenance_postings_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_postings",
+        "name": "maintenance_postings_issue_id_maintenance_issues_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "issue_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "maintenance_issues",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_postings",
+        "name": "maintenance_postings_tenancy_id_tenancies_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tenancy_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tenancies",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_postings",
+        "name": "maintenance_postings_wDtLE3vQ3NFv_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "contractor_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "maintenance_suppliers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_requests",
+        "name": "maintenance_requests_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_suppliers",
+        "name": "maintenance_suppliers_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_suppliers",
+        "name": "maintenance_suppliers_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_targets",
+        "name": "maintenance_targets_organisation_id_organisations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_targets",
+        "name": "maintenance_targets_branch_id_branches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "branch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "branches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_targets",
+        "name": "maintenance_targets_property_id_properties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "property_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "properties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_targets",
+        "name": "maintenance_targets_block_id_compliance_blocks_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "block_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "compliance_blocks",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_limits",
+        "name": "maintenance_limits_pkey",
+        "columns": [
+          "organisation_id",
+          "branch_id",
+          "user_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_requests",
+        "name": "maintenance_requests_pkey",
+        "columns": [
+          "organisation_id",
+          "actor_id",
+          "key"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_appointments",
+        "name": "maintenance_appointments_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_documents",
+        "name": "maintenance_documents_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_drafts",
+        "name": "maintenance_drafts_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_grants",
+        "name": "maintenance_grants_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "maintenance_issues_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_postings",
+        "name": "maintenance_postings_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_suppliers",
+        "name": "maintenance_suppliers_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_targets",
+        "name": "maintenance_targets_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_grants",
+        "name": "maintenance_grants_token_hash_key",
+        "nameExplicit": false,
+        "columns": [
+          "token_hash"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_appointments",
+        "name": "maintenance_appointment_window",
+        "value": "\"ends_at\" > \"starts_at\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_documents",
+        "name": "maintenance_document_owner",
+        "value": "num_nonnulls(\"issue_id\",\"draft_id\")=1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_issues",
+        "name": "maintenance_issue_xor",
+        "value": "num_nonnulls(\"property_id\", \"block_id\") = 1 AND (\"block_id\" IS NULL OR \"tenancy_id\" IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_limits",
+        "name": "maintenance_nonnegative_limit",
+        "value": "\"pence\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_postings",
+        "name": "maintenance_posting_ack",
+        "value": "(\"accounting_id\" IS NULL) = (\"posted_at\" IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "maintenance_targets",
+        "name": "maintenance_target_xor",
+        "value": "num_nonnulls(\"property_id\", \"block_id\") = 1",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -38,11 +38,22 @@ export const verificationWebhookUrl = (links: PublicLinks, provider: string) =>
   `${links.apiUrl}${PUBLIC_LINKS.verificationWebhookPath}/${provider}`
 
 export type MessageTemplate =
+  | "maintenance_update"
+  | "viewing_update"
   | "proposal_published"
   | "pack_reminder"
   | "verification_link"
   | "verification_reminder"
   | "instruction_declined"
+  | "lettings"
+  | "compliance"
+  | "signing_invite"
+  | "signed_copy"
+  | "invoice_link"
+  | "complaint_notice"
+  | "accounts_notice"
+  | "rent_review"
+  | "decant_notice"
 
 export interface MessageRecipient {
   readonly email: string | null
@@ -145,7 +156,13 @@ export const dispatchQueuedMessages = Effect.fn("Messages.dispatch")(function* (
       : { status: "failed", lastError: describeFailure(result.failure) }
     yield* db
       .update(outboundMessages)
-      .set(changes)
+      .set(
+        message.relatedEntity === "esign_signer" ||
+          message.relatedEntity === "rent_increase" ||
+          message.template === "invoice_link"
+          ? { ...changes, body: "Private link removed" }
+          : changes,
+      )
       .where(eq(outboundMessages.id, message.id))
       .pipe(Effect.orDie)
     if (Result.isSuccess(result)) sent += 1

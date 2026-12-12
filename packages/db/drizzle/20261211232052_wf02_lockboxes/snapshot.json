@@ -1,0 +1,220 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "b1c7aa74-652e-498a-a7ea-182db0c78f2f",
+  "prevIds": [
+    "24e2bfc3-6b32-44ec-8b43-faaac11ee122"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "viewing_lockboxes"
+      ],
+      "writes": [
+        "s|tbl|public.viewing_lockboxes",
+        "n|tbl|public.viewing_lockboxes",
+        "e|tbl|public.viewing_lockboxes",
+        "n|rel|public.viewing_lockboxes",
+        "n|type|public.viewing_lockboxes",
+        "n|rel|public.viewing_lockboxes_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "viewing_lockboxes"
+      ],
+      "writes": [
+        "s|fk|public.viewing_lockboxes.viewing_lockboxes_listing_id_listings_id_fkey",
+        "n|fk|public.viewing_lockboxes.viewing_lockboxes_listing_id_listings_id_fkey",
+        "e|fk|public.viewing_lockboxes.viewing_lockboxes_listing_id_listings_id_fkey",
+        "n|con|public.viewing_lockboxes.viewing_lockboxes_listing_id_listings_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.viewing_lockboxes",
+        "n|sch|public",
+        "n|tbl|public.listings",
+        "n|sch|public",
+        "n|col|public.viewing_lockboxes.listing_id",
+        "n|col|public.listings.id",
+        "e|uniqueness|public.listings.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "viewing_lockboxes"
+      ],
+      "writes": [
+        "s|fk|public.viewing_lockboxes.viewing_lockboxes_property_id_properties_id_fkey",
+        "n|fk|public.viewing_lockboxes.viewing_lockboxes_property_id_properties_id_fkey",
+        "e|fk|public.viewing_lockboxes.viewing_lockboxes_property_id_properties_id_fkey",
+        "n|con|public.viewing_lockboxes.viewing_lockboxes_property_id_properties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.viewing_lockboxes",
+        "n|sch|public",
+        "n|tbl|public.properties",
+        "n|sch|public",
+        "n|col|public.viewing_lockboxes.property_id",
+        "n|col|public.properties.id",
+        "e|uniqueness|public.properties.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "viewing_lockboxes",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_lockboxes",
+        "name": "listing_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_lockboxes",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_lockboxes",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_lockboxes",
+        "name": "property_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_lockboxes",
+        "name": "sealed_code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_lockboxes",
+        "name": "viewing_lockboxes_listing_id_listings_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "listing_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "listings",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_lockboxes",
+        "name": "viewing_lockboxes_property_id_properties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "property_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "properties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "viewing_lockboxes",
+        "name": "viewing_lockboxes_pkey",
+        "columns": [
+          "listing_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

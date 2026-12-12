@@ -108,7 +108,9 @@ export function buildAgencyNavGroups(
         { id: "sales-properties", label: "Properties", icon: HouseIcon, count: counts.sales },
         { id: "sales-pipeline", label: "Valuation pipeline", icon: KanbanIcon },
         { id: "sales-applicants", label: "Applicants", icon: UserSearchIcon },
-        { id: "sales-offers", label: "Offers", icon: HandCoinsIcon, count: 3 },
+        { id: "sales-offers", label: "Offers", icon: HandCoinsIcon },
+        { id: "property-sales", label: "Progression", icon: FileSignatureIcon },
+        { id: "sales-report", label: "Sales reports", icon: BarChart3Icon },
       ],
     },
     {
@@ -123,6 +125,8 @@ export function buildAgencyNavGroups(
           count: counts.lettings,
         },
         { id: "lettings-applicants", label: "Applicants", icon: UserSearchIcon },
+        { id: "lettings-offers", label: "Offers", icon: HandCoinsIcon },
+        { id: "lettings-applications", label: "Applications", icon: FileCheckIcon },
       ],
     },
     {
@@ -143,8 +147,8 @@ export function buildAgencyNavGroups(
       icon: FileSignatureIcon,
       items: [
         { id: "tenancies", label: "All tenancies", icon: FileSignatureIcon },
-        { id: "tenancies-rent-increases", label: "Rent increases", icon: TrendingUpIcon, count: 4 },
-        { id: "tenancies-decants", label: "Decants", icon: HomeIcon, count: 2 },
+        { id: "tenancies-rent-increases", label: "Rent increases", icon: TrendingUpIcon },
+        { id: "tenancies-decants", label: "Decants", icon: HomeIcon },
       ],
     },
     {
@@ -157,7 +161,7 @@ export function buildAgencyNavGroups(
         { id: "accounts-arrears", label: "Rent arrears", icon: ShieldAlertIcon, count: 4 },
       ],
     },
-    section("maintenance", "Maintenance", WrenchIcon, 4),
+    section("maintenance", "Maintenance", WrenchIcon),
     access.complianceHolds
       ? {
           id: "compliance",

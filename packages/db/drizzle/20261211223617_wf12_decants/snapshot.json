@@ -1,0 +1,1511 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "2d92ef76-da94-45b8-95f2-1a849f8b23ec",
+  "prevIds": [
+    "ff88d3fd-d065-48d1-a084-1def47eb8224"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "decant_cases"
+      ],
+      "writes": [
+        "s|tbl|public.decant_cases",
+        "n|tbl|public.decant_cases",
+        "e|tbl|public.decant_cases",
+        "n|rel|public.decant_cases",
+        "n|type|public.decant_cases",
+        "n|rel|public.decant_cases_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "decant_changes"
+      ],
+      "writes": [
+        "s|tbl|public.decant_changes",
+        "n|tbl|public.decant_changes",
+        "e|tbl|public.decant_changes",
+        "n|rel|public.decant_changes",
+        "n|type|public.decant_changes",
+        "n|rel|public.decant_changes_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "decant_handoffs"
+      ],
+      "writes": [
+        "s|tbl|public.decant_handoffs",
+        "n|tbl|public.decant_handoffs",
+        "e|tbl|public.decant_handoffs",
+        "n|rel|public.decant_handoffs",
+        "n|type|public.decant_handoffs",
+        "n|rel|public.decant_handoffs_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "decant_links"
+      ],
+      "writes": [
+        "s|tbl|public.decant_links",
+        "n|tbl|public.decant_links",
+        "e|tbl|public.decant_links",
+        "n|rel|public.decant_links",
+        "n|type|public.decant_links",
+        "n|rel|public.decant_links_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "properties",
+        "decant_hold"
+      ],
+      "writes": [
+        "s|col|public.properties.decant_hold",
+        "n|col|public.properties.decant_hold",
+        "e|col|public.properties.decant_hold"
+      ],
+      "reads": [
+        "n|tbl|public.properties",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "decant_cases",
+        "decant_one_active_per_tenancy"
+      ],
+      "writes": [
+        "s|idx|public.decant_one_active_per_tenancy",
+        "n|idx|public.decant_one_active_per_tenancy",
+        "e|idx|public.decant_one_active_per_tenancy",
+        "n|rel|public.decant_one_active_per_tenancy"
+      ],
+      "reads": [
+        "n|tbl|public.decant_cases",
+        "n|sch|public",
+        "n|col|public.decant_cases.organisation_id",
+        "n|col|public.decant_cases.tenancy_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "decant_cases",
+        "decant_reference"
+      ],
+      "writes": [
+        "s|idx|public.decant_reference",
+        "n|idx|public.decant_reference",
+        "e|idx|public.decant_reference",
+        "n|rel|public.decant_reference"
+      ],
+      "reads": [
+        "n|tbl|public.decant_cases",
+        "n|sch|public",
+        "n|col|public.decant_cases.organisation_id",
+        "n|col|public.decant_cases.reference"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "decant_cases",
+        "decant_queue"
+      ],
+      "writes": [
+        "s|idx|public.decant_queue",
+        "n|idx|public.decant_queue",
+        "e|idx|public.decant_queue",
+        "n|rel|public.decant_queue"
+      ],
+      "reads": [
+        "n|tbl|public.decant_cases",
+        "n|sch|public",
+        "n|col|public.decant_cases.organisation_id",
+        "n|col|public.decant_cases.branch_id",
+        "n|col|public.decant_cases.active",
+        "n|col|public.decant_cases.reference"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "decant_cases",
+        "decant_watch"
+      ],
+      "writes": [
+        "s|idx|public.decant_watch",
+        "n|idx|public.decant_watch",
+        "e|idx|public.decant_watch",
+        "n|rel|public.decant_watch"
+      ],
+      "reads": [
+        "n|tbl|public.decant_cases",
+        "n|sch|public",
+        "n|col|public.decant_cases.next_check_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "decant_cases",
+        "decant_property_holds"
+      ],
+      "writes": [
+        "s|idx|public.decant_property_holds",
+        "n|idx|public.decant_property_holds",
+        "e|idx|public.decant_property_holds",
+        "n|rel|public.decant_property_holds"
+      ],
+      "reads": [
+        "n|tbl|public.decant_cases",
+        "n|sch|public",
+        "n|col|public.decant_cases.property_id",
+        "n|col|public.decant_cases.marketing_hold"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "decant_changes",
+        "decant_request"
+      ],
+      "writes": [
+        "s|idx|public.decant_request",
+        "n|idx|public.decant_request",
+        "e|idx|public.decant_request",
+        "n|rel|public.decant_request"
+      ],
+      "reads": [
+        "n|tbl|public.decant_changes",
+        "n|sch|public",
+        "n|col|public.decant_changes.organisation_id",
+        "n|col|public.decant_changes.actor",
+        "n|col|public.decant_changes.idempotency_key"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "decant_handoffs",
+        "decant_handoff_due"
+      ],
+      "writes": [
+        "s|idx|public.decant_handoff_due",
+        "n|idx|public.decant_handoff_due",
+        "e|idx|public.decant_handoff_due",
+        "n|rel|public.decant_handoff_due"
+      ],
+      "reads": [
+        "n|tbl|public.decant_handoffs",
+        "n|sch|public",
+        "n|col|public.decant_handoffs.acknowledged_at",
+        "n|col|public.decant_handoffs.next_attempt_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "decant_handoffs",
+        "decant_handoff_source"
+      ],
+      "writes": [
+        "s|idx|public.decant_handoff_source",
+        "n|idx|public.decant_handoff_source",
+        "e|idx|public.decant_handoff_source",
+        "n|rel|public.decant_handoff_source"
+      ],
+      "reads": [
+        "n|tbl|public.decant_handoffs",
+        "n|sch|public",
+        "n|col|public.decant_handoffs.case_id",
+        "n|col|public.decant_handoffs.version",
+        "n|col|public.decant_handoffs.topic"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "decant_links",
+        "decant_link_case"
+      ],
+      "writes": [
+        "s|idx|public.decant_link_case",
+        "n|idx|public.decant_link_case",
+        "e|idx|public.decant_link_case",
+        "n|rel|public.decant_link_case"
+      ],
+      "reads": [
+        "n|tbl|public.decant_links",
+        "n|sch|public",
+        "n|col|public.decant_links.case_id",
+        "n|col|public.decant_links.kind"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "decant_cases"
+      ],
+      "writes": [
+        "s|fk|public.decant_cases.decant_cases_property_id_properties_id_fkey",
+        "n|fk|public.decant_cases.decant_cases_property_id_properties_id_fkey",
+        "e|fk|public.decant_cases.decant_cases_property_id_properties_id_fkey",
+        "n|con|public.decant_cases.decant_cases_property_id_properties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.decant_cases",
+        "n|sch|public",
+        "n|tbl|public.properties",
+        "n|sch|public",
+        "n|col|public.decant_cases.property_id",
+        "n|col|public.properties.id",
+        "e|uniqueness|public.properties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "decant_cases"
+      ],
+      "writes": [
+        "s|fk|public.decant_cases.decant_cases_tenancy_id_tenancies_id_fkey",
+        "n|fk|public.decant_cases.decant_cases_tenancy_id_tenancies_id_fkey",
+        "e|fk|public.decant_cases.decant_cases_tenancy_id_tenancies_id_fkey",
+        "n|con|public.decant_cases.decant_cases_tenancy_id_tenancies_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.decant_cases",
+        "n|sch|public",
+        "n|tbl|public.tenancies",
+        "n|sch|public",
+        "n|col|public.decant_cases.tenancy_id",
+        "n|col|public.tenancies.id",
+        "e|uniqueness|public.tenancies.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "decant_changes"
+      ],
+      "writes": [
+        "s|fk|public.decant_changes.decant_changes_case_id_decant_cases_id_fkey",
+        "n|fk|public.decant_changes.decant_changes_case_id_decant_cases_id_fkey",
+        "e|fk|public.decant_changes.decant_changes_case_id_decant_cases_id_fkey",
+        "n|con|public.decant_changes.decant_changes_case_id_decant_cases_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.decant_changes",
+        "n|sch|public",
+        "n|tbl|public.decant_cases",
+        "n|sch|public",
+        "n|col|public.decant_changes.case_id",
+        "n|col|public.decant_cases.id",
+        "e|uniqueness|public.decant_cases.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "decant_handoffs"
+      ],
+      "writes": [
+        "s|fk|public.decant_handoffs.decant_handoffs_case_id_decant_cases_id_fkey",
+        "n|fk|public.decant_handoffs.decant_handoffs_case_id_decant_cases_id_fkey",
+        "e|fk|public.decant_handoffs.decant_handoffs_case_id_decant_cases_id_fkey",
+        "n|con|public.decant_handoffs.decant_handoffs_case_id_decant_cases_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.decant_handoffs",
+        "n|sch|public",
+        "n|tbl|public.decant_cases",
+        "n|sch|public",
+        "n|col|public.decant_handoffs.case_id",
+        "n|col|public.decant_cases.id",
+        "e|uniqueness|public.decant_cases.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "decant_links"
+      ],
+      "writes": [
+        "s|fk|public.decant_links.decant_links_case_id_decant_cases_id_fkey",
+        "n|fk|public.decant_links.decant_links_case_id_decant_cases_id_fkey",
+        "e|fk|public.decant_links.decant_links_case_id_decant_cases_id_fkey",
+        "n|con|public.decant_links.decant_links_case_id_decant_cases_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.decant_links",
+        "n|sch|public",
+        "n|tbl|public.decant_cases",
+        "n|sch|public",
+        "n|col|public.decant_links.case_id",
+        "n|col|public.decant_cases.id",
+        "e|uniqueness|public.decant_cases.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "decant_cases",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "decant_changes",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "decant_handoffs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "decant_links",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "properties",
+        "name": "decant_hold",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_cases",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_cases",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_cases",
+        "name": "branch_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_cases",
+        "name": "property_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_cases",
+        "name": "tenancy_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_cases",
+        "name": "reference",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_cases",
+        "name": "search_text",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_cases",
+        "name": "active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_cases",
+        "name": "marketing_hold",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_cases",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_cases",
+        "name": "state",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_cases",
+        "name": "next_check_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_cases",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_changes",
+        "name": "organisation_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_changes",
+        "name": "case_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_changes",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_changes",
+        "name": "actor",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_changes",
+        "name": "action",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_changes",
+        "name": "body",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_changes",
+        "name": "digest",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_changes",
+        "name": "idempotency_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_changes",
+        "name": "detail",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_changes",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_handoffs",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_handoffs",
+        "name": "case_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_handoffs",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_handoffs",
+        "name": "topic",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_handoffs",
+        "name": "payload",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_handoffs",
+        "name": "attempts",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_handoffs",
+        "name": "next_attempt_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_handoffs",
+        "name": "acknowledged_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_links",
+        "name": "hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_links",
+        "name": "case_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_links",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_links",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_links",
+        "name": "expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_links",
+        "name": "used_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_cases",
+        "name": "decant_one_active_per_tenancy",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "tenancy_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"active\"",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_cases",
+        "name": "decant_reference",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "reference",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_cases",
+        "name": "decant_queue",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "branch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "active",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "reference",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_cases",
+        "name": "decant_watch",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "next_check_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_cases",
+        "name": "decant_property_holds",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "property_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "marketing_hold",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_changes",
+        "name": "decant_request",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "actor",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "idempotency_key",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_handoffs",
+        "name": "decant_handoff_due",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "acknowledged_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "next_attempt_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_handoffs",
+        "name": "decant_handoff_source",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "case_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "version",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "topic",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_links",
+        "name": "decant_link_case",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "case_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "kind",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_cases",
+        "name": "decant_cases_property_id_properties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "property_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "properties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_cases",
+        "name": "decant_cases_tenancy_id_tenancies_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tenancy_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tenancies",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_changes",
+        "name": "decant_changes_case_id_decant_cases_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "case_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "decant_cases",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_handoffs",
+        "name": "decant_handoffs_case_id_decant_cases_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "case_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "decant_cases",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_links",
+        "name": "decant_links_case_id_decant_cases_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "case_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "decant_cases",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_changes",
+        "name": "decant_changes_pkey",
+        "columns": [
+          "case_id",
+          "version"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_cases",
+        "name": "decant_cases_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_handoffs",
+        "name": "decant_handoffs_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decant_links",
+        "name": "decant_links_pkey",
+        "columns": [
+          "hash"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

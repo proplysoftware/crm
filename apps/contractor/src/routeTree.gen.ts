@@ -10,33 +10,115 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ComplianceRouteImport } from './routes/compliance'
+import { Route as CompanyIndexRouteImport } from './routes/company.index'
+import { Route as CompanyTokenRouteImport } from './routes/company.$token'
+import { Route as JobsIndexRouteImport } from './routes/jobs.index'
+import { Route as JobsTokenRouteImport } from './routes/jobs.$token'
+import { Route as QuoteTokenRouteImport } from './routes/quote.$token'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ComplianceRoute = ComplianceRouteImport.update({
+  id: '/compliance',
+  path: '/compliance',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompanyIndexRoute = CompanyIndexRouteImport.update({
+  id: '/company/',
+  path: '/company/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompanyTokenRoute = CompanyTokenRouteImport.update({
+  id: '/company/$token',
+  path: '/company/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JobsIndexRoute = JobsIndexRouteImport.update({
+  id: '/jobs/',
+  path: '/jobs/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JobsTokenRoute = JobsTokenRouteImport.update({
+  id: '/jobs/$token',
+  path: '/jobs/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuoteTokenRoute = QuoteTokenRouteImport.update({
+  id: '/quote/$token',
+  path: '/quote/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/compliance': typeof ComplianceRoute
+  '/company/$token': typeof CompanyTokenRoute
+  '/jobs/$token': typeof JobsTokenRoute
+  '/quote/$token': typeof QuoteTokenRoute
+  '/company/': typeof CompanyIndexRoute
+  '/jobs/': typeof JobsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/compliance': typeof ComplianceRoute
+  '/company/$token': typeof CompanyTokenRoute
+  '/jobs/$token': typeof JobsTokenRoute
+  '/quote/$token': typeof QuoteTokenRoute
+  '/company': typeof CompanyIndexRoute
+  '/jobs': typeof JobsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/compliance': typeof ComplianceRoute
+  '/company/$token': typeof CompanyTokenRoute
+  '/jobs/$token': typeof JobsTokenRoute
+  '/quote/$token': typeof QuoteTokenRoute
+  '/company/': typeof CompanyIndexRoute
+  '/jobs/': typeof JobsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/compliance'
+    | '/company/$token'
+    | '/jobs/$token'
+    | '/quote/$token'
+    | '/company/'
+    | '/jobs/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/compliance'
+    | '/company/$token'
+    | '/jobs/$token'
+    | '/quote/$token'
+    | '/company'
+    | '/jobs'
+  id:
+    | '__root__'
+    | '/'
+    | '/compliance'
+    | '/company/$token'
+    | '/jobs/$token'
+    | '/quote/$token'
+    | '/company/'
+    | '/jobs/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ComplianceRoute: typeof ComplianceRoute
+  CompanyTokenRoute: typeof CompanyTokenRoute
+  JobsTokenRoute: typeof JobsTokenRoute
+  QuoteTokenRoute: typeof QuoteTokenRoute
+  CompanyIndexRoute: typeof CompanyIndexRoute
+  JobsIndexRoute: typeof JobsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +130,59 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/compliance': {
+      id: '/compliance'
+      path: '/compliance'
+      fullPath: '/compliance'
+      preLoaderRoute: typeof ComplianceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/company/': {
+      id: '/company/'
+      path: '/company'
+      fullPath: '/company/'
+      preLoaderRoute: typeof CompanyIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/company/$token': {
+      id: '/company/$token'
+      path: '/company/$token'
+      fullPath: '/company/$token'
+      preLoaderRoute: typeof CompanyTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/jobs/': {
+      id: '/jobs/'
+      path: '/jobs'
+      fullPath: '/jobs/'
+      preLoaderRoute: typeof JobsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/jobs/$token': {
+      id: '/jobs/$token'
+      path: '/jobs/$token'
+      fullPath: '/jobs/$token'
+      preLoaderRoute: typeof JobsTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/quote/$token': {
+      id: '/quote/$token'
+      path: '/quote/$token'
+      fullPath: '/quote/$token'
+      preLoaderRoute: typeof QuoteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ComplianceRoute: ComplianceRoute,
+  CompanyTokenRoute: CompanyTokenRoute,
+  JobsTokenRoute: JobsTokenRoute,
+  QuoteTokenRoute: QuoteTokenRoute,
+  CompanyIndexRoute: CompanyIndexRoute,
+  JobsIndexRoute: JobsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

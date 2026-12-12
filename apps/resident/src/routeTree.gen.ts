@@ -10,12 +10,75 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ComplianceRouteImport } from './routes/compliance'
+import { Route as ApproveTokenRouteImport } from './routes/approve.$token'
+import { Route as ConfirmLimitsTokenRouteImport } from './routes/confirm-limits.$token'
+import { Route as DecantsIndexRouteImport } from './routes/decants.index'
+import { Route as DecantsTokenRouteImport } from './routes/decants.$token'
+import { Route as DepositTokenRouteImport } from './routes/deposit.$token'
+import { Route as DocTokenRouteImport } from './routes/doc.$token'
+import { Route as LandlordApprovalsRouteImport } from './routes/landlord.approvals'
+import { Route as NoticeTokenRouteImport } from './routes/notice.$token'
 import { Route as PackTokenRouteImport } from './routes/pack.$token'
 import { Route as ProposalTokenRouteImport } from './routes/proposal.$token'
+import { Route as QuoteTokenRouteImport } from './routes/quote.$token'
+import { Route as RentIncreasesTokenRouteImport } from './routes/rent-increases.$token'
+import { Route as ReportTokenRouteImport } from './routes/report.$token'
+import { Route as SignTokenRouteImport } from './routes/sign.$token'
+import { Route as TrackTokenRouteImport } from './routes/track.$token'
+import { Route as ViewingTokenRouteImport } from './routes/viewing.$token'
+import { Route as DocInvoiceTokenRouteImport } from './routes/doc.invoice.$token'
+import { Route as TenantRepairsIndexRouteImport } from './routes/tenant.repairs.index'
+import { Route as TenantRepairsNewRouteImport } from './routes/tenant.repairs.new'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ComplianceRoute = ComplianceRouteImport.update({
+  id: '/compliance',
+  path: '/compliance',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApproveTokenRoute = ApproveTokenRouteImport.update({
+  id: '/approve/$token',
+  path: '/approve/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfirmLimitsTokenRoute = ConfirmLimitsTokenRouteImport.update({
+  id: '/confirm-limits/$token',
+  path: '/confirm-limits/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DecantsIndexRoute = DecantsIndexRouteImport.update({
+  id: '/decants/',
+  path: '/decants/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DecantsTokenRoute = DecantsTokenRouteImport.update({
+  id: '/decants/$token',
+  path: '/decants/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DepositTokenRoute = DepositTokenRouteImport.update({
+  id: '/deposit/$token',
+  path: '/deposit/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocTokenRoute = DocTokenRouteImport.update({
+  id: '/doc/$token',
+  path: '/doc/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LandlordApprovalsRoute = LandlordApprovalsRouteImport.update({
+  id: '/landlord/approvals',
+  path: '/landlord/approvals',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NoticeTokenRoute = NoticeTokenRouteImport.update({
+  id: '/notice/$token',
+  path: '/notice/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PackTokenRoute = PackTokenRouteImport.update({
@@ -28,35 +91,216 @@ const ProposalTokenRoute = ProposalTokenRouteImport.update({
   path: '/proposal/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const QuoteTokenRoute = QuoteTokenRouteImport.update({
+  id: '/quote/$token',
+  path: '/quote/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RentIncreasesTokenRoute = RentIncreasesTokenRouteImport.update({
+  id: '/rent-increases/$token',
+  path: '/rent-increases/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReportTokenRoute = ReportTokenRouteImport.update({
+  id: '/report/$token',
+  path: '/report/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignTokenRoute = SignTokenRouteImport.update({
+  id: '/sign/$token',
+  path: '/sign/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrackTokenRoute = TrackTokenRouteImport.update({
+  id: '/track/$token',
+  path: '/track/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ViewingTokenRoute = ViewingTokenRouteImport.update({
+  id: '/viewing/$token',
+  path: '/viewing/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocInvoiceTokenRoute = DocInvoiceTokenRouteImport.update({
+  id: '/doc/invoice/$token',
+  path: '/doc/invoice/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TenantRepairsIndexRoute = TenantRepairsIndexRouteImport.update({
+  id: '/tenant/repairs/',
+  path: '/tenant/repairs/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TenantRepairsNewRoute = TenantRepairsNewRouteImport.update({
+  id: '/tenant/repairs/new',
+  path: '/tenant/repairs/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/compliance': typeof ComplianceRoute
+  '/approve/$token': typeof ApproveTokenRoute
+  '/confirm-limits/$token': typeof ConfirmLimitsTokenRoute
+  '/decants/$token': typeof DecantsTokenRoute
+  '/deposit/$token': typeof DepositTokenRoute
+  '/doc/$token': typeof DocTokenRoute
+  '/landlord/approvals': typeof LandlordApprovalsRoute
+  '/notice/$token': typeof NoticeTokenRoute
   '/pack/$token': typeof PackTokenRoute
   '/proposal/$token': typeof ProposalTokenRoute
+  '/quote/$token': typeof QuoteTokenRoute
+  '/rent-increases/$token': typeof RentIncreasesTokenRoute
+  '/report/$token': typeof ReportTokenRoute
+  '/sign/$token': typeof SignTokenRoute
+  '/track/$token': typeof TrackTokenRoute
+  '/viewing/$token': typeof ViewingTokenRoute
+  '/decants/': typeof DecantsIndexRoute
+  '/doc/invoice/$token': typeof DocInvoiceTokenRoute
+  '/tenant/repairs/new': typeof TenantRepairsNewRoute
+  '/tenant/repairs/': typeof TenantRepairsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/compliance': typeof ComplianceRoute
+  '/approve/$token': typeof ApproveTokenRoute
+  '/confirm-limits/$token': typeof ConfirmLimitsTokenRoute
+  '/decants/$token': typeof DecantsTokenRoute
+  '/deposit/$token': typeof DepositTokenRoute
+  '/doc/$token': typeof DocTokenRoute
+  '/landlord/approvals': typeof LandlordApprovalsRoute
+  '/notice/$token': typeof NoticeTokenRoute
   '/pack/$token': typeof PackTokenRoute
   '/proposal/$token': typeof ProposalTokenRoute
+  '/quote/$token': typeof QuoteTokenRoute
+  '/rent-increases/$token': typeof RentIncreasesTokenRoute
+  '/report/$token': typeof ReportTokenRoute
+  '/sign/$token': typeof SignTokenRoute
+  '/track/$token': typeof TrackTokenRoute
+  '/viewing/$token': typeof ViewingTokenRoute
+  '/decants': typeof DecantsIndexRoute
+  '/doc/invoice/$token': typeof DocInvoiceTokenRoute
+  '/tenant/repairs/new': typeof TenantRepairsNewRoute
+  '/tenant/repairs': typeof TenantRepairsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/compliance': typeof ComplianceRoute
+  '/approve/$token': typeof ApproveTokenRoute
+  '/confirm-limits/$token': typeof ConfirmLimitsTokenRoute
+  '/decants/$token': typeof DecantsTokenRoute
+  '/deposit/$token': typeof DepositTokenRoute
+  '/doc/$token': typeof DocTokenRoute
+  '/landlord/approvals': typeof LandlordApprovalsRoute
+  '/notice/$token': typeof NoticeTokenRoute
   '/pack/$token': typeof PackTokenRoute
   '/proposal/$token': typeof ProposalTokenRoute
+  '/quote/$token': typeof QuoteTokenRoute
+  '/rent-increases/$token': typeof RentIncreasesTokenRoute
+  '/report/$token': typeof ReportTokenRoute
+  '/sign/$token': typeof SignTokenRoute
+  '/track/$token': typeof TrackTokenRoute
+  '/viewing/$token': typeof ViewingTokenRoute
+  '/decants/': typeof DecantsIndexRoute
+  '/doc/invoice/$token': typeof DocInvoiceTokenRoute
+  '/tenant/repairs/new': typeof TenantRepairsNewRoute
+  '/tenant/repairs/': typeof TenantRepairsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/pack/$token' | '/proposal/$token'
+  fullPaths:
+    | '/'
+    | '/compliance'
+    | '/approve/$token'
+    | '/confirm-limits/$token'
+    | '/decants/$token'
+    | '/deposit/$token'
+    | '/doc/$token'
+    | '/landlord/approvals'
+    | '/notice/$token'
+    | '/pack/$token'
+    | '/proposal/$token'
+    | '/quote/$token'
+    | '/rent-increases/$token'
+    | '/report/$token'
+    | '/sign/$token'
+    | '/track/$token'
+    | '/viewing/$token'
+    | '/decants/'
+    | '/doc/invoice/$token'
+    | '/tenant/repairs/new'
+    | '/tenant/repairs/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/pack/$token' | '/proposal/$token'
-  id: '__root__' | '/' | '/pack/$token' | '/proposal/$token'
+  to:
+    | '/'
+    | '/compliance'
+    | '/approve/$token'
+    | '/confirm-limits/$token'
+    | '/decants/$token'
+    | '/deposit/$token'
+    | '/doc/$token'
+    | '/landlord/approvals'
+    | '/notice/$token'
+    | '/pack/$token'
+    | '/proposal/$token'
+    | '/quote/$token'
+    | '/rent-increases/$token'
+    | '/report/$token'
+    | '/sign/$token'
+    | '/track/$token'
+    | '/viewing/$token'
+    | '/decants'
+    | '/doc/invoice/$token'
+    | '/tenant/repairs/new'
+    | '/tenant/repairs'
+  id:
+    | '__root__'
+    | '/'
+    | '/compliance'
+    | '/approve/$token'
+    | '/confirm-limits/$token'
+    | '/decants/$token'
+    | '/deposit/$token'
+    | '/doc/$token'
+    | '/landlord/approvals'
+    | '/notice/$token'
+    | '/pack/$token'
+    | '/proposal/$token'
+    | '/quote/$token'
+    | '/rent-increases/$token'
+    | '/report/$token'
+    | '/sign/$token'
+    | '/track/$token'
+    | '/viewing/$token'
+    | '/decants/'
+    | '/doc/invoice/$token'
+    | '/tenant/repairs/new'
+    | '/tenant/repairs/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ComplianceRoute: typeof ComplianceRoute
+  ApproveTokenRoute: typeof ApproveTokenRoute
+  ConfirmLimitsTokenRoute: typeof ConfirmLimitsTokenRoute
+  DecantsTokenRoute: typeof DecantsTokenRoute
+  DepositTokenRoute: typeof DepositTokenRoute
+  DocTokenRoute: typeof DocTokenRoute
+  LandlordApprovalsRoute: typeof LandlordApprovalsRoute
+  NoticeTokenRoute: typeof NoticeTokenRoute
   PackTokenRoute: typeof PackTokenRoute
   ProposalTokenRoute: typeof ProposalTokenRoute
+  QuoteTokenRoute: typeof QuoteTokenRoute
+  RentIncreasesTokenRoute: typeof RentIncreasesTokenRoute
+  ReportTokenRoute: typeof ReportTokenRoute
+  SignTokenRoute: typeof SignTokenRoute
+  TrackTokenRoute: typeof TrackTokenRoute
+  ViewingTokenRoute: typeof ViewingTokenRoute
+  DecantsIndexRoute: typeof DecantsIndexRoute
+  DocInvoiceTokenRoute: typeof DocInvoiceTokenRoute
+  TenantRepairsNewRoute: typeof TenantRepairsNewRoute
+  TenantRepairsIndexRoute: typeof TenantRepairsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -66,6 +310,69 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compliance': {
+      id: '/compliance'
+      path: '/compliance'
+      fullPath: '/compliance'
+      preLoaderRoute: typeof ComplianceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/approve/$token': {
+      id: '/approve/$token'
+      path: '/approve/$token'
+      fullPath: '/approve/$token'
+      preLoaderRoute: typeof ApproveTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/confirm-limits/$token': {
+      id: '/confirm-limits/$token'
+      path: '/confirm-limits/$token'
+      fullPath: '/confirm-limits/$token'
+      preLoaderRoute: typeof ConfirmLimitsTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/decants/': {
+      id: '/decants/'
+      path: '/decants'
+      fullPath: '/decants/'
+      preLoaderRoute: typeof DecantsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/decants/$token': {
+      id: '/decants/$token'
+      path: '/decants/$token'
+      fullPath: '/decants/$token'
+      preLoaderRoute: typeof DecantsTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/deposit/$token': {
+      id: '/deposit/$token'
+      path: '/deposit/$token'
+      fullPath: '/deposit/$token'
+      preLoaderRoute: typeof DepositTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/doc/$token': {
+      id: '/doc/$token'
+      path: '/doc/$token'
+      fullPath: '/doc/$token'
+      preLoaderRoute: typeof DocTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/landlord/approvals': {
+      id: '/landlord/approvals'
+      path: '/landlord/approvals'
+      fullPath: '/landlord/approvals'
+      preLoaderRoute: typeof LandlordApprovalsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notice/$token': {
+      id: '/notice/$token'
+      path: '/notice/$token'
+      fullPath: '/notice/$token'
+      preLoaderRoute: typeof NoticeTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pack/$token': {
@@ -82,13 +389,94 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProposalTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/quote/$token': {
+      id: '/quote/$token'
+      path: '/quote/$token'
+      fullPath: '/quote/$token'
+      preLoaderRoute: typeof QuoteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rent-increases/$token': {
+      id: '/rent-increases/$token'
+      path: '/rent-increases/$token'
+      fullPath: '/rent-increases/$token'
+      preLoaderRoute: typeof RentIncreasesTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/report/$token': {
+      id: '/report/$token'
+      path: '/report/$token'
+      fullPath: '/report/$token'
+      preLoaderRoute: typeof ReportTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign/$token': {
+      id: '/sign/$token'
+      path: '/sign/$token'
+      fullPath: '/sign/$token'
+      preLoaderRoute: typeof SignTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/track/$token': {
+      id: '/track/$token'
+      path: '/track/$token'
+      fullPath: '/track/$token'
+      preLoaderRoute: typeof TrackTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/viewing/$token': {
+      id: '/viewing/$token'
+      path: '/viewing/$token'
+      fullPath: '/viewing/$token'
+      preLoaderRoute: typeof ViewingTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/doc/invoice/$token': {
+      id: '/doc/invoice/$token'
+      path: '/doc/invoice/$token'
+      fullPath: '/doc/invoice/$token'
+      preLoaderRoute: typeof DocInvoiceTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tenant/repairs/': {
+      id: '/tenant/repairs/'
+      path: '/tenant/repairs'
+      fullPath: '/tenant/repairs/'
+      preLoaderRoute: typeof TenantRepairsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tenant/repairs/new': {
+      id: '/tenant/repairs/new'
+      path: '/tenant/repairs/new'
+      fullPath: '/tenant/repairs/new'
+      preLoaderRoute: typeof TenantRepairsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ComplianceRoute: ComplianceRoute,
+  ApproveTokenRoute: ApproveTokenRoute,
+  ConfirmLimitsTokenRoute: ConfirmLimitsTokenRoute,
+  DecantsTokenRoute: DecantsTokenRoute,
+  DepositTokenRoute: DepositTokenRoute,
+  DocTokenRoute: DocTokenRoute,
+  LandlordApprovalsRoute: LandlordApprovalsRoute,
+  NoticeTokenRoute: NoticeTokenRoute,
   PackTokenRoute: PackTokenRoute,
   ProposalTokenRoute: ProposalTokenRoute,
+  QuoteTokenRoute: QuoteTokenRoute,
+  RentIncreasesTokenRoute: RentIncreasesTokenRoute,
+  ReportTokenRoute: ReportTokenRoute,
+  SignTokenRoute: SignTokenRoute,
+  TrackTokenRoute: TrackTokenRoute,
+  ViewingTokenRoute: ViewingTokenRoute,
+  DecantsIndexRoute: DecantsIndexRoute,
+  DocInvoiceTokenRoute: DocInvoiceTokenRoute,
+  TenantRepairsNewRoute: TenantRepairsNewRoute,
+  TenantRepairsIndexRoute: TenantRepairsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

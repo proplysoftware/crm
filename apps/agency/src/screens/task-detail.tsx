@@ -12,6 +12,7 @@ import {
   SaveIcon,
   UserCheckIcon,
 } from "lucide-react"
+import { useNavigate } from "@tanstack/react-router"
 import type React from "react"
 import { useMemo, useState } from "react"
 import { Badge } from "@proply/ui/components/badge"
@@ -936,6 +937,7 @@ function FollowUpItemDetailView({
   onBack: () => void
   onOpenProperty: (propertyId: string) => void
 }): React.ReactElement {
+  const navigate = useNavigate()
   const { setFollowUps } = useAgencyWorkflows()
   const [tab, setTab] = useState<TaskDetailTab>("overview")
   const [outcomeDraft, setOutcomeDraft] = useState<FollowUpOutcome>(followUp.outcome)
@@ -1013,25 +1015,6 @@ function FollowUpItemDetailView({
     })
   }
 
-  function handleBookFurtherViewing(): void {
-    setOutcomeDraft("further_viewing")
-    updateFollowUp((current) => ({
-      ...current,
-      outcome: "further_viewing",
-      updatedAt: TASK_DETAIL_CONFIG.todayLabel,
-    }))
-    appendActivity(
-      `requested a further viewing for ${followUp.applicantName}`,
-      followUp.propertyAddress,
-      "info",
-    )
-    toastManager.add({
-      title: "Further viewing logged",
-      description: `Diary slot request recorded for ${followUp.applicantName} at ${followUp.propertyAddress}.`,
-      type: "success",
-    })
-  }
-
   function handleAddNote(event: React.FormEvent<HTMLFormElement>): void {
     event.preventDefault()
     const trimmed = noteDraft.trim()
@@ -1099,9 +1082,13 @@ function FollowUpItemDetailView({
             <ClockIcon />
             Reschedule Follow-up +2d
           </Button>
-          <Button onClick={handleBookFurtherViewing} size="sm" variant="outline">
+          <Button
+            onClick={() => void navigate({ to: "/viewings", search: { tab: "follow" } })}
+            size="sm"
+            variant="outline"
+          >
             <CalendarPlusIcon />
-            Book Further Viewing
+            Open viewing follow-ups
           </Button>
         </>
       }

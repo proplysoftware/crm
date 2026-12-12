@@ -4,9 +4,17 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./maintenance": "./src/maintenance.ts",
     ".": "./src/index.ts",
+    "./compliance": "./src/compliance.ts",
     "./query": "./src/query.ts",
     "./realtime": "./src/realtime.ts",
+    "./tenancy": "./src/tenancy.ts",
+    "./rent-increases": "./src/rent-increases.ts",
+    "./arrears": "./src/arrears.ts",
+    "./accounting": "./src/accounting.ts",
+    "./payouts": "./src/payouts.ts",
+    "./decants": "./src/decants.ts",
     "./rpc": "./src/rpc.ts"
   },
   "scripts": {

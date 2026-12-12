@@ -1,13 +1,14 @@
-import { Effect, Schema } from "effect"
+import { Effect } from "effect"
 
 import {
-  Pence,
+  FinanceSetup,
   type RevocationReason,
   type SigningChannel,
   type StaffActor,
 } from "@proply/contracts/appraisal"
 import { and, auditEvents, Database, eq, instructions, isNull, lte, sql } from "@proply/db"
 
+import { postSignedSalesFee } from "../../sales/instruction-fee"
 import { Audit } from "../../platform/audit"
 import { requirePermission, requireRole } from "../../platform/policy"
 import { encodeStored } from "../../platform/stored"
@@ -35,14 +36,6 @@ import { setInstructionMonitoring, startRequiredVerifications } from "./verifica
 const MANAGER_ROLES = ["manager", "admin"] as const
 const SIGNABLE_STATUSES: ReadonlySet<string> = new Set(["draft", "contract_sent"])
 const COOLING_OFF_ENDED = "instruction.cooling_off_ended"
-
-const FinanceSetup = Schema.Struct({
-  bankAccountVerified: Schema.Boolean,
-  nrlStatus: Schema.Literals(["uk_resident", "overseas_exempt", "overseas_withholding"]),
-  landlordWalPence: Schema.NullOr(Pence),
-  minimumBalancePence: Schema.NullOr(Pence),
-})
-type FinanceSetup = typeof FinanceSetup.Type
 
 export const instructionList = Effect.fn("Instructions.list")(function* (
   actor: StaffActor,
@@ -130,6 +123,7 @@ export const instructionRecordSigned = Effect.fn("Instructions.recordSigned")(fu
         .returning()
         .pipe(Effect.orDie)
       if (updated === undefined) return yield* Effect.die("Instruction update returned no row")
+      yield* postSignedSalesFee(actor, updated)
       yield* addNote({
         organisationId: row.organisationId,
         entityType: "instruction",

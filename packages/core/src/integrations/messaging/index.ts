@@ -1,10 +1,12 @@
 import { ProviderUnavailable } from "@proply/contracts/appraisal"
 import { Context, Effect, Layer } from "effect"
 
-import { choice } from "../env"
+import { createTransport } from "nodemailer"
+import { Option, Redacted } from "effect"
+import { choice, optionalText, optionalSecret } from "../env"
 import type { IntegrationFailure } from "../errors"
 
-export const MESSAGING_MODES = ["disabled", "log"] as const
+export const MESSAGING_MODES = ["disabled", "log", "smtp"] as const
 export type MessagingMode = (typeof MESSAGING_MODES)[number]
 
 export interface OutboundEmail {
@@ -14,6 +16,7 @@ export interface OutboundEmail {
   readonly html: string | null
   readonly fromName: string | null
   readonly replyTo: string | null
+  readonly pdf?: { readonly name: string; readonly base64: string; readonly deliveryId: string }
 }
 
 export interface OutboundSms {
@@ -84,6 +87,52 @@ export class OutboundMessaging extends Context.Service<
 
   static readonly layer = Layer.effect(
     OutboundMessaging,
-    Effect.map(choice("MESSAGING_MODE", MESSAGING_MODES, "disabled"), OutboundMessaging.forMode),
+    Effect.gen(function* () {
+      const mode = yield* choice("MESSAGING_MODE", MESSAGING_MODES, "disabled")
+      if (mode !== "smtp") return OutboundMessaging.forMode(mode)
+      const url = yield* optionalSecret("SMTP_URL")
+      const from = yield* optionalText("SMTP_FROM")
+      if (Option.isNone(url) || Option.isNone(from)) return OutboundMessaging.disabled
+      const connection = Redacted.value(url.value)
+      if (!URL.canParse(connection) || !["smtps:", "smtp:"].includes(new URL(connection).protocol))
+        return OutboundMessaging.disabled
+      const transport = createTransport(connection, {
+        disableFileAccess: true,
+        disableUrlAccess: true,
+      })
+      return OutboundMessaging.of({
+        ...OutboundMessaging.disabled,
+        mode,
+        isEmailEnabled: true,
+        sendEmail: (message) =>
+          Effect.tryPromise({
+            try: async () => {
+              const sent = await transport.sendMail({
+                from: from.value,
+                to: message.to,
+                subject: message.subject,
+                text: message.text,
+                replyTo: message.replyTo ?? undefined,
+                ...(message.pdf
+                  ? {
+                      headers: { "X-Proply-Delivery": message.pdf.deliveryId },
+                      attachments: [
+                        {
+                          filename: message.pdf.name,
+                          content: Buffer.from(message.pdf.base64, "base64"),
+                          contentType: "application/pdf",
+                        },
+                      ],
+                    }
+                  : {}),
+              })
+              if (sent.rejected.length || !sent.accepted.length)
+                throw new Error("No recipient accepted")
+              return { provider: "smtp", messageId: sent.messageId }
+            },
+            catch: () => new ProviderUnavailable({ provider: "smtp", reason: "failing" }),
+          }),
+      })
+    }),
   )
 }

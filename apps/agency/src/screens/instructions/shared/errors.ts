@@ -47,6 +47,7 @@ const CONFLICT_TITLES: Record<ConflictCode, string> = {
   DUPLICATE_PARTY: "Possible duplicate contact",
   DUPLICATE_PROPERTY: "Possible duplicate property",
   WORKSPACE_EXISTS: "Workspace already set up",
+  COMPLIANCE_CONFLICT: "Compliance record changed",
 }
 
 const PRECONDITION_TITLES: Record<PreconditionCode, string> = {

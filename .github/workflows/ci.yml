@@ -48,12 +48,13 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
-      - name: Migrate PostgreSQL and run core tests
+      - name: Migrate PostgreSQL and run core and API tests
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/proplycrm
         run: |
           pnpm db:migrate
           pnpm --filter @proply/core test --no-file-parallelism
+          pnpm --filter @proply/api exec node --import tsx --test src/app.test.ts src/accounting.test.ts src/rpc/sales.test.ts
 
       - name: Build
         run: pnpm build

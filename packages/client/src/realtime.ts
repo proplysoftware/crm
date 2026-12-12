@@ -17,6 +17,8 @@ export function useRealtimeInvalidation(apiOrigin: string, queryClient: QueryCli
       if (Option.isNone(decoded)) return
       const event = decoded.value
       if (event.kind === "entity.changed") {
+        if (["diary", "listing", "key_set", "tenancy"].includes(event.entity))
+          void queryClient.invalidateQueries({ queryKey: ["viewing"] })
         void queryClient.invalidateQueries({ queryKey: [event.entity] })
         void queryClient.invalidateQueries({ queryKey: [`${event.entity}s`] })
       } else if (event.kind === "chat.message") {

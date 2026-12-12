@@ -1,13 +1,20 @@
 import { Schema } from "effect"
 
 export const DomainEntity = Schema.Literals([
+  "compliance",
+  "sales",
   "property",
   "contact",
   "tenancy",
+  "lettings",
+  "decant",
   "repair",
   "diary",
+  "viewing",
+  "key_set",
   "document",
   "ledger",
+  "complaint",
   "valuation",
   "instruction",
   "listing",

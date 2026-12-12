@@ -44,6 +44,7 @@ import { Textarea } from "@proply/ui/components/textarea"
 import { toastManager } from "@proply/ui/components/toast"
 
 import { rpc } from "../../lib/rpc"
+import { ViewingsHubScreen } from "../viewings-hub"
 import { isTerminal } from "./contract-panel"
 import { gatesQuery, listingQuery, useRefreshInstruction } from "./queries"
 import { FORM_LIMITS } from "./shared/config"
@@ -298,6 +299,7 @@ export function ListingPanel({ instruction }: { instruction: Instruction }) {
         listing={data}
       />
 
+      <ViewingsHubScreen propertyId={data.propertyId} listingId={data.id} key={data.id} />
       <MarketStateDialog
         instruction={instruction}
         listing={data}

@@ -36,6 +36,7 @@ import {
   tasks,
 } from "@proply/db"
 
+import { registeredLettingChecks } from "../../compliance/epc"
 import { Audit } from "../../platform/audit"
 import { Ids } from "../../platform/ids"
 import { Outbox } from "../../platform/outbox"
@@ -568,10 +569,23 @@ export const gateInputFor = Effect.fn("InstructionState.gateInputFor")(function*
         : "letting"
       : yield* decodeListingKind(listing)
   const materialInfo = listing === null ? EMPTY_MATERIAL_INFO : yield* decodeMaterialInfo(listing)
-  const epc = yield* epcFor(row.propertyId)
-  const meesExemption = property === undefined ? null : yield* decodeMeesExemption(property)
   const readiness = kind === "letting" ? yield* lettingsReadinessFor(row.valuationId) : null
   const licensing = readiness?.licensing.value ?? null
+  const register =
+    kind === "letting"
+      ? yield* registeredLettingChecks(
+          row.organisationId,
+          row.propertyId,
+          row.hmoLicensed,
+          licensing?.requirement,
+        )
+      : null
+  const epc = register?.hasEpc ? register.epc : yield* epcFor(row.propertyId)
+  const meesExemption = register?.hasEpc
+    ? register.exemption
+    : property === undefined
+      ? null
+      : yield* decodeMeesExemption(property)
   const terms = row.kind === "lettings" ? yield* decodeLettingsTerms(row) : null
   const input: LaunchGateInput = {
     target,
@@ -582,6 +596,7 @@ export const gateInputFor = Effect.fn("InstructionState.gateInputFor")(function*
     earlyStartWaiverSignedAt: row.earlyStartWaiverSignedAt,
     revokedAt: row.revokedAt,
     archivedAt: property?.archivedAt ?? null,
+    decantHold: property?.decantHold ?? false,
     complianceHoldActive: holds > 0,
     owners: subjects.owners.map((owner) => ({ partyId: owner.partyId, kind: owner.kind })),
     requiredSubjects: subjects.required.map((subject) => ({
@@ -601,9 +616,10 @@ export const gateInputFor = Effect.fn("InstructionState.gateInputFor")(function*
     meesExemptionExpiresOn: meesExemption?.expiresOn ?? null,
     licenceRequired:
       kind === "letting" &&
-      (row.hmoLicensed ||
+      ((register !== null && register.licenceHeld !== null) ||
+        row.hmoLicensed ||
         (licensing !== null && LICENSABLE_REQUIREMENTS.has(licensing.requirement))),
-    licenceHeld: licensing?.status === "obtained",
+    licenceHeld: register?.licenceHeld ?? licensing?.status === "obtained",
     hasPrimaryPhoto: listing?.primaryPhotoMediaId !== null && listing !== null,
   }
   return input

@@ -23,18 +23,7 @@ import type React from "react"
 import { useMemo, useState } from "react"
 import { Badge } from "@proply/ui/components/badge"
 import { Button } from "@proply/ui/components/button"
-import { Checkbox } from "@proply/ui/components/checkbox"
 import { ConfirmDialog } from "@proply/ui/components/confirm-dialog"
-import {
-  Dialog,
-  DialogClose,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogPanel,
-  DialogPopup,
-  DialogTitle,
-} from "@proply/ui/components/dialog"
 import {
   Empty,
   EmptyDescription,
@@ -68,7 +57,6 @@ import { Textarea } from "@proply/ui/components/textarea"
 import { toastManager } from "@proply/ui/components/toast"
 import { formatPence, INITIAL_PROPERTIES, type PropertyRecord } from "../data/properties"
 import {
-  AGENCY_STAFF,
   AML_STATUS_META,
   type AmlStatus,
   BUYING_POSITION_META,
@@ -82,7 +70,11 @@ import {
   type MatchState,
   type SalesApplicantRecord,
 } from "../data/sales-applicants"
-import { OFFER_STATUS_META, type SalesOfferRecord } from "../data/sales-offers"
+import { date, money, label as offerLabel, tone } from "../data/sales-offers"
+import { useQuery } from "@tanstack/react-query"
+import { useNavigate } from "@tanstack/react-router"
+import type { OfferSummary } from "@proply/contracts/sales"
+import { rpc } from "../lib/rpc"
 import { useAgencyWorkflows } from "../state/agency-store"
 
 type ApplicantDetailTab = "overview" | "matches" | "compliance" | "activity"
@@ -96,11 +88,7 @@ const APPLICANT_DETAIL_CONFIG = {
   percentPending: 0,
   latestUpdatesLimit: 4,
   maxBedroomsInput: 10,
-  offerReferenceBase: 4030,
   todayLabel: "09 Dec 2026",
-  defaultViewingDate: "12 Dec 2026",
-  defaultViewingTime: "14:00",
-  defaultTargetCompletion: "26 Mar 2027",
 } as const
 
 const UPDATE_CHANNELS: readonly { id: UpdateChannel; label: string; summaryPrefix: string }[] = [
@@ -145,8 +133,6 @@ const GDPR_CHANNEL_META: readonly {
   },
 ] as const
 
-const SALE_PROPERTIES = INITIAL_PROPERTIES.filter((property) => property.kind === "sale")
-
 const UNKNOWN_DATE = "—"
 
 function isApplicantDetailTab(value: string): value is ApplicantDetailTab {
@@ -189,7 +175,7 @@ function detectApplicantSource(applicant: SalesApplicantRecord): string {
 
 function hasViewingOrOfferActivity(
   applicant: SalesApplicantRecord,
-  linkedOffers: SalesOfferRecord[],
+  linkedOffers: readonly OfferSummary[],
 ): boolean {
   if (linkedOffers.length > 0) return true
   return applicant.timeline.some((entry) => {
@@ -200,7 +186,7 @@ function hasViewingOrOfferActivity(
 
 function buildReadinessMilestones(
   applicant: SalesApplicantRecord,
-  linkedOffers: SalesOfferRecord[],
+  linkedOffers: readonly OfferSummary[],
 ): RecordMilestone[] {
   const criteriaSet = applicant.maxBudgetPence > 0 && applicant.targetAreas.length > 0
   const financingVerified =
@@ -270,7 +256,7 @@ function computeReadinessPercent(milestones: RecordMilestone[]): number {
 
 function getNextUpRecommendation(
   applicant: SalesApplicantRecord,
-  linkedOffers: SalesOfferRecord[],
+  linkedOffers: readonly OfferSummary[],
 ): { heading: string; body: string } {
   if (applicant.recordStatus === "archived") {
     return {
@@ -317,7 +303,7 @@ function getNextUpRecommendation(
     if (latestOffer) {
       return {
         heading: "Active offer in progress",
-        body: `Follow up ${latestOffer.reference} on ${latestOffer.propertyAddress} (${OFFER_STATUS_META[latestOffer.status].label}).`,
+        body: `Follow up ${latestOffer.id} on ${latestOffer.address} (${offerLabel(latestOffer.status)}).`,
       }
     }
   }
@@ -414,15 +400,15 @@ function SalesApplicantDetailContent({
   onOpenProperty,
   onOpenOffer,
   onUpdateApplicant,
-  onCreateOffer,
+  onLogOffer,
 }: {
   applicant: SalesApplicantRecord
-  linkedOffers: SalesOfferRecord[]
+  linkedOffers: readonly OfferSummary[]
   onBack: () => void
   onOpenProperty: (propertyId: string) => void
   onOpenOffer?: (offerId: string) => void
   onUpdateApplicant: (updater: (current: SalesApplicantRecord) => SalesApplicantRecord) => void
-  onCreateOffer: (offer: SalesOfferRecord) => void
+  onLogOffer: () => void
 }): React.ReactElement {
   const [tab, setTab] = useState<ApplicantDetailTab>("overview")
   const [matchFilter, setMatchFilter] = useState<MatchFilter>("all")
@@ -444,30 +430,7 @@ function SalesApplicantDetailContent({
   const [financingDetailInput, setFinancingDetailInput] = useState(applicant.financingDetail)
   const [notesInput, setNotesInput] = useState(applicant.notes)
 
-  const defaultPropertyId =
-    applicant.matches.find((match) => match.matchState !== "dismissed")?.propertyId ??
-    SALE_PROPERTIES[0]?.id ??
-    "prop-01"
-
-  const [viewingDialogOpen, setViewingDialogOpen] = useState(false)
-  const [viewingPropertyId, setViewingPropertyId] = useState(defaultPropertyId)
-  const [viewingDate, setViewingDate] = useState<string>(APPLICANT_DETAIL_CONFIG.defaultViewingDate)
-  const [viewingTime, setViewingTime] = useState<string>(APPLICANT_DETAIL_CONFIG.defaultViewingTime)
-  const [viewingNegotiator, setViewingNegotiator] = useState(applicant.assignedUser.name)
-  const [viewingAccompanied, setViewingAccompanied] = useState(true)
-
-  const [offerDialogOpen, setOfferDialogOpen] = useState(false)
-  const [offerPropertyId, setOfferPropertyId] = useState(defaultPropertyId)
-  const [offerAmountInput, setOfferAmountInput] = useState(() => {
-    const prop = findPropertyById(defaultPropertyId)
-    return prop
-      ? String(Math.round(prop.pricePence / APPLICANT_DETAIL_CONFIG.pencePerPound))
-      : String(Math.round(applicant.maxBudgetPence / APPLICANT_DETAIL_CONFIG.pencePerPound))
-  })
-  const [offerTargetCompletion, setOfferTargetCompletion] = useState<string>(
-    APPLICANT_DETAIL_CONFIG.defaultTargetCompletion,
-  )
-  const [offerConditions, setOfferConditions] = useState("")
+  const navigate = useNavigate()
 
   const [updateChannel, setUpdateChannel] = useState<UpdateChannel>("note")
   const [updateText, setUpdateText] = useState("")
@@ -504,23 +467,6 @@ function SalesApplicantDetailContent({
     financingStatusInput !== applicant.financingStatus ||
     financingDetailInput !== applicant.financingDetail ||
     notesInput !== applicant.notes
-
-  function openBookViewingForProperty(propertyId?: string): void {
-    if (propertyId) {
-      setViewingPropertyId(propertyId)
-    }
-    setViewingDialogOpen(true)
-  }
-
-  function handlePropertyChangeForOffer(propertyId: string): void {
-    setOfferPropertyId(propertyId)
-    const selectedProperty = findPropertyById(propertyId)
-    if (selectedProperty) {
-      setOfferAmountInput(
-        String(Math.round(selectedProperty.pricePence / APPLICANT_DETAIL_CONFIG.pencePerPound)),
-      )
-    }
-  }
 
   function handleSaveCriteria(event: React.FormEvent<HTMLFormElement>): void {
     event.preventDefault()
@@ -576,136 +522,6 @@ function SalesApplicantDetailContent({
     setFinancingStatusInput(applicant.financingStatus)
     setFinancingDetailInput(applicant.financingDetail)
     setNotesInput(applicant.notes)
-  }
-
-  function handleBookViewing(event: React.FormEvent<HTMLFormElement>): void {
-    event.preventDefault()
-    const property = findPropertyById(viewingPropertyId)
-    const address = property?.displayAddress ?? viewingPropertyId
-    const dateLabel = viewingDate.trim() || APPLICANT_DETAIL_CONFIG.defaultViewingDate
-    const timeLabel = viewingTime.trim() || APPLICANT_DETAIL_CONFIG.defaultViewingTime
-
-    onUpdateApplicant((current) => {
-      const hasMatch = current.matches.some((match) => match.propertyId === viewingPropertyId)
-      const nextMatches = hasMatch
-        ? current.matches.map((match) =>
-            match.propertyId === viewingPropertyId && match.matchState === "new"
-              ? {
-                  ...match,
-                  matchState: "sent" as const,
-                  sentAt: APPLICANT_DETAIL_CONFIG.todayLabel,
-                }
-              : match,
-          )
-        : current.matches
-
-      return {
-        ...current,
-        matches: nextMatches,
-        lastContactedAt: "Just now",
-        timeline: [
-          {
-            id: `at-view-${Date.now()}`,
-            summary: `Viewing booked at ${address}`,
-            detail: `${dateLabel} at ${timeLabel}, ${viewingAccompanied ? "accompanied" : "unaccompanied"} (${viewingNegotiator})`,
-            user: viewingNegotiator,
-            when: "Just now",
-          },
-          ...current.timeline,
-        ],
-      }
-    })
-    showApplicantToast("Viewing booked", `${address} on ${dateLabel} at ${timeLabel}`)
-    setViewingDialogOpen(false)
-  }
-
-  function handleLogOffer(event: React.FormEvent<HTMLFormElement>): void {
-    event.preventDefault()
-    const property = findPropertyById(offerPropertyId) ?? SALE_PROPERTIES[0]
-    if (!property) return
-
-    const parsedAmount = Number(offerAmountInput.replaceAll(/[^0-9]/g, ""))
-    const amountPence =
-      parsedAmount > 0 ? parsedAmount * APPLICANT_DETAIL_CONFIG.pencePerPound : property.pricePence
-    const offerId = `ofr-app-${Date.now()}`
-    const offerRef = `OFR-${APPLICANT_DETAIL_CONFIG.offerReferenceBase + linkedOffers.length + (Date.now() % 90)}`
-
-    const createdOffer: SalesOfferRecord = {
-      id: offerId,
-      reference: offerRef,
-      propertyId: property.id,
-      propertyRef: property.reference,
-      propertyAddress: property.displayAddress,
-      postcode: property.postcode,
-      branchId: property.branchId,
-      branchName: property.branchName,
-      status: "pending",
-      offerAmountPence: amountPence,
-      askingPricePence: property.pricePence,
-      purchaserName: applicant.fullName,
-      purchaserEmail: applicant.email,
-      buyingPosition: applicant.buyingPosition,
-      financingProof: applicant.financingDetail,
-      submittedAt: APPLICANT_DETAIL_CONFIG.todayLabel,
-      targetCompletionDate:
-        offerTargetCompletion.trim() || APPLICANT_DETAIL_CONFIG.defaultTargetCompletion,
-      vendorSolicitor: {
-        firmName: "Solicitor TBC",
-        contactName: "To be confirmed",
-        email: "conveyancing@vendor-solicitor.co.uk",
-        phone: "020 7946 0100",
-      },
-      purchaserSolicitor: {
-        firmName: "Solicitor TBC",
-        contactName: "To be confirmed",
-        email: "conveyancing@buyer-solicitor.co.uk",
-        phone: "020 7946 0200",
-      },
-      specialConditions: offerConditions.trim() || "Standard subject to contract terms.",
-      notes: `Offer logged from applicant case ${applicant.reference}.`,
-      assignedUser: applicant.assignedUser,
-      progression: null,
-      timeline: [
-        {
-          id: `ot-app-${Date.now()}`,
-          summary: `Offer submitted at ${formatPence(amountPence)}`,
-          detail: `${applicant.fullName} (${applicant.reference}), ${BUYING_POSITION_META[applicant.buyingPosition].label}`,
-          user: applicant.assignedUser.name,
-          when: "Just now",
-        },
-      ],
-    }
-
-    onCreateOffer(createdOffer)
-    onUpdateApplicant((current) => ({
-      ...current,
-      lastContactedAt: "Just now",
-      timeline: [
-        {
-          id: `at-offer-${Date.now()}`,
-          summary: `Offer logged on ${property.displayAddress}`,
-          detail: `${formatPence(amountPence)} (${offerRef}), ${offerConditions.trim() || "Subject to contract"}`,
-          user: current.assignedUser.name,
-          when: "Just now",
-        },
-        ...current.timeline,
-      ],
-    }))
-
-    toastManager.add({
-      title: `Offer logged (${offerRef})`,
-      description: `${property.displayAddress} at ${formatPence(amountPence)}`,
-      type: "success",
-      actionProps: onOpenOffer
-        ? {
-            children: "Open offer",
-            onClick: () => onOpenOffer(offerId),
-          }
-        : undefined,
-    })
-
-    setOfferConditions("")
-    setOfferDialogOpen(false)
   }
 
   function handleToggleRequirement(): void {
@@ -955,11 +771,11 @@ function SalesApplicantDetailContent({
       <RecordOverview
         actions={
           <>
-            <Button onClick={() => openBookViewingForProperty()} size="sm" variant="outline">
+            <Button onClick={() => void navigate({ to: "/viewings" })} size="sm" variant="outline">
               <CalendarDaysIcon />
-              Book viewing
+              Open viewings
             </Button>
-            <Button onClick={() => setOfferDialogOpen(true)} size="sm">
+            <Button onClick={onLogOffer} size="sm">
               <HandshakeIcon />
               Log offer
             </Button>
@@ -1073,7 +889,10 @@ function SalesApplicantDetailContent({
                 </div>
                 <div className="flex flex-col divide-y rounded-xl border bg-card">
                   {linkedOffers.map((offer) => {
-                    const offerStatusMeta = OFFER_STATUS_META[offer.status]
+                    const offerStatusMeta = {
+                      label: offerLabel(offer.status),
+                      tone: tone(offer.status),
+                    }
                     return (
                       <div
                         className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
@@ -1082,16 +901,16 @@ function SalesApplicantDetailContent({
                         <div className="flex min-w-0 flex-col gap-0.5">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="truncate font-medium text-foreground text-sm">
-                              {offer.propertyAddress}
+                              {offer.address}
                             </span>
                             <StatusPill label={offerStatusMeta.label} tone={offerStatusMeta.tone} />
                           </div>
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs tabular-nums">
-                            <span className="font-mono text-[11px]">{offer.reference}</span>
+                            <span className="font-mono text-[11px]">{offer.id}</span>
                             <span className="font-medium text-foreground">
-                              {formatPence(offer.offerAmountPence)}
+                              {money(offer.amountPence, offer.currencyCode)}
                             </span>
-                            <span>Submitted {offer.submittedAt}</span>
+                            <span>Submitted {date(offer.createdAt)}</span>
                           </div>
                         </div>
                         {onOpenOffer && (
@@ -1362,12 +1181,17 @@ function SalesApplicantDetailContent({
                         )}
                         {match.matchState !== "dismissed" && (
                           <Button
-                            onClick={() => openBookViewingForProperty(match.propertyId)}
+                            onClick={() =>
+                              void navigate({
+                                to: "/viewings",
+                                search: property ? { postcode: property.postcode } : {},
+                              })
+                            }
                             size="xs"
                             variant="outline"
                           >
                             <CalendarDaysIcon />
-                            Book viewing
+                            {property ? "Viewings by postcode" : "Open viewings"}
                           </Button>
                         )}
                         {match.matchState === "dismissed" ? (
@@ -1537,155 +1361,6 @@ function SalesApplicantDetailContent({
         )}
       </RecordOverview>
 
-      <Dialog onOpenChange={setViewingDialogOpen} open={viewingDialogOpen}>
-        <DialogPopup>
-          <DialogHeader>
-            <DialogTitle>Book viewing</DialogTitle>
-            <DialogDescription>
-              Schedule a property viewing for {applicant.fullName}.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleBookViewing}>
-            <DialogPanel className="flex flex-col gap-4">
-              <Field>
-                <FieldLabel>Property</FieldLabel>
-                <Select
-                  onValueChange={(value) => {
-                    if (value) setViewingPropertyId(value)
-                  }}
-                  value={viewingPropertyId}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectPopup>
-                    {SALE_PROPERTIES.map((property) => (
-                      <SelectItem key={property.id} value={property.id}>
-                        {property.displayAddress} ({formatPence(property.pricePence)})
-                      </SelectItem>
-                    ))}
-                  </SelectPopup>
-                </Select>
-              </Field>
-              <div className="grid grid-cols-2 gap-3">
-                <Field>
-                  <FieldLabel>Date</FieldLabel>
-                  <Input
-                    onChange={(event) => setViewingDate(event.target.value)}
-                    required
-                    value={viewingDate}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel>Time</FieldLabel>
-                  <Input
-                    onChange={(event) => setViewingTime(event.target.value)}
-                    required
-                    value={viewingTime}
-                  />
-                </Field>
-              </div>
-              <Field>
-                <FieldLabel>Negotiator</FieldLabel>
-                <Select
-                  onValueChange={(value) => {
-                    if (value) setViewingNegotiator(value)
-                  }}
-                  value={viewingNegotiator}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectPopup>
-                    {AGENCY_STAFF.map((member) => (
-                      <SelectItem key={member.name} value={member.name}>
-                        {member.name}
-                      </SelectItem>
-                    ))}
-                  </SelectPopup>
-                </Select>
-              </Field>
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
-                <Checkbox
-                  checked={viewingAccompanied}
-                  onCheckedChange={(checked) => setViewingAccompanied(Boolean(checked))}
-                />
-                <span>Accompanied viewing by negotiator</span>
-              </label>
-            </DialogPanel>
-            <DialogFooter>
-              <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
-              <Button type="submit">Book viewing</Button>
-            </DialogFooter>
-          </form>
-        </DialogPopup>
-      </Dialog>
-
-      <Dialog onOpenChange={setOfferDialogOpen} open={offerDialogOpen}>
-        <DialogPopup>
-          <DialogHeader>
-            <DialogTitle>Log sales offer</DialogTitle>
-            <DialogDescription>
-              Submit a formal offer for {applicant.fullName} into the offers & progression ledger.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleLogOffer}>
-            <DialogPanel className="flex flex-col gap-4">
-              <Field>
-                <FieldLabel>Property</FieldLabel>
-                <Select
-                  onValueChange={(value) => {
-                    if (value) handlePropertyChangeForOffer(value)
-                  }}
-                  value={offerPropertyId}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectPopup>
-                    {SALE_PROPERTIES.map((property) => (
-                      <SelectItem key={property.id} value={property.id}>
-                        {property.displayAddress} ({formatPence(property.pricePence)})
-                      </SelectItem>
-                    ))}
-                  </SelectPopup>
-                </Select>
-              </Field>
-              <div className="grid grid-cols-2 gap-3">
-                <Field>
-                  <FieldLabel>Offer amount (£)</FieldLabel>
-                  <Input
-                    onChange={(event) => setOfferAmountInput(event.target.value)}
-                    required
-                    value={offerAmountInput}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel>Target completion</FieldLabel>
-                  <Input
-                    onChange={(event) => setOfferTargetCompletion(event.target.value)}
-                    value={offerTargetCompletion}
-                  />
-                </Field>
-              </div>
-              <Field>
-                <FieldLabel>Special conditions</FieldLabel>
-                <Textarea
-                  onChange={(event) => setOfferConditions(event.target.value)}
-                  placeholder="Fixtures, chain conditions, exclusivity window, or survey terms..."
-                  size="sm"
-                  value={offerConditions}
-                />
-              </Field>
-            </DialogPanel>
-            <DialogFooter>
-              <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
-              <Button type="submit">Log offer</Button>
-            </DialogFooter>
-          </form>
-        </DialogPopup>
-      </Dialog>
-
       <ConfirmDialog
         confirmLabel={applicant.recordStatus === "archived" ? "Restore applicant" : "Archive"}
         description={
@@ -1716,18 +1391,17 @@ export function SalesApplicantDetailScreen({
   onOpenProperty,
   onOpenOffer,
 }: SalesApplicantDetailScreenProps): React.ReactElement {
-  const { salesApplicants, setSalesApplicants, salesOffers, setSalesOffers } = useAgencyWorkflows()
+  const { salesApplicants, setSalesApplicants } = useAgencyWorkflows()
 
   const applicant = salesApplicants.find((item) => item.id === applicantId) ?? null
 
-  const linkedOffers = useMemo(() => {
-    if (!applicant) return []
-    return salesOffers.filter(
-      (offer) =>
-        offer.purchaserEmail.toLowerCase() === applicant.email.toLowerCase() ||
-        offer.purchaserName.toLowerCase() === applicant.fullName.toLowerCase(),
-    )
-  }, [applicant, salesOffers])
+  const navigate = useNavigate()
+  const offers = useQuery({
+    queryKey: ["sales", "applicant", applicantId],
+    enabled: !!applicant,
+    queryFn: () => rpc.sales((client) => client.SalesListOffers({ buyerPartyId: applicantId })),
+  })
+  const linkedOffers = offers.data?.items ?? []
 
   if (!applicant) {
     return (
@@ -1756,7 +1430,7 @@ export function SalesApplicantDetailScreen({
       key={applicant.id}
       linkedOffers={linkedOffers}
       onBack={onBack}
-      onCreateOffer={(created) => setSalesOffers((current) => [created, ...current])}
+      onLogOffer={() => void navigate({ to: "/sales/offers/new" })}
       onOpenOffer={onOpenOffer}
       onOpenProperty={onOpenProperty}
       onUpdateApplicant={(updater) =>

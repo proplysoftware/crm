@@ -1,0 +1,28 @@
+import { DAY_MS, HOUR_MS } from "../units"
+
+export const TENANCY_LIFECYCLE_CONFIG = {
+  englandCommencement: "2026-05-01",
+  expiryDays: [90, 60],
+  preparationDays: 30,
+  piDays: 30,
+  releaseDays: 10,
+  alertDays: { warning: 7, urgent: 9, breach: 11 },
+  reviewLinkMs: 14 * DAY_MS,
+  voidAfterDays: 30,
+  voidRepeatDays: 14,
+  viewingHours: 24,
+  maxTermMonths: 120,
+  variationCapPence: 5000n,
+  tenantNoticeMonths: 2,
+  possessionMonths: 4,
+  protectedMonths: 12,
+  arrearsMonths: 3n,
+  arrearsWeeks: 13n,
+  arrearsDays: 28,
+  breachDays: 14,
+  sweepIntervalMs: HOUR_MS,
+  batchSize: 100,
+  historyLimit: 100,
+  maxAttachmentBytes: 24 * 1024 * 1024,
+  workerId: "wf05_scheduler",
+} as const

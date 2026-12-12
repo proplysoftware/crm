@@ -13,6 +13,7 @@ export default defineConfig({
         {
           label: "Integrations",
           items: [
+            { label: "Rent reviews", slug: "integrations/rent-reviews" },
             { label: "Market data", slug: "integrations/market-data" },
             { label: "Identity providers", slug: "integrations/identity-providers" },
           ],
